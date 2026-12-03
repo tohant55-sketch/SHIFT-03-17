@@ -325,9 +325,9 @@ jobs:
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
           RC=0
-          timeout -k 5 150 godot --headless --path game \
-            --audio-driver Dummy res://tools/capture_inventory.tscn \
-            > capture_inv_probe.log 2>&1 || RC=$?
+          timeout -k 5 150 script -q -e -c \
+            "godot --headless --path game --audio-driver Dummy res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inv_probe.log 2>&1 || RC=$?
           echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
           tail -30 capture_inv_probe.log \
             | while IFS= read -r l; do echo "::warning::INV_PROBE_TAIL $l"; done || true
