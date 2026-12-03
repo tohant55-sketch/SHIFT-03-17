@@ -12,157 +12,157 @@
 	"shots": [
 		{
 			"colors": 16,
-			"h": 450,
+			"h": 720,
 			"mean": 0.378,
 			"mode": "flat",
-			"ms": 513,
+			"ms": 534,
 			"ok": true,
 			"px0": "00020c",
 			"tag": "exterior",
-			"w": 800
+			"w": 1280
 		},
 		{
 			"colors": 10,
-			"h": 450,
+			"h": 720,
 			"mean": 0.355,
 			"mode": "flat",
-			"ms": 21,
+			"ms": 60,
 			"ok": true,
 			"px0": "4a5761",
 			"tag": "corridor",
-			"w": 800
-		},
-		{
-			"colors": 14,
-			"h": 450,
-			"mean": 0.296,
-			"mode": "flat",
-			"ms": 16,
-			"ok": true,
-			"px0": "50545a",
-			"tag": "radio",
-			"w": 800
+			"w": 1280
 		},
 		{
 			"colors": 15,
-			"h": 450,
+			"h": 720,
+			"mean": 0.296,
+			"mode": "flat",
+			"ms": 60,
+			"ok": true,
+			"px0": "50545a",
+			"tag": "radio",
+			"w": 1280
+		},
+		{
+			"colors": 15,
+			"h": 720,
 			"mean": 0.349,
 			"mode": "flat",
-			"ms": 16,
+			"ms": 51,
 			"ok": true,
 			"px0": "50545a",
 			"tag": "generator",
-			"w": 800
+			"w": 1280
 		},
 		{
-			"colors": 14,
-			"h": 450,
-			"mean": 0.335,
+			"colors": 15,
+			"h": 720,
+			"mean": 0.336,
 			"mode": "flat",
-			"ms": 18,
+			"ms": 55,
 			"ok": true,
 			"px0": "6c727c",
 			"tag": "living",
-			"w": 800
+			"w": 1280
 		},
 		{
 			"colors": 5,
-			"h": 450,
+			"h": 720,
 			"mean": 0.468,
 			"mode": "flat",
-			"ms": 18,
-			"ok": false,
+			"ms": 56,
+			"ok": true,
 			"px0": "7a8089",
 			"tag": "archive",
-			"w": 800
+			"w": 1280
 		},
 		{
 			"colors": 12,
-			"h": 450,
-			"mean": 0.502,
+			"h": 720,
+			"mean": 0.494,
 			"mode": "flat",
-			"ms": 17,
+			"ms": 52,
 			"ok": true,
 			"px0": "e8eef6",
 			"tag": "plan",
-			"w": 800
+			"w": 1280
 		},
 		{
-			"colors": 46,
-			"h": 360,
-			"mean": 0.289,
+			"colors": 53,
+			"h": 720,
+			"mean": 0.332,
 			"mode": "lit",
-			"ms": 1451,
+			"ms": 1808,
 			"ok": true,
 			"px0": "38465b",
 			"tag": "exterior",
-			"w": 640
+			"w": 1280
 		},
 		{
-			"colors": 28,
-			"h": 360,
-			"mean": 0.227,
+			"colors": 34,
+			"h": 720,
+			"mean": 0.277,
 			"mode": "lit",
-			"ms": 22,
+			"ms": 1061,
 			"ok": true,
-			"px0": "4b5d70",
+			"px0": "4e6073",
 			"tag": "corridor",
-			"w": 640
+			"w": 1280
 		},
 		{
-			"colors": 24,
-			"h": 360,
-			"mean": 0.176,
+			"colors": 40,
+			"h": 720,
+			"mean": 0.222,
 			"mode": "lit",
-			"ms": 20,
+			"ms": 145,
 			"ok": true,
 			"px0": "38465b",
 			"tag": "radio",
-			"w": 640
+			"w": 1280
 		},
 		{
-			"colors": 31,
-			"h": 360,
-			"mean": 0.185,
+			"colors": 41,
+			"h": 720,
+			"mean": 0.216,
 			"mode": "lit",
-			"ms": 17,
+			"ms": 135,
 			"ok": true,
 			"px0": "38465b",
 			"tag": "generator",
-			"w": 640
+			"w": 1280
 		},
 		{
-			"colors": 27,
-			"h": 360,
-			"mean": 0.149,
+			"colors": 42,
+			"h": 720,
+			"mean": 0.21,
 			"mode": "lit",
-			"ms": 22,
+			"ms": 155,
 			"ok": true,
-			"px0": "43433e",
+			"px0": "494843",
 			"tag": "living",
-			"w": 640
+			"w": 1280
 		},
 		{
 			"colors": 29,
-			"h": 360,
-			"mean": 0.164,
+			"h": 720,
+			"mean": 0.254,
 			"mode": "lit",
-			"ms": 20,
+			"ms": 147,
 			"ok": true,
-			"px0": "111823",
+			"px0": "556682",
 			"tag": "archive",
-			"w": 640
+			"w": 1280
 		},
 		{
-			"colors": 12,
-			"h": 360,
-			"mean": 0.267,
+			"colors": 21,
+			"h": 720,
+			"mean": 0.285,
 			"mode": "lit",
-			"ms": 889,
+			"ms": 154,
 			"ok": true,
 			"px0": "4e6283",
 			"tag": "plan",
-			"w": 640
+			"w": 1280
 		}
 	]
 }
