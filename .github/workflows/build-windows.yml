@@ -79,6 +79,40 @@ jobs:
           path: build/out/
           if-no-files-found: error
 
+      # --- W1.3: визуальная приёмка — рендер станции и скриншоты зон ---
+      - name: Install software rendering stack (Xvfb + Mesa)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libxkbcommon0 libasound2t64 \
+            libpulse0 libfontconfig1 libudev1
+
+      - name: Capture zone screenshots (software GL)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            godot --path game --rendering-method gl_compatibility \
+            --resolution 1280x720 res://tools/capture_views.tscn
+          for z in exterior corridor radio generator living archive plan; do
+            test -s "$SHOTS_DIR/$z.png"
+          done
+          ls -la "$SHOTS_DIR"
+
+      - name: Upload zone screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-screenshots
+          path: shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build

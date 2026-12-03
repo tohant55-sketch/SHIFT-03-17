@@ -30,3 +30,7 @@ tools/_godot_bin/
 Thumbs.db
 *.log
 !docs/agents/logs/*.md
+
+# --- W1.3 render captures (CI artifacts, not source) ---
+shots/
+game/_shots/
