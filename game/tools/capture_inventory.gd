@@ -142,10 +142,16 @@ func _shot(tag: String, target: Interactable) -> void:
 		"tag": tag,
 		"mean": roundf(_mean(image) * 1000.0) / 1000.0,
 		"prompt": prompt,
-		"inventory": _inv.get_items().map(func(e: Dictionary) -> String:
-			return str(e.get("id"))),
+		"inventory": _inv_ids(),
 	})
 	print("INV_DIAG shot %s mean=%.4f prompt=%s" % [tag, _mean(image), prompt])
+
+## Ids предметов инвентаря для отчёта (без лямбд в выражениях).
+func _inv_ids() -> Array[String]:
+	var out: Array[String] = []
+	for entry: Dictionary in _inv.get_items():
+		out.append(str(entry.get("id")))
+	return out
 
 func _out_dir() -> String:
 	var dir := OS.get_environment("SHOTS_DIR")
