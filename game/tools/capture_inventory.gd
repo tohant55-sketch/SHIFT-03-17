@@ -141,7 +141,12 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 	var flat := Vector3(look.x, pos.y, look.z)
 	if flat.distance_to(pos) > 0.01:
 		_player.look_at(flat, Vector3.UP)
-	await _settle(10)
+	await _settle(8)
+	var cam := _player.get_camera()
+	if cam:
+		var dir := (look - cam.global_position).normalized()
+		cam.get_parent().rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	await _settle(6)
 
 func _settle(frames: int) -> void:
 	for i in range(frames):

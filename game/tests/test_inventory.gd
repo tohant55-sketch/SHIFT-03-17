@@ -331,6 +331,16 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 	var flat := Vector3(look.x, pos.y, look.z)
 	if flat.distance_to(pos) > 0.01:
 		_player.look_at(flat, Vector3.UP)
+	for i in range(8):
+		await get_tree().process_frame
+	# Доводка pitch камеры до цели (как в тестах W1.4/W1.5): луч из камеры
+	# смотрит в точку цели, а не горизонтально.
+	var cam := _player.get_camera()
+	if cam:
+		var dir := (look - cam.global_position).normalized()
+		cam.get_parent().rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
+	_controller.set_input_enabled(false)
+	_controller.set_input_enabled(true)
 	for i in range(4):
 		await get_tree().process_frame
 
