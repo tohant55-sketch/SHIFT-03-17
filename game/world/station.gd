@@ -28,7 +28,7 @@ func build() -> void:
 	_built = true
 	_mats = StationMaterials.new()
 	_environment()
-	var structure := StructureScript.new()
+	var structure: Node3D = StructureScript.new()
 	structure.name = "Structure"
 	add_child(structure)
 	structure.build(_mats)
@@ -39,8 +39,8 @@ func build() -> void:
 	_add_zone(L.ZONE_LIVING, "LivingBlock", LivingScript)
 	_add_zone(L.ZONE_ARCHIVE, "ArchiveAnnex", ArchiveScript)
 
-func _add_zone(zone_id: String, node_name: String, script: GDScript) -> void:
-	var zone := script.new()
+func _add_zone(zone_id: String, node_name: String, zone_script: GDScript) -> void:
+	var zone: Node3D = zone_script.new()
 	zone.name = node_name
 	add_child(zone)
 	zone.build(_mats)
