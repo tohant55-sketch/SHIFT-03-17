@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added — W1.6 Inventory System (2026-12-03)
+- Модуль `game/systems/inventory/`: InventorySystem (единый источник: add/remove/has/count/use_item/can_use/get_items, get_state/set_state с санитизацией), InventoryConfig (каталог: spare_fuse — GDD §5.1; предел 8 типов), InventoryItem, ItemPickup (предмет в мире, наследник Interactable; при ошибке добавления предмет остаётся).
+- Атомарность использования: предмет расходуется только после успешного действия (interact() и use_item(id, action)); «удалён без действия» исключено.
+- Интеграция W1.4 без переписывания ядра: set_item_provider(has_item)/set_item_consumer(consume_item); fallback на флаги `item:<id>` сохранён; ServicePanel — техническая демонстрация гейта предмета (не сюжетная дверь, без Door/анимаций/флагов).
+- Батареи (W1.5) и документы (W1.4) в инвентаре не хранятся — по решению пользователя.
+- Тесты: +85 проверок (test_inventory.gd), итого 433; съёмка: 4 кадра + inventory_report.json, артефакт SHIFT_03-17-inventory; probe headless съёмки в CI.
+
+### Verified — CI run #41, W1.6 (2026-12-03)
+- run #41 (b567e6b): build + Windows runtime smoke SUCCESS; TEST_SUMMARY 433/433; кадры подтверждают подбор/отказ/расход; артефакт windows ~37 МБ. Отчёт: docs/W1-6-REPORT.md. W1.7 не начат.
+
 ### Verified — CI run #22, W1.5 (2026-12-03)
 - run #22 (`02d7c33`) → **SUCCESS**: build + Windows runtime smoke, **347/347** проверок (299 прежних + 47 W1.5 + 1 guard).
 - Съёмка фонаря 6/6: луч реально осветил геометрию (mean 0.036 → 0.11, `light_ok: true`), батарея пополнила заряд (`battery_ok: true`), нулевой заряд гасит фонарь, луч в архиве. Кадры: `docs/screenshots/W1-5/engine/`.

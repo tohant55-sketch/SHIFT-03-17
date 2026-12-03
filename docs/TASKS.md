@@ -9,11 +9,11 @@
 |---|---|---|---|---|
 | Подготовка (P) | 12 | 12 | 0 | 0 |
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
-| Неделя 1 (W1) | 7 | 5 | 2 | 0 |
+| Неделя 1 (W1) | 7 | 6 | 1 | 0 |
 | Неделя 2 (W2) | 8 | 0 | 8 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **20** | **24** | **0** |
+| **Итого** | **44** | **21** | **23** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -57,7 +57,7 @@
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**`, `game/main.gd`, `game/tests/*`, `game/tools/capture_views.gd` | Все зоны доступны, коллизии корректны | CI run #15 (`6d9cb3e`): 97/97 проверок, EXE + Windows smoke; 7 кадров движка 1280×720 | DONE |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/interaction/*`, `game/ui/*`, `game/tests/test_interaction.gd` | Наведение/подсказка/E/двери/осмотр/блокировки работают | CI run #18 (`c014813`): 170/170 + аудит run #20 (`1a97a1f`): **299/299**, EXE + Windows smoke; 8 кадров; **окончательная приёмка пользователем 2026-12-03** (`docs/W1-4-AUDIT.md`) | **DONE** |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*`, `game/tests/test_flashlight.gd` | Заряд расходуется/пополняется, тест | CI run #22 (`02d7c33`): **347/347**, EXE + Windows smoke; луч осветил геометрию (light_ok), батарея (battery_ok); баланс в flashlight_config.gd; отчёт `docs/W1-5-REPORT.md` | **DONE** |
-| W1.6 | InventorySystem | Gameplay | `game/systems/inventory/*` | Предметы добавляются/используются, тест | План `docs/W1-6-PLAN.md` готов, ожидает разрешения | PLANNED |
+| W1.6 | InventorySystem | Gameplay | `game/systems/inventory/*`, `game/tests/test_inventory.gd` | Предметы добавляются/используются, тест | CI run #41: **433/433**, EXE + smoke; подбор/гейт/расход подтверждены кадрами; отчёт `docs/W1-6-REPORT.md` | **DONE** |
 | W1.7 | Базовый HUD | UI | `game/ui/hud/*` | Часы/заряд/подсказка/цель отображаются | — | PLANNED |
 
 ## Неделя 2 — Механики

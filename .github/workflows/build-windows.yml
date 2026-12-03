@@ -335,15 +335,6 @@ jobs:
           if [ -f "$SHOTS_DIR/progress.txt" ]; then
             while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
           fi
-          mkdir -p docs/screenshots/W1-6/engine
-          cp -f capture_inv_probe.log docs/screenshots/W1-6/engine/capture_inv_probe.txt 2>/dev/null || true
-          git config user.email ci@local || true
-          git config user.name ci-bot || true
-          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
-          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
-          git add -A docs/screenshots/W1-6/engine 2>/dev/null || true
-          git commit -qm "W1.6: probe diagnostics [skip ci]" || true
-          git push -q origin HEAD:arena/3d52c6a0-shift-03-17 || true
           exit 0
 
       - name: Capture inventory screenshots (software GL)
