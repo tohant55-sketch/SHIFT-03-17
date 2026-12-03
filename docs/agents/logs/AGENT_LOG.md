@@ -37,3 +37,13 @@
 
 ### Следующие задачи (Week 1)
 - W1.2 PlayerController, W1.3 блокаут 5 зон, W1.4 Interaction, W1.5 Flashlight, W1.6 Inventory, W1.7 HUD.
+
+## 2026-12-03 — W1.2 PlayerController
+
+- **Восстановление окружения · DevOps** — снапшот сбросил локальный HEAD на базовый коммит и удалил `.venv`/`.cache`; файлы на диске совпадали с origin. `git reset --hard origin/...` (HEAD 35939c9, дерево чистое), пересоздан venv + gdtoolkit 4.5.0. Проверка: git sync 0/0, CI run #2 SUCCESS.
+- **Game Architect** — решение: CharacterBody3D (yaw) + Head (pitch, clamp) + Camera3D/FlashlightMount/InteractionRay/CeilingCheck; движение move_and_slide + move_toward; присед с проверкой потолка; чистые тестируемые функции; хуки get_camera/get_flashlight_mount/get_interaction_ray + сигналы stance/sprint. Совместимо с EventBus/Game/InputDefaults.
+- **Gameplay Developer** — реализован `game/player/player_controller.gd` (241 стр.) + сцена; `main.gd` → временная песочница движения (пол/стены/свет/игрок); тесты `game/tests/test_player.gd` (юнит + интеграция физики).
+- **Code Reviewer (объективный)** — gdparse OK; gdlint нашёл 6 превышений длины строки → передано Debug. Углублённая проверка: подтверждено по исходникам Godot 4.7.2, что `NOTIFICATION_APPLICATION_FOCUS_*` существуют на Node и доставляются SceneTree (propagate_notification), и что `--quit-after` валиден.
+- **Debug Engineer** — исправил 6 длинных строк (переносы/локальные переменные); расширил обработку фокуса на обе пары уведомлений (APPLICATION + WM_WINDOW). Повторная проверка: gdlint **Success**, gdparse OK.
+- **DevOps** — добавлен CI-job `smoke-windows` (запуск EXE на Windows-раннере headless, 180 кадров, проверка exit 0). YAML валиден.
+- **QA / Game Director** — статус W1.2 = REVIEW; ожидается прогон CI (headless-тесты + экспорт + Windows smoke) для перевода в DONE.

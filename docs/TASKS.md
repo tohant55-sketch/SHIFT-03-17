@@ -53,7 +53,7 @@
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
 | W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | CI run #1: импорт + headless-тесты SUCCESS (18 проверок) | **DONE** |
-| W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*` | Все режимы движения работают, тест ввода | — | PLANNED |
+| W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | gdparse/gdlint OK; ожидается CI (тесты+экспорт+Windows smoke) | REVIEW |
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**` | Все зоны доступны, коллизии корректны | — | PLANNED |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*` | Заряд расходуется/пополняется, тест | — | PLANNED |

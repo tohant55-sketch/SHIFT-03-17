@@ -78,3 +78,25 @@ jobs:
           name: SHIFT_03-17-windows
           path: build/out/
           if-no-files-found: error
+
+  smoke-windows:
+    name: Windows runtime smoke
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SHIFT_03-17-windows
+          path: dist
+
+      - name: Boot smoke test (headless, 180 frames)
+        shell: pwsh
+        run: |
+          $exe = "dist/SHIFT_03-17.exe"
+          if (-not (Test-Path $exe)) { Write-Error "EXE not found"; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList "--headless","--quit-after","180" -PassThru -Wait -NoNewWindow
+          Write-Host "EXE exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Write-Error "Windows boot smoke failed (exit $($p.ExitCode))"; exit 1 }
+          Write-Host "Windows boot smoke OK — game boots and runs without crash"

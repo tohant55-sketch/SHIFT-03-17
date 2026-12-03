@@ -5,6 +5,7 @@ extends Node
 
 const GameScript := preload("res://autoload/game.gd")
 const EventBusScript := preload("res://autoload/event_bus.gd")
+const TestPlayer := preload("res://tests/test_player.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -16,6 +17,10 @@ func _ready() -> void:
 	_test_game_clock()
 	_test_game_endings()
 	_test_game_state()
+	var pt: Node = TestPlayer.new()
+	add_child(pt)
+	await pt.run(Callable(self, "_check"))
+	pt.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:
