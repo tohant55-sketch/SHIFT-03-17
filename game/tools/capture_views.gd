@@ -8,9 +8,11 @@ extends Node
 
 const StationScene := preload("res://world/station.tscn")
 const L := preload("res://world/station_layout.gd")
-const SHOT_SIZE := Vector2i(960, 540)
-const FRAMES_PER_SHOT := 3
-const TIME_BUDGET_MS := 300000
+const SHOT_SIZE := Vector2i(800, 450)
+const FRAMES_PER_SHOT := 2
+const TIME_BUDGET_MS := 240000
+const WATCHDOG_SEC := 420.0
+const LIGHTS_PER_SHOT := 3
 
 var _vp: SubViewport
 var _station: Node3D
@@ -19,10 +21,18 @@ var _failures: int = 0
 var _report: Array = []
 var _use_root: bool = false
 var _started_ms: int = 0
+var _lights: Array = []
 
 func _ready() -> void:
 	_started_ms = Time.get_ticks_msec()
 	Engine.max_fps = 0
+	# Сторож: даже если кадр не дорисуется, шаг завершится и отдаст диагностику.
+	var watchdog := Timer.new()
+	watchdog.wait_time = WATCHDOG_SEC
+	watchdog.one_shot = true
+	watchdog.timeout.connect(_on_watchdog)
+	add_child(watchdog)
+	watchdog.start()
 	# Явный «сигнальный» цвет очистки: если кадр залит им — сцена не рисуется.
 	RenderingServer.set_default_clear_color(Color(1.0, 0.0, 1.0))
 	_diag("ENV", {
@@ -58,6 +68,7 @@ func _ready() -> void:
 	_cam.make_current()
 	await get_tree().process_frame
 	var lights := _disable_shadows(_station)
+	_lights = _collect_lights(_station)
 	_diag("SCENE", {
 		"lights_no_shadow": lights,
 		"station_children": _station.get_child_count(),
@@ -71,6 +82,30 @@ func _ready() -> void:
 	_write_report()
 	print("CAPTURE DONE, failures=", _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+func _on_watchdog() -> void:
+	_diag("WATCHDOG", {"elapsed_ms": Time.get_ticks_msec() - _started_ms,
+		"shots": _report.size()})
+	_failures += 1
+	_write_report()
+	get_tree().quit(1)
+
+func _collect_lights(root: Node) -> Array:
+	var out: Array = []
+	for child in root.get_children():
+		if child is OmniLight3D or child is SpotLight3D:
+			out.append(child)
+		out.append_array(_collect_lights(child))
+	return out
+
+## На кадр оставляем только ближайшие источники: программный рендер иначе
+## считает все ~20 ламп для каждого меша и кадр длится десятки секунд.
+func _select_lights(pos: Vector3) -> void:
+	var sorted := _lights.duplicate()
+	sorted.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(pos) < b.global_position.distance_squared_to(pos))
+	for i in range(sorted.size()):
+		sorted[i].visible = i < LIGHTS_PER_SHOT
 
 ## Программный GL (llvmpipe) рисует тени очень долго — для съёмки они не нужны.
 func _disable_shadows(root: Node) -> int:
@@ -114,6 +149,7 @@ func _capture_all() -> void:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.global_position = v["pos"]
 		_cam.look_at(v["look"], Vector3.UP)
+		_select_lights(_cam.global_position)
 		await _shoot(dir, zone_id)
 	await _capture_plan(dir)
 
@@ -123,9 +159,10 @@ func _capture_plan(dir: String) -> void:
 		if node is GeometryInstance3D:
 			node.visible = false
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = 30.0
+	_cam.size = 18.0
 	_cam.global_position = Vector3(0.0, 24.0, 0.0)
 	_cam.look_at(Vector3(0.0, 0.0, 0.0), Vector3(0, 0, -1))
+	_select_lights(Vector3.ZERO)
 	await _shoot(dir, "plan")
 
 func _shoot(dir: String, tag: String) -> void:
