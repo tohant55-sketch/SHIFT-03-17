@@ -62,7 +62,7 @@ func _contract_tests() -> void:
 	_check.call(probe.can_interact(null), "interactable: unlocked is usable")
 	_check.call(probe.interact(null), "interactable: performs action")
 	_check.call(_inspections.size() == 1, "examine: inspection event emitted")
-	_check.call(_inspections[0][1] == "Тестовый текст осмотра", "examine: real text delivered")
+	_check.call(_inspections[0][1] == "Тестовый текст осмотра.", "examine: real text delivered")
 	# Заблокированный объект: действие не выполняется, причина видна.
 	probe.locked = true
 	probe.lock_reason = "Заперто на ключ"
