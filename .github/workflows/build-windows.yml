@@ -81,8 +81,10 @@ jobs:
       - name: Test diagnostics
         if: always()
         run: |
-          grep -nEi "error|failed|cannot|invalid|could not|nonexistent" tests.log | head -25 \
+          grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
             | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
+          tail -15 tests.log \
+            | while IFS= read -r l; do echo "::warning::TEST_TAIL $l"; done || true
 
       - name: Export Windows EXE
         run: |
