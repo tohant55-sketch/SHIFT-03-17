@@ -9,11 +9,11 @@
 |---|---|---|---|---|
 | Подготовка (P) | 12 | 12 | 0 | 0 |
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
-| Неделя 1 (W1) | 7 | 2 | 5 | 0 |
+| Неделя 1 (W1) | 7 | 3 | 4 | 0 |
 | Неделя 2 (W2) | 8 | 0 | 8 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **17** | **27** | **0** |
+| **Итого** | **44** | **18** | **26** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -54,7 +54,7 @@
 |---|---|---|---|---|---|---|
 | W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | CI run #1: импорт + headless-тесты SUCCESS (17 проверок) | **DONE** |
 | W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | CI run #3 SUCCESS: 42 теста exit 0, экспорт EXE, Windows smoke exit 0 | **DONE** |
-| W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**`, `game/main.gd`, `game/tests/*`, `game/tools/capture_views.gd` | Все зоны доступны, коллизии корректны | gdparse/gdlint Success; 95 headless-проверок; CI run #4 (тесты+EXE+smoke) | REVIEW |
+| W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**`, `game/main.gd`, `game/tests/*`, `game/tools/capture_views.gd` | Все зоны доступны, коллизии корректны | CI run #15 (`6d9cb3e`): 97/97 проверок, EXE + Windows smoke; 7 кадров движка 1280×720 | DONE |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*` | Заряд расходуется/пополняется, тест | — | PLANNED |
 | W1.6 | InventorySystem | Gameplay | `game/autoload/inventory_system.gd` | Предметы добавляются/используются, тест | — | PLANNED |
