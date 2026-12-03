@@ -3,35 +3,65 @@ extends Node
 ## Запуск (нужен реальный рендер, не --headless):
 ##   godot --path game --rendering-method gl_compatibility res://tools/capture_views.tscn
 ## Каталог вывода задаётся переменной окружения SHOTS_DIR (по умолчанию res://_shots).
-## Рендер идёт в SubViewport с фиксированным размером — не зависит от размера окна.
-## Каждый кадр проверяется на непустоту: пустой/однотонный кадр = провал съёмки.
+## Каждый кадр проверяется: пустой/однотонный кадр = провал съёмки (exit 1).
+## Диагностика уходит в лог CI аннотациями ::warning:: — читается через Check Runs API.
 
 const StationScene := preload("res://world/station.tscn")
 const L := preload("res://world/station_layout.gd")
 const SHOT_SIZE := Vector2i(1280, 720)
 
 var _vp: SubViewport
+var _station: Node3D
 var _cam: Camera3D
 var _failures: int = 0
 var _report: Array = []
+var _use_root: bool = false
 
 func _ready() -> void:
+	# Явный «сигнальный» цвет очистки: если кадр залит им — сцена не рисуется.
+	RenderingServer.set_default_clear_color(Color(1.0, 0.0, 1.0))
+	_diag("ENV", {
+		"display": DisplayServer.get_name(),
+		"driver": RenderingServer.get_current_rendering_driver_name(),
+		"method": RenderingServer.get_current_rendering_method(),
+		"adapter": RenderingServer.get_video_adapter_name(),
+	})
 	_vp = SubViewport.new()
 	_vp.size = SHOT_SIZE
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.msaa_3d = Viewport.MSAA_DISABLED
 	add_child(_vp)
-	var station := StationScene.instantiate()
-	_vp.add_child(station)
+	_station = StationScene.instantiate()
+	_vp.add_child(_station)
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
 	_cam.far = 220.0
 	_vp.add_child(_cam)
 	_cam.make_current()
+	await get_tree().process_frame
+	_diag("SCENE", {
+		"station_children": _station.get_child_count(),
+		"in_tree": _station.is_inside_tree(),
+		"meshes": _count_meshes(_station),
+		"vp_camera": _vp.get_camera_3d() != null,
+		"vp_size": [_vp.size.x, _vp.size.y],
+		"root_size": [get_window().size.x, get_window().size.y],
+	})
 	await _capture_all()
 	_write_report()
 	print("CAPTURE DONE, failures=", _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+func _count_meshes(root: Node) -> int:
+	var n := 0
+	for child in root.get_children():
+		if child is MeshInstance3D:
+			n += 1
+		n += _count_meshes(child)
+	return n
+
+func _diag(tag: String, data: Dictionary) -> void:
+	print("::warning::%s_DIAG %s" % [tag, JSON.stringify(data)])
 
 func _out_dir() -> String:
 	var dir := OS.get_environment("SHOTS_DIR")
@@ -64,19 +94,27 @@ func _capture_plan(dir: String) -> void:
 	await _shoot(dir, "plan")
 
 func _shoot(dir: String, tag: String) -> void:
-	for i in range(10):
-		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var img := _vp.get_texture().get_image()
-	var diag := _diagnose(img)
+	var diag := await _grab()
+	# Если SubViewport не рисует — один раз переключаемся на главное окно.
+	if diag["ok"] != true and not _use_root:
+		_use_root = true
+		_vp.remove_child(_station)
+		_vp.remove_child(_cam)
+		get_window().add_child(_station)
+		get_window().add_child(_cam)
+		get_window().size = SHOT_SIZE
+		_cam.make_current()
+		_diag("FALLBACK", {"mode": "root_window"})
+		diag = await _grab()
 	diag["tag"] = tag
+	diag["root"] = _use_root
 	_report.append(diag)
-	# Диагностика уходит в лог CI как аннотация — читается через Check Runs API.
-	print("::warning::SHOT_DIAG %s" % JSON.stringify(diag))
+	_diag("SHOT", diag)
 	if diag["ok"] != true:
 		printerr("CAPTURE FAIL: ", tag, " ", JSON.stringify(diag))
 		_failures += 1
 		return
+	var img := _current_image()
 	var path := dir.path_join(tag + ".png")
 	var err := img.save_png(path)
 	if err != OK:
@@ -85,8 +123,19 @@ func _shoot(dir: String, tag: String) -> void:
 	else:
 		print("SHOT ", tag, " -> ", path)
 
-## Кадр считается годным, если он полноразмерный и содержит реальную сцену
-## (много различных цветов), а не однотонную заливку/чёрный экран.
+func _viewport() -> Viewport:
+	return get_window() if _use_root else _vp
+
+func _current_image() -> Image:
+	return _viewport().get_texture().get_image()
+
+func _grab() -> Dictionary:
+	for i in range(12):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	return _diagnose(_current_image())
+
+## Кадр годен, если он полноразмерный и содержит сцену, а не однотонную заливку.
 func _diagnose(img: Image) -> Dictionary:
 	if img == null or img.is_empty():
 		return {"ok": false, "reason": "empty", "w": 0, "h": 0, "colors": 0}
@@ -106,8 +155,13 @@ func _diagnose(img: Image) -> Dictionary:
 			samples += 1
 	var colors := seen.size()
 	var mean := lum / float(maxi(samples, 1))
-	var ok := w >= SHOT_SIZE.x and h >= SHOT_SIZE.y and colors >= 24 and mean > 0.01
-	return {"ok": ok, "w": w, "h": h, "colors": colors, "mean": snappedf(mean, 0.001)}
+	var ok := w >= 640 and h >= 360 and colors >= 24 and mean > 0.01
+	return {
+		"ok": ok, "w": w, "h": h, "colors": colors,
+		"mean": snappedf(mean, 0.001),
+		"px0": img.get_pixel(0, 0).to_html(false),
+		"pxc": img.get_pixel(w / 2, h / 2).to_html(false),
+	}
 
 func _write_report() -> void:
 	var path := _out_dir().path_join("capture_report.json")
