@@ -94,7 +94,7 @@ const VIEWPOINTS := {
 	ZONE_CORRIDOR: {"pos": Vector3(-10.60, 1.65, 0.0), "look": Vector3(6.0, 1.50, 0.0)},
 	ZONE_RADIO: {"pos": Vector3(-10.80, 1.65, -2.10), "look": Vector3(-5.5, 1.30, -6.8)},
 	ZONE_GENERATOR: {"pos": Vector3(2.00, 1.70, -2.10), "look": Vector3(9.5, 1.40, -6.8)},
-	ZONE_LIVING: {"pos": Vector3(-10.80, 1.65, 6.90), "look": Vector3(-4.5, 1.30, 2.4)},
+	ZONE_LIVING: {"pos": Vector3(-2.90, 1.65, 6.60), "look": Vector3(-9.8, 1.20, 3.40)},
 	ZONE_ARCHIVE: {"pos": Vector3(-2.70, 1.65, -2.00), "look": Vector3(0.2, 1.30, -6.8)},
 }
 

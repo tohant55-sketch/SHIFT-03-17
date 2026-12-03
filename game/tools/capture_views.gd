@@ -230,6 +230,10 @@ func _diagnose(img: Image) -> Dictionary:
 		"px0": img.get_pixel(0, 0).to_html(false),
 	}
 
+## Диагностика уходит в лог CI аннотацией — читается через Check Runs API.
+func _diag(tag: String, data: Dictionary) -> void:
+	print("::warning::%s_DIAG %s" % [tag, JSON.stringify(data)])
+
 func _out_dir() -> String:
 	var dir := OS.get_environment("SHOTS_DIR")
 	if dir == "":
