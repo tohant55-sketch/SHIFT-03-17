@@ -317,6 +317,25 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Probe inventory capture headless
+        timeout-minutes: 4
+        env:
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 5 150 godot --headless --path game \
+            --audio-driver Dummy res://tools/capture_inventory.tscn \
+            > capture_inv_probe.log 2>&1 || RC=$?
+          echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
+          tail -30 capture_inv_probe.log \
+            | while IFS= read -r l; do echo "::warning::INV_PROBE_TAIL $l"; done || true
+          if [ -f "$SHOTS_DIR/progress.txt" ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
+          fi
+          exit 0
+
       - name: Capture inventory screenshots (software GL)
         timeout-minutes: 8
         env:
@@ -351,9 +370,6 @@ jobs:
       - name: Inventory capture diagnostics
         if: always()
         run: |
-          if [ -f inventory_shots/progress.txt ]; then
-            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < inventory_shots/progress.txt
-          fi
           if [ -f capture_inventory.log ]; then
             grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
               | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
