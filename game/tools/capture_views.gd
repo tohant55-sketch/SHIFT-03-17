@@ -15,7 +15,7 @@ const SHOT_SIZE := Vector2i(800, 450)
 const FRAMES_PER_SHOT := 2
 const LIT_MAX_FLAT_MS := 90000
 const LIT_SIZE := Vector2i(640, 360)
-const WATCHDOG_SEC := 600.0
+const WATCHDOG_SEC := 400.0
 const LIGHTS_PER_SHOT := 2
 const MIN_COLORS := 6
 
