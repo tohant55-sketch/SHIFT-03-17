@@ -1,0 +1,13 @@
+pwd=/home/runner/work/SHIFT-03-17/SHIFT-03-17
+before=18:53:21
+total 104
+drwxr-xr-x 13 runner runner  4096 Dec  3 18:53 .
+drwxr-xr-x  3 runner runner  4096 Dec  3 18:50 ..
+drwxr-xr-x  7 runner runner  4096 Dec  3 18:53 .git
+drwxr-xr-x  3 runner runner  4096 Dec  3 18:50 .github
+-rw-r--r--  1 runner runner   640 Dec  3 18:50 .gitignore
+-rw-r--r--  1 runner runner 17218 Dec  3 18:50 CHANGELOG.md
+-rw-r--r--  1 runner runner  3173 Dec  3 18:50 README.md
+after=18:55:53 rc=124
+-rw-r--r-- 1 runner runner 509 Dec  3 18:55 capture_inv_probe.log
+-rw-r--r-- 1 runner runner 475 Dec  3 18:55 probe_marker.txt
