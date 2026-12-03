@@ -135,6 +135,12 @@ func _diag(tag: String, data: Dictionary) -> void:
 
 func _shot(tag: String, target: Interactable) -> void:
 	await _settle(6)
+	# Headless: текстуры окна нет — кадр пропускаем, логика проверяется.
+	if DisplayServer.get_name() == "Dummy":
+		_prog("shot_skipped_headless %s" % tag)
+		_shots.append({"tag": tag, "mean": -1.0, "prompt": _prompt_of(target),
+			"inventory": _inv_ids()})
+		return
 	_prog("get_image_begin %s" % tag)
 	var image := get_viewport().get_texture().get_image()
 	_prog("get_image_done %s" % tag)
@@ -143,9 +149,7 @@ func _shot(tag: String, target: Interactable) -> void:
 	if err != OK:
 		print("INV_DIAG save error %s: %s" % [tag, err])
 		return
-	var prompt := ""
-	if target != null:
-		prompt = target.get_prompt(_player)
+	var prompt := _prompt_of(target)
 	_shots.append({
 		"tag": tag,
 		"mean": roundf(_mean(image) * 1000.0) / 1000.0,
@@ -153,6 +157,11 @@ func _shot(tag: String, target: Interactable) -> void:
 		"inventory": _inv_ids(),
 	})
 	print("INV_DIAG shot %s mean=%.4f prompt=%s" % [tag, _mean(image), prompt])
+
+func _prompt_of(target: Interactable) -> String:
+	if target != null:
+		return target.get_prompt(_player)
+	return ""
 
 ## Ids предметов инвентаря для отчёта (без лямбд в выражениях).
 func _inv_ids() -> Array[String]:
@@ -168,13 +177,14 @@ func _out_dir() -> String:
 	return dir
 
 func _mean(image: Image) -> float:
-	var small := image.duplicate()
+	# Явные типы: Resource.duplicate() не выводится неявно (parse error в 4.7).
+	var small: Image = image.duplicate()
 	small.convert(Image.FORMAT_RGB8)
 	small.resize(160, 90)
 	var total := 0.0
 	for y in range(small.get_height()):
 		for x in range(small.get_width()):
-			var c := small.get_pixel(x, y)
+			var c: Color = small.get_pixel(x, y)
 			total += (c.r + c.g + c.b) / 3.0
 	return total / float(small.get_width() * small.get_height())
 
