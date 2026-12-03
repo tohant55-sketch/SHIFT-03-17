@@ -21,8 +21,20 @@ var _shots: Array = []
 var _checks: Dictionary = {}
 var _missing: Array = []
 var _done: bool = false
+var _progress: FileAccess
+
+## Прогресс пишется в файл с flush: при аварийном убийстве шага CI
+## (timeout) буфер stdout теряется, а файл остаётся и попадает в аннотации.
+func _prog(stage: String) -> void:
+	print("INV_PROG %s" % stage)
+	if _progress == null:
+			_progress = FileAccess.open("%s/progress.txt" % _out_dir(), FileAccess.WRITE)
+	if _progress:
+			_progress.store_line("%s t=%d" % [stage, Time.get_ticks_msec()])
+			_progress.flush()
 
 func _ready() -> void:
+	_prog("ready_start")
 	Engine.max_fps = 0
 	var watchdog := Timer.new()
 	watchdog.wait_time = 240.0
@@ -31,29 +43,38 @@ func _ready() -> void:
 	add_child(watchdog)
 	watchdog.start()
 	get_window().size = SHOT_SIZE
+	_prog("window_set")
 	_main = MainScene.instantiate()
+	_prog("main_instantiated")
 	add_child(_main)
 	await _settle(8)
+	_prog("settled")
 	_player = _main.get_node_or_null("Player")
 	_controller = get_tree().get_first_node_in_group("interaction_controller")
 	_inv = get_tree().get_first_node_in_group("inventory_system")
 	_diag("SETUP", {"player": _player != null,
 		"controller": _controller != null, "inventory": _inv != null})
+	_prog("nodes_ok")
 	if _player == null or _controller == null or _inv == null:
 		_finish()
 		return
 	await _capture_all()
+	_prog("capture_all_done")
 	_finish()
 
 func _capture_all() -> void:
 	# 1. Предохранитель на верстаке мастерской: подсказка «Взять».
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(7.30, 0.99, 7.10))
+	_prog("aim1_done")
 	var target := _controller.get_current()
+	_prog("focus1_done")
 	_check(target != null and target.interactable_id == "pickup_spare_fuse",
 		"fuse pickup focused")
 	_check(target != null and target.get_prompt(_player).contains("Взять"),
 		"fuse prompt offers take")
+	_prog("pre_shot1")
 	await _shot("item_in_world", target)
+	_prog("shot1_done")
 	# 2. Сервисная панель без предохранителя: отказ с причиной, створка закрыта.
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(8.70, 1.16, 7.10))
 	var panel := _controller.get_current()
@@ -64,7 +85,9 @@ func _capture_all() -> void:
 		"panel shows required-item reason")
 	_check(not _controller.try_interact(), "panel interaction blocked without fuse")
 	_check(not (panel as ServicePanel).is_open(), "panel closed after refused attempt")
+	_prog("pre_shot2")
 	await _shot("panel_refused", panel)
+	_prog("shot2_done")
 	# 3. Подбор предохранителя: предмет в инвентаре, объект скрыт, повтор отказан.
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(7.30, 0.99, 7.10))
 	_check(_controller.try_interact(), "E picks fuse")
@@ -72,7 +95,9 @@ func _capture_all() -> void:
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(7.30, 0.99, 7.10))
 	var repeat := _controller.get_current()
 	_check(repeat == null or not _controller.try_interact(), "repeat take refused")
+	_prog("pre_shot3")
 	await _shot("item_taken", repeat)
+	_prog("shot3_done")
 	# 4. Панель с предохранителем: открытие и расход предмета.
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(8.70, 1.16, 7.10))
 	panel = _controller.get_current()
@@ -82,7 +107,9 @@ func _capture_all() -> void:
 	_check(panel != null and _controller.try_interact(), "panel opens with fuse")
 	_check(panel != null and (panel as ServicePanel).is_open(), "panel state open")
 	_check(not _inv.has_item("spare_fuse"), "fuse consumed after successful open")
+	_prog("pre_shot4")
 	await _shot("panel_open_used", panel)
+	_prog("shot4_done")
 	for tag: String in SHOT_TAGS:
 		var found := false
 		for entry: Dictionary in _shots:
@@ -100,7 +127,9 @@ func _diag(tag: String, data: Dictionary) -> void:
 
 func _shot(tag: String, target: Interactable) -> void:
 	await _settle(6)
+	_prog("get_image_begin %s" % tag)
 	var image := get_viewport().get_texture().get_image()
+	_prog("get_image_done %s" % tag)
 	var path := "%s/%s.png" % [_out_dir(), tag]
 	var err := image.save_png(path)
 	if err != OK:

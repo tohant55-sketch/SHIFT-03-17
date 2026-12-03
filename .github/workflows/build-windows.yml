@@ -318,7 +318,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Capture inventory screenshots (software GL)
-        timeout-minutes: 10
+        timeout-minutes: 6
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           GALLIUM_DRIVER: llvmpipe
@@ -345,6 +345,9 @@ jobs:
       - name: Inventory capture diagnostics
         if: always()
         run: |
+          if [ -f inventory_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < inventory_shots/progress.txt
+          fi
           if [ -f capture_inventory.log ]; then
             grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
               | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
