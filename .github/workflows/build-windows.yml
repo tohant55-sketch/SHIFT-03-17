@@ -62,11 +62,27 @@ jobs:
 
       - name: Import project
         run: |
-          godot --headless --path game --import
+          set -o pipefail
+          godot --headless --path game --import 2>&1 | tee import.log
+
+      # Логи раннера недоступны из песочницы NOVA, поэтому ошибки движка
+      # публикуются аннотациями — их читает Check Runs API.
+      - name: Import diagnostics
+        if: always()
+        run: |
+          grep -nEi "error|failed|cannot|invalid|could not" import.log | head -25 \
+            | while IFS= read -r l; do echo "::warning::IMPORT_LOG $l"; done || true
 
       - name: Run headless tests
         run: |
-          godot --headless --path game res://tests/test_runner.tscn
+          set -o pipefail
+          godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
+
+      - name: Test diagnostics
+        if: always()
+        run: |
+          grep -nEi "error|failed|cannot|invalid|could not|nonexistent" tests.log | head -25 \
+            | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
 
       - name: Export Windows EXE
         run: |
@@ -99,14 +115,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
+          set -o pipefail
           xvfb-run -a -s "-screen 0 1024x600x24" \
             godot --path game --display-driver x11 --rendering-driver opengl3 \
             --rendering-method gl_compatibility --audio-driver Dummy --windowed \
-            --resolution 800x450 res://tools/capture_views.tscn
+            --resolution 800x450 res://tools/capture_views.tscn 2>&1 | tee capture.log
           for z in exterior corridor radio generator living archive plan; do
             test -s "$SHOTS_DIR/$z.png"
           done
           ls -la "$SHOTS_DIR"
+
+      - name: Capture diagnostics
+        if: always()
+        run: |
+          tail -25 capture.log | while IFS= read -r l; do echo "::warning::CAPTURE_LOG $l"; done || true
 
       - name: Upload zone screenshots
         if: always()

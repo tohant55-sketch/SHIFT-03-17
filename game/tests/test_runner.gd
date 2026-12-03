@@ -20,11 +20,17 @@ func _ready() -> void:
 	_test_game_state()
 	var pt: Node = TestPlayer.new()
 	add_child(pt)
+	var before_p := _passed + _failed
 	await pt.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_p, "runner: player module executed")
 	pt.free()
 	var st: Node = TestStation.new()
 	add_child(st)
+	var before_s := _passed + _failed
 	await st.run(Callable(self, "_check"))
+	# Молчаливый пропуск модуля недопустим: раньше сцена без скрипта
+	# обрывала тесты станции, а раннер всё равно возвращал 0.
+	_check(_passed + _failed > before_s, "runner: station module executed")
 	st.free()
 	_report()
 
