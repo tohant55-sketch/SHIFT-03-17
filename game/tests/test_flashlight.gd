@@ -155,7 +155,7 @@ func _integration_tests() -> void:
 	_flashlight.setup(_player)
 	_check.call(_player.get_flashlight_mount().get_node("Flashlight") == _flashlight,
 		"scene: flashlight mounted on camera")
-	_check.call(_flashlight.get_light() != null and (_flashlight.get_light().light_mask & 1) == 1,
+	_check.call(_flashlight.get_light() != null and (_flashlight.get_light().layers & 1) == 1,
 		"scene: spotlight illuminates world layer")
 	# Ввод F включает и выключает (реальная клавиша из InputDefaults).
 	_check.call(not _flashlight.is_on, "scene: starts off")

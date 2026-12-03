@@ -37,8 +37,8 @@ func _build_light() -> void:
 	_light.light_color = Color(0.93, 0.93, 0.86)
 	# RK-10: один динамический источник, без теней — бережём программный GL.
 	_light.shadow_enabled = false
-	# Освещаем геометрию мира (визуальный слой 1).
-	_light.light_mask = 1
+	# Освещаем геометрию мира (визуальный слой 1): слои света и мешей совпадают.
+	_light.layers = 1
 	_light.visible = false
 	add_child(_light)
 
