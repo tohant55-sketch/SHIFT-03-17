@@ -338,7 +338,8 @@ jobs:
             while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
           fi
           mkdir -p docs/screenshots/W1-6/engine
-          cp -f capture_inv_probe.log game/_cap_progress.txt probe_marker.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp -f capture_inv_probe.log docs/screenshots/W1-6/engine/capture_inv_probe.txt 2>/dev/null || true
+          cp -f game/_cap_progress.txt probe_marker.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
           git config user.email ci@local || true
           git config user.name ci-bot || true
           git fetch -q origin arena/3d52c6a0-shift-03-17 || true
@@ -365,7 +366,8 @@ jobs:
           ( for i in 1 2 3 4 5 6 7 8 9 10; do
               sleep 40
               mkdir -p docs/screenshots/W1-6/engine
-              cp -f capture_inventory.log capture_inv_probe.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
+              cp -f capture_inventory.log docs/screenshots/W1-6/engine/capture_inventory.txt 2>/dev/null || true
+              cp -f capture_inv_probe.log docs/screenshots/W1-6/engine/capture_inv_probe.txt 2>/dev/null || true
               cp -f inventory_shots/progress.txt game/_cap_progress.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
               git fetch -q origin arena/3d52c6a0-shift-03-17 2>/dev/null || true
               git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 2>/dev/null || true
