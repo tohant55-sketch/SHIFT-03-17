@@ -390,8 +390,9 @@ jobs:
             exit 0
           fi
           mkdir -p docs/screenshots/W1-6/engine
-          cp inventory_shots/*.png docs/screenshots/W1-6/engine/ 2>/dev/null || true
-          cp inventory_shots/inventory_report.json docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp -r inventory_shots/. docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp capture_inventory.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp capture_inv_probe.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
           git add docs/screenshots/W1-6/engine
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "W1.6: скриншоты инвентаря из CI-рендера [skip ci]"
