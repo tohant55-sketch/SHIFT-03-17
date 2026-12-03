@@ -318,7 +318,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Capture inventory screenshots (software GL)
-        timeout-minutes: 6
+        timeout-minutes: 8
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           GALLIUM_DRIVER: llvmpipe
@@ -326,12 +326,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
+          ( for i in 1 2 3 4 5 6 7; do
+              sleep 45
+              echo "::warning::INV_HB $i $(ps -eo comm,stat,wchan:28 | grep -E 'godot|Xvfb' | tr '\n' ' ')"
+            done ) &
+          HB_PID=$!
           RC=0
-          stdbuf -oL -eL xvfb-run -a -s "-screen 0 1440x900x24" \
+          timeout -k 10 300 xvfb-run -a -s "-screen 0 1440x900x24" \
             godot --path game --display-driver x11 --rendering-driver opengl3 \
             --rendering-method gl_compatibility --audio-driver Dummy --windowed \
-            --resolution 1280x720 res://tools/capture_inventory.tscn \
-            > capture_inventory.log 2>&1 || RC=$?
+            --resolution 1280x720 res://tools/capture_inventory.tscn 2>&1 \
+            | tee capture_inventory.log || RC=$?
+          kill $HB_PID 2>/dev/null || true
           echo "capture_inventory rc=$RC log_bytes=$(wc -c < capture_inventory.log)"
           tail -40 capture_inventory.log \
             | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
