@@ -260,10 +260,11 @@ func _scene_tests() -> void:
 	_check.call(not (panel as ServicePanel).is_open() and not _inv.has_item("spare_fuse"),
 		"scene: panel stays closed, inventory empty")
 	# Подбор предохранителя: предмет в инвентаре, объект скрыт, событие одно.
+	var added_before := _added.size()
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(7.30, 0.99, 7.10))
 	_check.call(_controller.try_interact(), "scene: E picks fuse")
 	_check.call(_inv.has_item("spare_fuse"), "scene: fuse stored in inventory")
-	_check.call(_added.size() == 1 and _added[0][0] == "spare_fuse",
+	_check.call(_added.size() == added_before + 1 and _added[-1][0] == "spare_fuse",
 		"scene: item_added emitted once")
 	var pickup := _station.get_node_or_null("GeneratorRoom/pickup_spare_fuse")
 	_check.call(pickup != null and pickup.is_taken() and not pickup.visible,
@@ -273,7 +274,7 @@ func _scene_tests() -> void:
 	var again := _controller.get_current()
 	_check.call(again == null or again.get_prompt(_player) == "Не отзывается",
 		"scene: taken pickup does not respond")
-	_check.call(not _controller.try_interact() and _added.size() == 1,
+	_check.call(not _controller.try_interact() and _added.size() == added_before + 1,
 		"scene: repeat take refused, no duplicate event")
 	# Панель с предохранителем открывается и расходует предмет.
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(8.70, 1.16, 7.10))
@@ -302,7 +303,7 @@ func _scene_tests() -> void:
 	_check.call(_controller.try_interact(), "scene: battery pickup works with inventory")
 	_check.call(is_equal_approx(_flashlight.charge, 40.0 + FlashConfig.BATTERY_CHARGE),
 		"scene: battery recharges flashlight as before")
-	_check.call(_inv.get_items().is_empty() and _added.size() == 1,
+	_check.call(_inv.get_items().is_empty() and _added.size() == added_before + 1,
 		"scene: battery not stored in inventory")
 	# Документы W1.4: повторный осмотр не дублирует регистрацию.
 	var docs_before := _docs.size()
