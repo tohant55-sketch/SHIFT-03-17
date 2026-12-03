@@ -11,13 +11,13 @@ extends Node
 
 const StationScene := preload("res://world/station.tscn")
 const L := preload("res://world/station_layout.gd")
-const SHOT_SIZE := Vector2i(800, 450)
-const FRAMES_PER_SHOT := 2
+const SHOT_SIZE := Vector2i(1280, 720)
+const FRAMES_PER_SHOT := 3
 const LIT_MAX_FLAT_MS := 90000
-const LIT_SIZE := Vector2i(640, 360)
+const LIT_SIZE := Vector2i(1280, 720)
 const WATCHDOG_SEC := 400.0
-const LIGHTS_PER_SHOT := 2
-const MIN_COLORS := 6
+const LIGHTS_PER_SHOT := 8
+const MIN_COLORS := 5
 
 var _vp: SubViewport
 var _station: Node3D
