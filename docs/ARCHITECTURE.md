@@ -25,11 +25,11 @@ game/
 │   ├── audio_system.gd      # AudioSystem: шины, ambient, sfx, radio, голоса
 │   ├── quest_system.gd      # QuestSystem: задания + журнал
 │   ├── radio_system.gd      # RadioSystem: частоты, очереди сообщений
-│   ├── inventory_system.gd  # InventorySystem: предметы
 │   └── narrative_db.gd      # NarrativeDB: загрузка/доступ к data/
 ├── systems/                 # сцен-локальные системы
 │   ├── interaction/         # InteractionSystem + Interactable (базовый интерфейс)
 │   ├── flashlight/          # FlashlightSystem (SpotLight3D + заряд)
+│   └── inventory/           # InventorySystem: предметы (W1.6)
 │   └── dialogue/            # DialogueSystem (проигрывание реплик + субтитры)
 ├── player/                  # PlayerController (CharacterBody3D), камера, ввод
 ├── world/                   # Station.tscn (корень мира), освещение, атмосфера
@@ -123,8 +123,18 @@ func try_solve(input: Dictionary) -> bool   # true → puzzle_solved + request_a
 - **PuzzleRecording:** прослушать N аудиозаписей, выставить правильную последовательность → доступ к финалу архива.
 
 ### Flashlight
-`SpotLight3D` + `charge: float` (0..100), расход в `_process`, батареи из инвентаря пополняют;
-`flashlight_charge_changed`. При blackout фонарь — основной свет (GDD §4.3).
+`SpotLight3D` + `charge: float` (0..100), расход в `_process`; батареи подбираются в мире
+(W1.5) и пополняют заряд сразу, в инвентаре не хранятся; `flashlight_charge_changed`.
+При blackout фонарь — основной свет (GDD §4.3).
+
+### Inventory (W1.6)
+`game/systems/inventory/`: `inventory_system.gd` (единый источник: add/remove/has/count/
+use_item/can_use/get_items, get_state/set_state с санитизацией), `inventory_config.gd`
+(каталог и ограничения), `inventory_item.gd` (определение), `item_pickup.gd` (предмет в мире,
+наследник Interactable). Мост W1.4: `InteractionController.set_item_provider(has_item)` /
+`set_item_consumer(consume_item)`; атомарность: предмет расходуется только после успешного
+действия. Батареи (W1.5) и документы (W1.4 Examinable) в инвентаре не хранятся.
+События: `EventBus.item_added` / `item_used`. Интерфейс — W1.7+.
 
 ### RadioSystem
 Список частот (`data/radio.json`), очередь сообщений по флагам/главе; проигрывание аудио + субтитры;

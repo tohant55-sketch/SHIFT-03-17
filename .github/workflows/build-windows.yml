@@ -324,12 +324,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
-          { echo "pwd=$(pwd)"; echo "before=$(date -u +%T)"; ls -la | head -8; } > probe_marker.txt
           RC=0
           timeout -k 5 150 script -q -e -c \
             "godot --headless --path game --audio-driver Dummy res://tools/capture_inventory.tscn" \
             /dev/null > capture_inv_probe.log 2>&1 || RC=$?
-          { echo "after=$(date -u +%T) rc=$RC"; ls -la capture_inv_probe.log probe_marker.txt 2>&1; } >> probe_marker.txt
           echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
           echo "::warning::PROBE_LS $(ls -la "$SHOTS_DIR" 2>/dev/null | tr '\n' ' ')"
           tail -30 capture_inv_probe.log \
@@ -339,7 +337,6 @@ jobs:
           fi
           mkdir -p docs/screenshots/W1-6/engine
           cp -f capture_inv_probe.log docs/screenshots/W1-6/engine/capture_inv_probe.txt 2>/dev/null || true
-          cp -f game/_cap_progress.txt probe_marker.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
           git config user.email ci@local || true
           git config user.name ci-bot || true
           git fetch -q origin arena/3d52c6a0-shift-03-17 || true
@@ -358,32 +355,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
-          ( for i in 1 2 3 4 5 6 7; do
-              sleep 45
-              echo "::warning::INV_HB $i $(ps -eo comm,stat,wchan:28 | grep -E 'godot|Xvfb' | tr '\n' ' ')"
-            done ) &
-          HB_PID=$!
-          ( for i in 1 2 3 4 5 6 7 8 9 10; do
-              sleep 40
-              mkdir -p docs/screenshots/W1-6/engine
-              cp -f capture_inventory.log docs/screenshots/W1-6/engine/capture_inventory.txt 2>/dev/null || true
-              cp -f capture_inv_probe.log docs/screenshots/W1-6/engine/capture_inv_probe.txt 2>/dev/null || true
-              cp -f inventory_shots/progress.txt game/_cap_progress.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
-              git fetch -q origin arena/3d52c6a0-shift-03-17 2>/dev/null || true
-              git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 2>/dev/null || true
-              git add -A docs/screenshots/W1-6/engine 2>/dev/null
-              if ! git diff --cached --quiet 2>/dev/null; then
-                git commit -qm "W1.6: capture diagnostics wip [skip ci]" 2>/dev/null \
-                  && git push -q origin HEAD:arena/3d52c6a0-shift-03-17 2>/dev/null
-              fi
-            done ) &
-          PUSHER_PID=$!
           RC=0
           timeout -k 10 300 script -q -e -c \
             "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_inventory.tscn" \
             /dev/null > capture_inventory.log 2>&1 || RC=$?
-          kill $HB_PID 2>/dev/null || true
-          kill $PUSHER_PID 2>/dev/null || true
           echo "capture_inventory rc=$RC log_bytes=$(wc -c < capture_inventory.log)"
           tail -40 capture_inventory.log \
             | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
@@ -418,9 +393,8 @@ jobs:
             exit 0
           fi
           mkdir -p docs/screenshots/W1-6/engine
-          cp -r inventory_shots/. docs/screenshots/W1-6/engine/ 2>/dev/null || true
-          cp capture_inventory.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
-          cp capture_inv_probe.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp inventory_shots/*.png docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp inventory_shots/inventory_report.json docs/screenshots/W1-6/engine/ 2>/dev/null || true
           git fetch -q origin arena/3d52c6a0-shift-03-17 || true
           git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
           git add docs/screenshots/W1-6/engine
