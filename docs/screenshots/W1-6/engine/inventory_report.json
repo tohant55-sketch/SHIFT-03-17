@@ -1,0 +1,48 @@
+{
+	"checks": {
+		"E picks fuse": true,
+		"fuse consumed after successful open": true,
+		"fuse pickup focused": true,
+		"fuse prompt offers take": true,
+		"fuse stored in inventory": true,
+		"panel closed after refused attempt": true,
+		"panel interaction blocked without fuse": true,
+		"panel opens with fuse": true,
+		"panel prompt with fuse": true,
+		"panel shows required-item reason": true,
+		"panel state open": true,
+		"repeat take refused": true,
+		"service panel focused": true
+	},
+	"failed": [],
+	"missing": [],
+	"ok": true,
+	"shots": [
+		{
+			"inventory": [],
+			"mean": 0.19,
+			"prompt": "Взять: Запасной предохранитель",
+			"tag": "item_in_world"
+		},
+		{
+			"inventory": [],
+			"mean": 0.191,
+			"prompt": "Нужен запасной предохранитель",
+			"tag": "panel_refused"
+		},
+		{
+			"inventory": [
+				"spare_fuse"
+			],
+			"mean": 0.19,
+			"prompt": "",
+			"tag": "item_taken"
+		},
+		{
+			"inventory": [],
+			"mean": 0.191,
+			"prompt": "Панель уже открыта",
+			"tag": "panel_open_used"
+		}
+	]
+}
