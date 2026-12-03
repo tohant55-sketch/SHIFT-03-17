@@ -13,9 +13,10 @@ const StationScene := preload("res://world/station.tscn")
 const L := preload("res://world/station_layout.gd")
 const SHOT_SIZE := Vector2i(800, 450)
 const FRAMES_PER_SHOT := 2
-const LIT_BUDGET_MS := 240000
+const LIT_MAX_FLAT_MS := 90000
+const LIT_SIZE := Vector2i(640, 360)
 const WATCHDOG_SEC := 600.0
-const LIGHTS_PER_SHOT := 3
+const LIGHTS_PER_SHOT := 2
 const MIN_COLORS := 6
 
 var _vp: SubViewport
@@ -54,17 +55,20 @@ func _ready() -> void:
 	add_child(_vp)
 	_station = StationScene.instantiate()
 	_vp.add_child(_station)
+	# Всё удешевление рендера — ДО первого кадра: иначе первый же кадр считает
+	# тени и все ~20 ламп на программном GL и длится минуты (сторож его не прервёт).
+	_lights = _collect(_station, "light")
+	_meshes = _collect(_station, "mesh")
+	_env = _find_env(_station)
+	for light in _lights:
+		light.shadow_enabled = false
+	_set_flat(true)
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
 	_cam.far = 220.0
 	_vp.add_child(_cam)
 	_cam.make_current()
 	await get_tree().process_frame
-	_lights = _collect(_station, "light")
-	_meshes = _collect(_station, "mesh")
-	_env = _find_env(_station)
-	for light in _lights:
-		light.shadow_enabled = false
 	_diag("SCENE", {
 		"station_children": _station.get_child_count(),
 		"meshes": _meshes.size(),
@@ -76,13 +80,15 @@ func _ready() -> void:
 
 func _capture_all() -> void:
 	var dir := _out_dir()
-	_set_flat(true)
 	await _pass(dir, "flat")
-	if Time.get_ticks_msec() - _started_ms < LIT_BUDGET_MS:
+	var flat_ms := Time.get_ticks_msec() - _started_ms
+	# Полный свет пробуем только если плоский проход оказался быстрым.
+	if flat_ms < LIT_MAX_FLAT_MS:
+		_vp.size = LIT_SIZE
 		_set_flat(false)
 		await _pass(dir, "lit")
 	else:
-		_diag("BUDGET", {"lit_skipped": true, "ms": Time.get_ticks_msec() - _started_ms})
+		_diag("BUDGET", {"lit_skipped": true, "flat_ms": flat_ms})
 
 func _pass(dir: String, mode: String) -> void:
 	var targets: Array = L.ZONES.duplicate()
