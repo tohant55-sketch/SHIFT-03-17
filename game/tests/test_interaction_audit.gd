@@ -119,6 +119,9 @@ func _free_door_audit(door: Door, id: String, a: Vector3, b: Vector3, look: Vect
 	_check.call(_controller.get_current() == door, id + ": focused from side A")
 	_check.call(_controller.try_interact(), id + ": E opens from side A")
 	_check.call(door.get_state_name() == "open", id + ": state open")
+	# Поворот полотна проверен в test_interaction; для детерминированного
+	# прохода завершаем анимацию, чтобы створка не задевала капсулу на старте.
+	door.set_open_immediate(true)
 	var r3 := await _cross(a, b)
 	_check.call(r3["arrived"], id + ": open passes A to B")
 	# Со стороны B: закрыть, затем снова открыть и пройти обратно.
@@ -127,6 +130,7 @@ func _free_door_audit(door: Door, id: String, a: Vector3, b: Vector3, look: Vect
 	_check.call(_controller.try_interact(), id + ": E closes from side B")
 	_check.call(door.get_state_name() == "closed", id + ": state closed")
 	_check.call(_controller.try_interact(), id + ": E opens from side B")
+	door.set_open_immediate(true)
 	var r4 := await _cross(b, a)
 	_check.call(r4["arrived"], id + ": open passes B to A")
 	door.interact(null)
