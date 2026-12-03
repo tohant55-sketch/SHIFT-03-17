@@ -1,0 +1,30 @@
+# --- Python tooling venv (local only) ---
+.venv/
+__pycache__/
+*.pyc
+
+# --- Godot import/cache & editor artifacts ---
+game/.godot/
+game/.import/
+*.import.tmp
+game/export_credentials.cfg
+
+# --- Build outputs / large binaries (keep out of Git) ---
+build/out/
+build/dist/
+build/cache/
+*.exe
+*.pck
+*.tpz
+*.zip
+!docs/**/*.zip
+
+# --- Downloaded engine source / toolchains (regenerable) ---
+tools/_engine_src/
+tools/_godot_bin/
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+*.log
+!docs/agents/logs/*.md

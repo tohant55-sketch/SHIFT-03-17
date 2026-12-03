@@ -1,0 +1,21 @@
+config_version=5
+
+[application]
+
+config/name="SHIFT 03:17"
+config/description="Психологический хоррор-детектив. Ночная смена оператора на удалённой метеостанции."
+config/version="0.0.1-prep"
+run/main_scene=""
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"

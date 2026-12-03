@@ -1,0 +1,103 @@
+# SHIFT 03:17 — Реестр задач
+
+Документ агента: **Game Director** + **Documentation Manager**
+Статусы: `PLANNED` · `IN_PROGRESS` · `REVIEW` · `FAILED` · `DONE` (DONE — только после подтверждённой проверки).
+
+## Сводка
+
+| Фаза | Задач | DONE | PLANNED | Прочее |
+|---|---|---|---|---|
+| Подготовка (P) | 12 | 12 | 0 | 0 |
+| Фундамент (T0) | 4 | 0 | 4 | 0 |
+| Неделя 1 (W1) | 7 | 0 | 7 | 0 |
+| Неделя 2 (W2) | 8 | 0 | 8 | 0 |
+| Неделя 3 (W3) | 6 | 0 | 6 | 0 |
+| Неделя 4 (W4) | 7 | 0 | 7 | 0 |
+| **Итого** | **44** | **12** | **32** | **0** |
+
+---
+
+## Фаза P — Подготовка (текущий этап)
+
+| ID | Задача | Агент | Файлы | Критерии готовности (DoD) | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| P.1 | Изучить весь GDD | Director/Narrative | `docs/gdd/*`, `docs/GDD_ANALYSIS.md` | Все 24 стр. извлечены, канон зафиксирован | pypdf: 24 стр., 17407 симв.; анализ готов | **DONE** |
+| P.2 | Аудит окружения и инструментов | DevOps/Architect | `docs/ENVIRONMENT.md` | Все инструменты проверены фактически | Команды/коды ответа зафиксированы | **DONE** |
+| P.3 | Проверить Godot 4 и Windows-сборку | DevOps | `docs/ENVIRONMENT.md` §4–5 | Доступность определена, альтернатива предложена | Бинарники BLOCKED, исходники OK, CI-путь OK | **DONE** |
+| P.4 | Проверить GitHub и репозиторий | DevOps | `docs/ENVIRONMENT.md` §2 | Auth/права/Actions подтверждены | auth OK, public, admin/push, runs API 200 | **DONE** |
+| P.5 | Модель организации агентов в Arena | Director | `docs/AGENTS.md` §0–1 | Способ оркестрации описан честно | Последовательные ролевые проходы | **DONE** |
+| P.6 | Инструкции 14 агентов | Director | `docs/AGENTS.md` §3 | Роли/инструкции/ограничения/DoD у всех 14 | 14 карточек готовы | **DONE** |
+| P.7 | Архитектурный план | Architect | `docs/ARCHITECTURE.md` | Модули/сигналы/сцены/сохранения определены | План готов | **DONE** |
+| P.8 | Структура папок + каркас проекта | Architect/Lead | `game/**`, `.gitignore`, `game/project.godot` | Каталог-скелет создан, проект-каркас валиден | `find` подтвердил дерево | **DONE** |
+| P.9 | План задач на 4 недели | Director | `docs/ROADMAP.md`, `docs/TASKS.md` | T0+W1–W4 с зависимостями и вехами | План готов | **DONE** |
+| P.10 | Реестр технических рисков | Architect/Performance | `docs/RISKS.md` | Риски + митигации + владельцы | Реестр готов | **DONE** |
+| P.11 | Политика ассетов и лицензий | Environment/Audio | `docs/ASSETS_AND_LICENSES.md` | Источники/лицензии/egress-обход определены | Политика готова | **DONE** |
+| P.12 | Отчёт о подготовке | Director/Docs | `docs/PREP_REPORT.md` | Все 10 разделов отчёта присутствуют | Отчёт готов | **DONE** |
+
+---
+
+## Фаза T0 — Фундамент и тулчейн (ожидает решения пользователя по T0.1)
+
+| ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| T0.1 | Согласовать стратегию Windows-сборки | Director/DevOps | `docs/ENVIRONMENT.md` | Выбран путь (CI/бинарники/egress) | ожидает пользователя | PLANNED |
+| T0.2 | Локальный headless-рантайм Godot 4.7.2 | DevOps/Lead | `tools/`, `.venv` | Godot запускается `--headless`, импортирует проект | — | PLANNED |
+| T0.3 | Каркас CI сборки Windows | DevOps | `.github/workflows/build-windows.yml`, `game/export/export_presets.cfg` | CI собирает валидный EXE (smoke) | — | PLANNED |
+| T0.4 | Тулинг качества + тест-раннер | Reviewer/QA | `.venv`, `tests/run_tests.gd` | gdlint/gdparse работают, тест-раннер запускается | — | PLANNED |
+
+## Неделя 1 — Основа
+
+| ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | — | PLANNED |
+| W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*` | Все режимы движения работают, тест ввода | — | PLANNED |
+| W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**` | Все зоны доступны, коллизии корректны | — | PLANNED |
+| W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |
+| W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*` | Заряд расходуется/пополняется, тест | — | PLANNED |
+| W1.6 | InventorySystem | Gameplay | `game/autoload/inventory_system.gd` | Предметы добавляются/используются, тест | — | PLANNED |
+| W1.7 | Базовый HUD | UI | `game/ui/hud/*` | Часы/заряд/подсказка/цель отображаются | — | PLANNED |
+
+## Неделя 2 — Механики
+
+| ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| W2.1 | RadioSystem | Gameplay/Narrative | `game/autoload/radio_system.gd`, `game/data/radio.json` | Частоты/очередь/авто-вкл/субтитры | — | PLANNED |
+| W2.2 | Журнал наблюдений | UI/Quest | `game/ui/journal/*` | Авто-запись всех категорий, текущая цель | — | PLANNED |
+| W2.3 | QuestSystem | Gameplay | `game/autoload/quest_system.gd`, `game/data/quests.json` | Задания/переходы глав работают | — | PLANNED |
+| W2.4 | Головоломка 1: питание | Gameplay | `game/puzzles/puzzle_power.gd` | Предохранитель+переключатели → питание вкл | — | PLANNED |
+| W2.5 | Головоломка 2: радиошифр | Gameplay | `game/puzzles/puzzle_radio_cipher.gd` | Таблица→код шкафа, валидация | — | PLANNED |
+| W2.6 | Головоломка 3: записи | Gameplay | `game/puzzles/puzzle_recording.gd` | Правильная последовательность → доступ | — | PLANNED |
+| W2.7 | Документы/фото/аудиозаписи | Narrative | `game/narrative/*`, `game/data/{documents,photos,recordings}.json` | Находки/просмотр/журнал работают | — | PLANNED |
+| W2.8 | AudioSystem + ambient/SFX | Audio | `game/autoload/audio_system.gd`, `game/assets/audio/*` | Все звуки GDD §9.2, шины/громкости | — | PLANNED |
+
+## Неделя 3 — Сюжет и атмосфера
+
+| ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| W3.1 | EventSystem (таймлайн/флаги) | Narrative/Gameplay | `game/autoload/game.gd`, `game/data/story.json` | Все вехи 23:00→04:00 достижимы | — | PLANNED |
+| W3.2 | EnemyDirector (заскриптованные появления) | Gameplay/Narrative | `game/enemy/*`, `game/data/enemy_events.json` | Все появления срабатывают по триггерам | — | PLANNED |
+| W3.3 | Радиопередачи + TTS-голоса | Narrative/Audio | `game/data/radio.json`, `game/assets/audio/voices/*` | Сюжетные+подсказки, 4 голоса | — | PLANNED |
+| W3.4 | DialogueSystem + субтитры | UI/Narrative | `game/systems/dialogue/*`, `game/ui/subtitles/*` | Диалоги/субтитры, размер из настроек | — | PLANNED |
+| W3.5 | EndingSystem + экран концовок | Narrative/UI | `game/autoload/game.gd`, `game/ui/endings/*`, `game/data/endings.json` | 3 концовки достижимы, секретная по документам | — | PLANNED |
+| W3.6 | Атмосфера/освещение | Environment | `game/world/*` | Лампы/дождь/туман/тьма по GDD §9.1 | — | PLANNED |
+
+## Неделя 4 — Тестирование и выпуск
+
+| ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
+|---|---|---|---|---|---|---|
+| W4.1 | Полное тестирование (GDD §14) | QA | `tests/*`, `docs/QA_REPORT.md` | Все чек-листы пройдены | — | PLANNED |
+| W4.2 | SaveSystem (авто/загрузка/целостность) | Lead/Security | `game/autoload/save_system.gd` | Round-trip всех состояний, безопасность | — | PLANNED |
+| W4.3 | Оптимизация (FPS/память/свет) | Performance | `game/world/*`, рендер-пресеты | Целевой FPS стабилен, нет утечек | — | PLANNED |
+| W4.4 | Главное меню + пауза | UI | `game/ui/main_menu/*`, `game/ui/pause/*` | Все пункты GDD §10.1 работают | — | PLANNED |
+| W4.5 | Настройки (все пункты GDD §10.2) | UI/Lead | `game/ui/settings/*`, `game/autoload/settings_system.gd` | Все настройки применяются, ребинд | — | PLANNED |
+| W4.6 | Windows-сборка (CI) + smoke | DevOps | `.github/workflows/*`, `game/export/*` | Валидный EXE, запуск без редактора | — | PLANNED |
+| W4.7 | Финальная регрессия + приёмка (GDD §15) | QA/Director | `docs/QA_REPORT.md`, `docs/RELEASE_NOTES.md` | 10 критериев готовности выполнены | — | PLANNED |
+
+---
+
+## Правила обновления
+
+- После каждого прохода роли — запись в `docs/agents/logs/AGENT_LOG.md`.
+- Статус меняется только с указанием результата проверки.
+- Критическая ошибка → `FAILED`, задача не считается завершённой.
+- Крупные бинарники (EXE/шаблоны) не коммитятся в Git — доставляются через CI-артефакты/Release.
