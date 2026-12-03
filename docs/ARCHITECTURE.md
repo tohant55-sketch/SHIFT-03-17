@@ -187,8 +187,8 @@ Forward+ · ограниченное число динамических ист�
 
 ## 12. Тестирование
 
-- `tests/` — headless GDScript-тесты (лёгкий собственный раннер + опционально GUT из GitHub через codeload).
-- Запуск: `godot --headless --path game --script tests/run_tests.gd` (или CI).
+- `game/tests/` — headless GDScript-тесты (лёгкий собственный раннер; опционально GUT из GitHub через codeload).
+- Запуск: `godot --headless --path game res://tests/test_runner.tscn` (раннер сам завершает работу с кодом 0/1). В CI выполняется автоматически.
 - Покрытие: состояние Game, головоломки (валидные/невалидные входы), сохранения (round-trip),
   условия концовок, квесты, радио-очереди, инвентарь/фонарь.
 - Визуальный/runtime QA — CI Windows-раннер + playtest пользователя.

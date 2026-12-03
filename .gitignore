@@ -19,9 +19,11 @@ build/cache/
 *.zip
 !docs/**/*.zip
 
-# --- Downloaded engine source / toolchains (regenerable) ---
+# --- Downloaded engine source / toolchains / build cache (regenerable, large) ---
+.cache/
 tools/_engine_src/
 tools/_godot_bin/
+*.tar.gz
 
 # --- OS / editor noise ---
 .DS_Store

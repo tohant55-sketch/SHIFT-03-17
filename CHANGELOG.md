@@ -19,6 +19,16 @@
 - Каталог-скелет Godot-проекта `game/` и каркас `game/project.godot`.
 - `.gitignore`, структура `tests/`, `build/`, `tools/`, `.github/workflows/`.
 
+### Added — Фаза T0 (фундамент) + W1.1 (каркас) (2026-12-03)
+- Решение пользователя: сборка EXE через GitHub Actions CI; ассеты — процедурные + TTS.
+- CI `.github/workflows/build-windows.yml`: импорт → headless-тесты → экспорт Windows EXE → артефакт (кэш Godot).
+- Пресет экспорта `game/export_presets.cfg` (Windows Desktop, embed_pck, x86_64).
+- Каркас проекта: `EventBus`, `Game` (главы/флаги/концовки), `InputDefaults`, `main.tscn`/`main.gd`.
+- Autoload и главная сцена в `game/project.godot`; действия ввода регистрируются программно.
+- Headless-тест-раннер `game/tests/test_runner.gd` (+сцена): EventBus, часы глав, логика концовок, round-trip состояния.
+- gdtoolkit 4.5.0 (gdlint/gdparse) — объективное ревью: Success, no problems.
+
 ### Notes
-- Полномасштабная разработка не начата. Ожидается решение пользователя по стратегии Windows-сборки (T0.1).
-- Готовые бинарники Godot заблокированы egress; рекомендован путь сборки через GitHub Actions.
+- Статусы T0.3/T0.4/W1.1 = REVIEW: код и линтер пройдены, ожидается подтверждение первым прогоном CI.
+- Локальная сборка Godot из исходников (T0.2) отложена; валидация/сборка выполняются в CI.
+- Готовые бинарники Godot заблокированы egress; сборка EXE идёт на раннере GitHub Actions.

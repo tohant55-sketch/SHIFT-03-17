@@ -1,0 +1,78 @@
+extends Node
+## Headless-тест-раннер SHIFT 03:17 (T0.4 / W1.1).
+## Запуск: godot --headless --path game res://tests/test_runner.tscn
+## Возвращает код 0 при успехе, 1 при провале (для CI).
+
+const GameScript := preload("res://autoload/game.gd")
+const EventBusScript := preload("res://autoload/event_bus.gd")
+
+var _passed: int = 0
+var _failed: int = 0
+var _failures: Array[String] = []
+
+func _ready() -> void:
+	print("=== SHIFT 03:17 · headless tests ===")
+	_test_event_bus()
+	_test_game_clock()
+	_test_game_endings()
+	_test_game_state()
+	_report()
+
+func _check(cond: bool, test_name: String) -> void:
+	if cond:
+		_passed += 1
+	else:
+		_failed += 1
+		_failures.append(test_name)
+		printerr("FAIL: " + test_name)
+
+func _test_event_bus() -> void:
+	var bus: Node = EventBusScript.new()
+	var got := {"v": false}
+	bus.chapter_changed.connect(func(cid: String, clk: String) -> void:
+		got["v"] = (cid == "part3" and clk == "03:17"))
+	bus.chapter_changed.emit("part3", "03:17")
+	_check(got["v"], "EventBus.chapter_changed emit/receive")
+	bus.free()
+
+func _test_game_clock() -> void:
+	_check(GameScript.clock_for_chapter("intro") == "23:00", "clock intro=23:00")
+	_check(GameScript.clock_for_chapter("part1") == "00:30", "clock part1=00:30")
+	_check(GameScript.clock_for_chapter("part3") == "03:17", "clock part3=03:17")
+	_check(GameScript.clock_for_chapter("finale") == "04:00", "clock finale=04:00")
+	_check(GameScript.clock_for_chapter("nope") == "", "clock unknown=''")
+
+func _test_game_endings() -> void:
+	_check(GameScript.determine_ending("leave", false) == "leave", "ending leave")
+	_check(GameScript.determine_ending("answer", false) == "answer", "ending answer")
+	_check(GameScript.determine_ending("stay", true) == "0317", "ending secret with all docs")
+	_check(GameScript.determine_ending("stay", false) == "", "secret blocked without all docs")
+	_check(GameScript.determine_ending("bogus", true) == "", "invalid decision=''")
+
+func _test_game_state() -> void:
+	var g: Node = GameScript.new()
+	add_child(g)
+	g.key_documents_total = 3
+	g.register_key_document("a")
+	g.register_key_document("b")
+	_check(not g.all_key_documents_found(), "not all docs yet")
+	g.register_key_document("c")
+	_check(g.all_key_documents_found(), "all docs found")
+	g.enter_decision()
+	var e: String = g.resolve_decision("stay")
+	_check(e == "0317", "resolve stay->0317 when all docs")
+	_check(g.last_ending == "0317", "last_ending set")
+	_check(g.endings_seen.has("0317"), "endings_seen recorded")
+	var snap: Dictionary = g.get_state()
+	var g2: Node = GameScript.new()
+	add_child(g2)
+	g2.set_state(snap)
+	_check(g2.last_ending == "0317" and g2.chapter == g.chapter, "state round-trip")
+	g.free()
+	g2.free()
+
+func _report() -> void:
+	print("PASSED: %d  FAILED: %d" % [_passed, _failed])
+	if _failed > 0:
+		printerr("FAILURES: " + ", ".join(_failures))
+	get_tree().quit(1 if _failed > 0 else 0)

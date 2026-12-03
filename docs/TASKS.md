@@ -5,15 +5,18 @@
 
 ## Сводка
 
-| Фаза | Задач | DONE | PLANNED | Прочее |
+| Фаза | Задач | DONE | PLANNED | REVIEW |
 |---|---|---|---|---|
 | Подготовка (P) | 12 | 12 | 0 | 0 |
-| Фундамент (T0) | 4 | 0 | 4 | 0 |
-| Неделя 1 (W1) | 7 | 0 | 7 | 0 |
+| Фундамент (T0) | 4 | 1 | 1 | 2 |
+| Неделя 1 (W1) | 7 | 0 | 6 | 1 |
 | Неделя 2 (W2) | 8 | 0 | 8 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **12** | **32** | **0** |
+| **Итого** | **44** | **13** | **28** | **3** |
+
+> REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
+> DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
 
 ---
 
@@ -40,16 +43,16 @@
 
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
-| T0.1 | Согласовать стратегию Windows-сборки | Director/DevOps | `docs/ENVIRONMENT.md` | Выбран путь (CI/бинарники/egress) | ожидает пользователя | PLANNED |
-| T0.2 | Локальный headless-рантайм Godot 4.7.2 | DevOps/Lead | `tools/`, `.venv` | Godot запускается `--headless`, импортирует проект | — | PLANNED |
-| T0.3 | Каркас CI сборки Windows | DevOps | `.github/workflows/build-windows.yml`, `game/export/export_presets.cfg` | CI собирает валидный EXE (smoke) | — | PLANNED |
-| T0.4 | Тулинг качества + тест-раннер | Reviewer/QA | `.venv`, `tests/run_tests.gd` | gdlint/gdparse работают, тест-раннер запускается | — | PLANNED |
+| T0.1 | Согласовать стратегию Windows-сборки | Director/DevOps | `docs/ENVIRONMENT.md` | Выбран путь (CI/бинарники/egress) | пользователь выбрал CI + процедурные/TTS | **DONE** |
+| T0.2 | Локальный headless-рантайм Godot 4.7.2 (опционально) | DevOps/Lead | `.cache/godot-src`, `.venv` | Godot запускается `--headless`, импортирует проект | отложено: валидация в CI; нужен бутстрап pkg-config | PLANNED |
+| T0.3 | Каркас CI сборки Windows | DevOps | `.github/workflows/build-windows.yml`, `game/export_presets.cfg` | CI собирает валидный EXE (smoke) | workflow+пресет готовы; ожидает 1-й прогон CI | REVIEW |
+| T0.4 | Тулинг качества + тест-раннер | Reviewer/QA | `.venv`, `game/tests/test_runner.gd` | gdlint/gdparse работают, тест-раннер запускается | gdparse/gdlint OK; раннер ожидает прогон CI | REVIEW |
 
 ## Неделя 1 — Основа
 
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
-| W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | — | PLANNED |
+| W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | gdparse/gdlint OK; headless-тест ожидает CI | REVIEW |
 | W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*` | Все режимы движения работают, тест ввода | — | PLANNED |
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**` | Все зоны доступны, коллизии корректны | — | PLANNED |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |

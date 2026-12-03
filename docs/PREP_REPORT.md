@@ -60,10 +60,10 @@ SHIFT-03-17/
 ├── game/            # Godot-проект
 │   ├── autoload/ systems/ player/ world/rooms/ puzzles/ enemy/ narrative/ ui/ data/ export/
 │   └── assets/{models,materials,textures,fonts,audio/{ambient,sfx,voices}}
-├── tests/           # headless-тесты
-├── build/           # скрипты сборки (артефакты вне Git)
+│   └── tests/       # headless-тесты (внутри Godot-проекта, res://tests/)
+├── build/           # артефакты сборки (вне Git, regenerable)
 ├── tools/           # Python-тулинг (генерация ассетов и т.п.)
-└── .github/workflows/  # CI сборки Windows
+└── .github/workflows/  # CI сборки Windows (импорт → тесты → экспорт EXE)
 ```
 
 ## 6. План разработки

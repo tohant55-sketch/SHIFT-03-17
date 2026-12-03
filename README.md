@@ -28,12 +28,11 @@
 ## Структура
 
 ```
-game/    Godot-проект (autoload, systems, player, world, puzzles, enemy, narrative, ui, data, assets)
+game/    Godot-проект (autoload, systems, player, world, puzzles, enemy, narrative, ui, data, assets, tests)
 docs/    документация проекта
-tests/   headless-тесты
-build/   скрипты сборки (артефакты вне Git)
+build/   артефакты сборки (вне Git, regenerable)
 tools/   Python-тулинг
-.github/workflows/  CI сборки Windows
+.github/workflows/  CI сборки Windows (импорт → headless-тесты → экспорт EXE)
 ```
 
 ## Сборка Windows

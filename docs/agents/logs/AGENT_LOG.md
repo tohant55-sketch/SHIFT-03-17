@@ -17,5 +17,17 @@
 - **P.11 · Environment + Audio** — политика ассетов/лицензий с учётом egress. Проверка: `docs/ASSETS_AND_LICENSES.md`. → **DONE**
 - **P.12 · Director + Docs** — итоговый отчёт (10 разделов). Проверка: `docs/PREP_REPORT.md`. → **DONE**
 
-### Решение, ожидающее пользователя
-- **T0.1** — стратегия Windows-сборки (CI / предоставленные бинарники / egress). Полномасштабная разработка не начата.
+### Решение пользователя получено
+- **T0.1 · Game Director** — пользователь выбрал **CI (GitHub Actions)** для сборки EXE и **процедурные ассеты + TTS** для контента. Проверка: ответ в ask_user. → **DONE**
+
+## 2026-12-03 — Фаза T0 (фундамент) и W1.1 (каркас)
+
+- **T0.3 · DevOps** — создан CI `.github/workflows/build-windows.yml` (импорт → headless-тесты → экспорт Windows EXE → артефакт, с кэшем Godot) и `game/export_presets.cfg` (Windows, embed_pck). Проверка: ожидает 1-й прогон CI. → **REVIEW**
+- **T0.4 · Reviewer/QA** — установлен gdtoolkit 4.5.0; создан headless-тест-раннер `game/tests/test_runner.gd` (+сцена). Проверка: gdparse/gdlint по всем .gd — **Success: no problems found**. Раннер ожидает прогон CI. → **REVIEW**
+- **W1.1 · Lead Developer** — каркас проекта: `EventBus` (сигналы), `Game` (машина состояний глав/флаги/концовки), `InputDefaults` (действия ввода), `main.tscn`/`main.gd` (бутстрап), autoload+main_scene в `project.godot`. Проверка: gdparse OK, gdlint OK; headless-тест ожидает CI. → **REVIEW**
+- **Code Reviewer (объективный проход)** — gdlint нашёл 4 замечания (порядок определений в game.gd, повторная загрузка в test_runner.gd). → передано Debug.
+- **Debug Engineer** — исправил порядок enum/const в game.gd, заменил повторные load на preload-константы в test_runner.gd. Повторная проверка: gdlint **Success**, gdparse OK. → замечания закрыты.
+- **T0.2 · DevOps** — локальная сборка Godot из исходников отложена (требует бутстрапа pkg-config + долгая компиляция на 2 ядрах); валидация/сборка в CI. Исходники 4.7.2 сохранены в `.cache/godot-src`. → **PLANNED (отложено)**
+
+### Ожидается
+- Первый прогон CI для подтверждения T0.3/T0.4/W1.1 → перевод в DONE после зелёных тестов и успешного экспорта EXE.
