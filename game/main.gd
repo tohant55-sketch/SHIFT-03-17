@@ -2,16 +2,19 @@ extends Node
 ## Main — точка входа SHIFT 03:17.
 ## W1.3: единая локация метеостанции вместо песочницы.
 ## W1.4: система взаимодействия (луч из камеры, подсказка, E, осмотр предметов).
+## W1.5: фонарь (SpotLight3D, заряд, батареи) на креплении камеры.
 ## Автоload EventBus / Game / InputDefaults сохранены без изменений.
 
 const PlayerScene := preload("res://player/player_controller.tscn")
 const StationScene := preload("res://world/station.tscn")
 const PromptScript := preload("res://ui/interaction_prompt.gd")
 const InspectScript := preload("res://ui/inspect_panel.gd")
+const FlashlightScript := preload("res://systems/flashlight/flashlight_system.gd")
 
 var _station: Station
 var _player: PlayerController
 var _interaction: InteractionController
+var _flashlight: FlashlightSystem
 var _inspect: CanvasLayer
 var _hint_label: Label
 var _clock: String = "23:00"
@@ -27,6 +30,7 @@ func _ready() -> void:
 	_load_station()
 	_spawn_player()
 	_setup_interaction()
+	_setup_flashlight()
 	_build_ui()
 
 func _load_station() -> void:
@@ -47,6 +51,12 @@ func _setup_interaction() -> void:
 	_interaction.name = "InteractionController"
 	add_child(_interaction)
 	_interaction.setup(_player)
+
+func _setup_flashlight() -> void:
+	_flashlight = FlashlightScript.new()
+	_flashlight.name = "Flashlight"
+	_player.get_flashlight_mount().add_child(_flashlight)
+	_flashlight.setup(_player)
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -75,7 +85,7 @@ func _refresh_hint() -> void:
 	var stance := "присед" if (_player and _player.crouching) else "стоя"
 	var text := "SHIFT 03:17 — метеостанция (W1.4)\n" \
 		+ "Глава: intro · %s · зона: %s · %s\n" % [_clock, zone, stance] \
-		+ "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · Esc — курсор"
+		+ "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · F — фонарь · Esc — курсор"
 	if text != _last_hint:
 		_last_hint = text
 		_hint_label.text = text

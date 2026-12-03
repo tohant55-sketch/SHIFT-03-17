@@ -5,6 +5,7 @@ extends Node3D
 
 const Kit := preload("res://world/blockout_kit.gd")
 const Factory := preload("res://interaction/interactable_factory.gd")
+const Battery := preload("res://systems/flashlight/battery_pickup.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -16,6 +17,7 @@ func build(mats: StationMaterials) -> void:
 	_body.collision_layer = 1
 	_body.collision_mask = 0
 	add_child(_body)
+	Battery.spawn(self, Vector3(10.40, 0.99, -7.10), "battery_generator")
 	_genset()
 	_lamps()
 	_switchboard()

@@ -9,6 +9,7 @@ const TestPlayer := preload("res://tests/test_player.gd")
 const TestStation := preload("res://tests/test_station.gd")
 const TestInteraction := preload("res://tests/test_interaction.gd")
 const TestInteractionAudit := preload("res://tests/test_interaction_audit.gd")
+const TestFlashlight := preload("res://tests/test_flashlight.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -46,6 +47,12 @@ func _ready() -> void:
 	await ia.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_a, "runner: interaction audit module executed")
 	ia.free()
+	var fl: Node = TestFlashlight.new()
+	add_child(fl)
+	var before_f := _passed + _failed
+	await fl.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_f, "runner: flashlight module executed")
+	fl.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:
