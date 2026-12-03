@@ -77,16 +77,17 @@ func block_reason(actor: Node3D) -> String:
 		return "Заряд полон"
 	return ""
 
-func _perform(_actor: Node3D) -> void:
+func _perform(_actor: Node3D) -> bool:
 	if _taken:
-		return
+		return false
 	var fl := _flashlight()
 	if fl == null:
-		return
+		return false
 	var added := fl.add_charge(charge_amount)
 	# Не расходовать батарею, если пополнение не произошло (полный заряд).
 	if added <= 0.0:
-		return
+		return false
 	_taken = true
 	enabled = false
 	visible = false
+	return true

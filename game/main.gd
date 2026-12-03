@@ -10,11 +10,13 @@ const StationScene := preload("res://world/station.tscn")
 const PromptScript := preload("res://ui/interaction_prompt.gd")
 const InspectScript := preload("res://ui/inspect_panel.gd")
 const FlashlightScript := preload("res://systems/flashlight/flashlight_system.gd")
+const InventoryScript := preload("res://systems/inventory/inventory_system.gd")
 
 var _station: Station
 var _player: PlayerController
 var _interaction: InteractionController
 var _flashlight: FlashlightSystem
+var _inventory: InventorySystem
 var _inspect: CanvasLayer
 var _hint_label: Label
 var _clock: String = "23:00"
@@ -29,6 +31,7 @@ func _ready() -> void:
 		bus.chapter_changed.connect(_on_chapter_changed)
 	_load_station()
 	_spawn_player()
+	_setup_inventory()
 	_setup_interaction()
 	_setup_flashlight()
 	_build_ui()
@@ -46,11 +49,19 @@ func _spawn_player() -> void:
 	_player.set_active(true)
 	_player.stance_changed.connect(_on_stance_changed)
 
+func _setup_inventory() -> void:
+	_inventory = InventoryScript.new()
+	_inventory.name = "Inventory"
+	add_child(_inventory)
+
 func _setup_interaction() -> void:
 	_interaction = InteractionController.new()
 	_interaction.name = "InteractionController"
 	add_child(_interaction)
 	_interaction.setup(_player)
+	# Мост W1.4 -> W1.6: гейт required_item_id и расходование через инвентарь.
+	_interaction.set_item_provider(Callable(_inventory, "has_item"))
+	_interaction.set_item_consumer(Callable(_inventory, "consume_item"))
 
 func _setup_flashlight() -> void:
 	_flashlight = FlashlightScript.new()

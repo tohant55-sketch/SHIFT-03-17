@@ -66,6 +66,20 @@ func consume_item(item_id: String) -> void:
 	if game and game.has_method("set_flag"):
 		game.set_flag("item:" + item_id, false)
 
+## W1.6: расходование с результатом для атомарности interact(): true — предмет
+## потрачен. Consumer инвентаря отвечает сам; без consumer — флаг-путь W1.4.
+func consume_item_report(item_id: String) -> bool:
+	if _item_consumer.is_valid():
+		return bool(_item_consumer.call(item_id))
+	var game := get_node_or_null("/root/Game")
+	if game and game.has_method("has_flag") and game.has_flag("item:" + item_id):
+		game.set_flag("item:" + item_id, false)
+		var bus := get_node_or_null("/root/EventBus")
+		if bus:
+			bus.item_used.emit(item_id)
+		return true
+	return false
+
 ## Пока открыт осмотр предмета, ввод взаимодействия выключается.
 func set_input_enabled(value: bool) -> void:
 	_input_enabled = value

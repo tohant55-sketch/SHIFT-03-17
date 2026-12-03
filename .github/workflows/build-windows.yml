@@ -317,6 +317,61 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Capture inventory screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \\
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_inventory.tscn 2>&1 \
+            | tee capture_inventory.log
+          for t in item_in_world panel_refused item_taken panel_open_used; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/inventory_report.json"
+
+      - name: Inventory capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_inventory.log ]; then
+            grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
+            tail -12 capture_inventory.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
+          fi
+
+      - name: Publish inventory screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d inventory_shots ] || [ -z "$(ls -A inventory_shots 2>/dev/null)" ]; then
+            echo "No inventory screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-6/engine
+          cp inventory_shots/*.png docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp inventory_shots/inventory_report.json docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-6/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.6: скриншоты инвентаря из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload inventory screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-inventory
+          path: inventory_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build

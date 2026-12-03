@@ -1,4 +1,6 @@
 extends Node3D
+const Fuse := preload("res://systems/inventory/item_pickup.gd")
+const PanelScript := preload("res://interaction/service_panel.gd")
 ## GeneratorRoom — генераторная и мастерская (GDD §3.2 п.2 «Техническое помещение», W1.3).
 ## Промышленный объём: потолок 3.8 м, агрегат, щит, топливопроводы, верстак.
 ## Головоломка питания (W2.4) получит здесь опорные точки.
@@ -73,6 +75,14 @@ func _pipes() -> void:
 	Kit.decor(self, Vector3(0.22, 3.0, 0.22), Vector3(11.30, 1.80, -2.10), mat)
 
 func _workshop() -> void:
+	# W1.6: запасной предохранитель (GDD §5.1) и техническая панель с гейтом
+	# предмета. Панель не сюжетная дверь: не входит в DOORWAYS, без флагов.
+	Fuse.spawn(self, Vector3(7.30, 0.99, 7.10), "pickup_spare_fuse", "spare_fuse")
+	var panel := PanelScript.new()
+	panel.name = "workshop_panel"
+	panel.interactable_id = "workshop_panel"
+	panel.position = Vector3(8.70, 1.16, 7.10)
+	add_child(panel)
 	# Мастерская (юго-восток) — часть зоны генераторной.
 	Kit.box(self, _body, Vector3(3.60, 0.08, 0.80), Vector3(7.60, 0.90, 7.10),
 		_mats.get_mat("wood"))

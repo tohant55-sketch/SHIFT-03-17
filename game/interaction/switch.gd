@@ -79,8 +79,9 @@ func get_prompt(actor: Node3D) -> String:
 		return reason
 	return "%s: %s" % [off_verb if is_on else on_verb, display_name]
 
-func _perform(_actor: Node3D) -> void:
+func _perform(_actor: Node3D) -> bool:
 	set_state(not is_on)
+	return true
 
 ## Реальное переключение: свет, флаг, событие шины.
 func set_state(value: bool) -> void:

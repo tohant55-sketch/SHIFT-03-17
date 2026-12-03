@@ -66,18 +66,22 @@ func get_prompt(actor: Node3D) -> String:
 	return "%s: %s" % [action_verb, display_name]
 
 ## Возвращает true, если действие действительно выполнено.
+## Атомарность (W1.6): требуемый предмет расходуется только ПОСЛЕ успешного
+## действия; если действие или расходование не удались — взаимодействия нет.
 func interact(actor: Node3D) -> bool:
 	if not can_interact(actor):
 		return false
-	if required_item_id != "":
-		_consume_item(actor, required_item_id)
-	_perform(actor)
+	if not _perform(actor):
+		return false
+	if required_item_id != "" and not _try_consume_item(actor, required_item_id):
+		return false
 	interacted.emit(actor)
 	return true
 
-## Реальное действие. Переопределяется наследником.
-func _perform(_actor: Node3D) -> void:
+## Реальное действие. Переопределяется наследником; true — действие выполнено.
+func _perform(_actor: Node3D) -> bool:
 	push_warning("Interactable '%s': действие не задано" % interactable_id)
+	return true
 
 # --- Мост к будущему инвентарю (W1.6) ---
 
@@ -101,14 +105,18 @@ func _actor_has_item(actor: Node3D, item_id: String) -> bool:
 		return game.has_flag("item:" + item_id)
 	return false
 
-func _consume_item(_actor: Node3D, item_id: String) -> void:
-	var bus := get_node_or_null("/root/EventBus")
-	if bus:
-		bus.item_used.emit(item_id)
+## W1.6: расходование с результатом. False — предмет НЕ потрачен.
+## Путь инвентаря: consumer контроллера (InventorySystem.consume_item).
+## Без контроллера — прежний флаг-путь W1.4 ("item:<id>"), поведение сохранено.
+func _try_consume_item(_actor: Node3D, item_id: String) -> bool:
 	var controller := get_tree().get_first_node_in_group("interaction_controller")
-	if controller and controller.has_method("consume_item"):
-		controller.consume_item(item_id)
-	else:
-		var game := get_node_or_null("/root/Game")
-		if game and game.has_method("set_flag"):
-			game.set_flag("item:" + item_id, false)
+	if controller and controller.has_method("consume_item_report"):
+		return bool(controller.consume_item_report(item_id))
+	var game := get_node_or_null("/root/Game")
+	if game and game.has_method("has_flag") and game.has_flag("item:" + item_id):
+		game.set_flag("item:" + item_id, false)
+		var bus := get_node_or_null("/root/EventBus")
+		if bus:
+			bus.item_used.emit(item_id)
+		return true
+	return false

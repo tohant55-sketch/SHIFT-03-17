@@ -56,17 +56,17 @@ func build() -> void:
 func get_interaction_point() -> Vector3:
 	return global_position
 
-func _perform(_actor: Node3D) -> void:
+func _perform(_actor: Node3D) -> bool:
 	var bus := get_node_or_null("/root/EventBus")
 	if bus:
 		bus.inspection_requested.emit(inspect_title, inspect_text)
 	if document_id == "":
-		return
+		return true
 	var game := get_node_or_null("/root/Game")
 	# Повторный осмотр снова открывает панель, но находка и запись в журнале —
 	# однократные события: повтор не дублирует document_found/journal_entry_added.
 	if game and game.has_method("has_flag") and game.has_flag("examined:" + document_id):
-		return
+		return true
 	if game and game.has_method("register_key_document") and key_document:
 		game.register_key_document(document_id)
 	if game and game.has_method("set_flag"):
@@ -79,3 +79,4 @@ func _perform(_actor: Node3D) -> void:
 			"text": inspect_text,
 			"key": key_document,
 		})
+	return true

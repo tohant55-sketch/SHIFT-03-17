@@ -10,6 +10,7 @@ const TestStation := preload("res://tests/test_station.gd")
 const TestInteraction := preload("res://tests/test_interaction.gd")
 const TestInteractionAudit := preload("res://tests/test_interaction_audit.gd")
 const TestFlashlight := preload("res://tests/test_flashlight.gd")
+const TestInventory := preload("res://tests/test_inventory.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -53,6 +54,12 @@ func _ready() -> void:
 	await fl.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_f, "runner: flashlight module executed")
 	fl.free()
+	var iv: Node = TestInventory.new()
+	add_child(iv)
+	var before_v := _passed + _failed
+	await iv.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_v, "runner: inventory module executed")
+	iv.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

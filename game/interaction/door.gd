@@ -141,11 +141,12 @@ func get_prompt(actor: Node3D) -> String:
 		return reason
 	return "Закрыть дверь" if is_open() else "Открыть дверь"
 
-func _perform(_actor: Node3D) -> void:
+func _perform(_actor: Node3D) -> bool:
 	if is_open():
 		close()
 	else:
 		open()
+	return true
 
 ## Идемпотентность: повторный вызов в том же состоянии не дублирует событие.
 func open() -> void:
