@@ -7,6 +7,9 @@ name: Build Windows
 on:
   push:
     branches: [ "arena/3d52c6a0-shift-03-17" ]
+    paths:
+      - "game/**"
+      - ".github/workflows/build-windows.yml"
   workflow_dispatch:
 
 env:

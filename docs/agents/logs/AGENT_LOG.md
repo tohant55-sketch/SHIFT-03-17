@@ -29,5 +29,11 @@
 - **Debug Engineer** — исправил порядок enum/const в game.gd, заменил повторные load на preload-константы в test_runner.gd. Повторная проверка: gdlint **Success**, gdparse OK. → замечания закрыты.
 - **T0.2 · DevOps** — локальная сборка Godot из исходников отложена (требует бутстрапа pkg-config + долгая компиляция на 2 ядрах); валидация/сборка в CI. Исходники 4.7.2 сохранены в `.cache/godot-src`. → **PLANNED (отложено)**
 
-### Ожидается
-- Первый прогон CI для подтверждения T0.3/T0.4/W1.1 → перевод в DONE после зелёных тестов и успешного экспорта EXE.
+### Верификация CI (QA Engineer + DevOps)
+- **CI run #1** (`Build Windows`, id 47069908865) → **SUCCESS**. Шаги: Import ✓, Run headless tests ✓ (exit 0), Export Windows EXE ✓, Upload artifact ✓.
+- Артефакт `SHIFT_03-17-windows` — **37 МБ** (EXE со встроенным PCK). Подтверждён реальный Windows-бинарь без редактора Godot.
+- **Game Director (приёмка):** T0.3, T0.4, W1.1 переведены в **DONE** (подтверждено прогоном CI). Проверка: artifacts API + jobs API.
+- URL прогона: https://github.com/tohant55-sketch/SHIFT-03-17/actions/runs/47069908865
+
+### Следующие задачи (Week 1)
+- W1.2 PlayerController, W1.3 блокаут 5 зон, W1.4 Interaction, W1.5 Flashlight, W1.6 Inventory, W1.7 HUD.
