@@ -102,7 +102,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" \
             godot --path game --display-driver x11 --rendering-driver opengl3 \
             --rendering-method gl_compatibility --audio-driver Dummy --windowed \
-            --resolution 1280x720 res://tools/capture_views.tscn
+            --resolution 960x540 res://tools/capture_views.tscn
           for z in exterior corridor radio generator living archive plan; do
             test -s "$SHOTS_DIR/$z.png"
           done

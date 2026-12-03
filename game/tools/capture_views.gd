@@ -8,7 +8,9 @@ extends Node
 
 const StationScene := preload("res://world/station.tscn")
 const L := preload("res://world/station_layout.gd")
-const SHOT_SIZE := Vector2i(1280, 720)
+const SHOT_SIZE := Vector2i(960, 540)
+const FRAMES_PER_SHOT := 3
+const TIME_BUDGET_MS := 300000
 
 var _vp: SubViewport
 var _station: Node3D
@@ -16,8 +18,11 @@ var _cam: Camera3D
 var _failures: int = 0
 var _report: Array = []
 var _use_root: bool = false
+var _started_ms: int = 0
 
 func _ready() -> void:
+	_started_ms = Time.get_ticks_msec()
+	Engine.max_fps = 0
 	# Явный «сигнальный» цвет очистки: если кадр залит им — сцена не рисуется.
 	RenderingServer.set_default_clear_color(Color(1.0, 0.0, 1.0))
 	_diag("ENV", {
@@ -52,7 +57,9 @@ func _ready() -> void:
 	_vp.add_child(_cam)
 	_cam.make_current()
 	await get_tree().process_frame
+	var lights := _disable_shadows(_station)
 	_diag("SCENE", {
+		"lights_no_shadow": lights,
 		"station_children": _station.get_child_count(),
 		"in_tree": _station.is_inside_tree(),
 		"meshes": _count_meshes(_station),
@@ -64,6 +71,16 @@ func _ready() -> void:
 	_write_report()
 	print("CAPTURE DONE, failures=", _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+## Программный GL (llvmpipe) рисует тени очень долго — для съёмки они не нужны.
+func _disable_shadows(root: Node) -> int:
+	var n := 0
+	for child in root.get_children():
+		if child is Light3D:
+			child.shadow_enabled = false
+			n += 1
+		n += _disable_shadows(child)
+	return n
 
 func _count_meshes(root: Node) -> int:
 	var n := 0
@@ -85,9 +102,14 @@ func _out_dir() -> String:
 
 func _capture_all() -> void:
 	var dir := _out_dir()
+	Engine.max_fps = 0
 	var targets: Array = L.ZONES.duplicate()
 	targets.append(L.ZONE_ARCHIVE)
 	for zone_id: String in targets:
+		if Time.get_ticks_msec() - _started_ms > TIME_BUDGET_MS:
+			_diag("BUDGET", {"skipped": zone_id, "ms": Time.get_ticks_msec() - _started_ms})
+			_failures += 1
+			continue
 		var v: Dictionary = L.VIEWPOINTS[zone_id]
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		_cam.global_position = v["pos"]
@@ -107,7 +129,9 @@ func _capture_plan(dir: String) -> void:
 	await _shoot(dir, "plan")
 
 func _shoot(dir: String, tag: String) -> void:
+	var t0 := Time.get_ticks_msec()
 	var diag := await _grab()
+	diag["ms"] = Time.get_ticks_msec() - t0
 	# Если SubViewport не рисует — один раз переключаемся на главное окно.
 	if diag["ok"] != true and not _use_root:
 		_use_root = true
@@ -143,7 +167,7 @@ func _current_image() -> Image:
 	return _viewport().get_texture().get_image()
 
 func _grab() -> Dictionary:
-	for i in range(12):
+	for i in range(FRAMES_PER_SHOT):
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	return _diagnose(_current_image())
