@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Verified — CI run #22, W1.5 (2026-12-03)
+- run #22 (`02d7c33`) → **SUCCESS**: build + Windows runtime smoke, **347/347** проверок (299 прежних + 47 W1.5 + 1 guard).
+- Съёмка фонаря 6/6: луч реально осветил геометрию (mean 0.036 → 0.11, `light_ok: true`), батарея пополнила заряд (`battery_ok: true`), нулевой заряд гасит фонарь, луч в архиве. Кадры: `docs/screenshots/W1-5/engine/`.
+- Артефакты: `SHIFT_03-17-windows` ~37 МБ, `SHIFT_03-17-flashlight` 0.97 МБ. Отчёт: `docs/W1-5-REPORT.md`.
+- Итерация: run #21 — 332/333 (API `light_mask` → `layers`), исправлено в `02d7c33`. **W1.5 готов к приёмке; W1.6/W1.7 не начаты.**
+
 ### Added — W1.5 FlashlightSystem (2026-12-03)
 - Фонарь с ограниченным зарядом (GDD §4.3, R-04): `game/systems/flashlight/flashlight_system.gd` — SpotLight3D на креплении камеры, заряд 0..100, расход по delta только в активной игре, вкл/выкл по F, сигнал `flashlight_charge_changed`, собственные `get_state()/set_state()`.
 - Баланс зафиксирован в `flashlight_config.gd` (GDD §4.3 без чисел): старт 100 %, расход 0.6 %/с (~2:47), батарея +50 %, порог 20 %. GDD не изменялся.

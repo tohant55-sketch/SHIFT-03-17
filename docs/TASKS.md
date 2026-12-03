@@ -9,11 +9,11 @@
 |---|---|---|---|---|
 | Подготовка (P) | 12 | 12 | 0 | 0 |
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
-| Неделя 1 (W1) | 7 | 4 | 3 | 0 |
+| Неделя 1 (W1) | 7 | 5 | 2 | 0 |
 | Неделя 2 (W2) | 8 | 0 | 8 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **19** | **25** | **0** |
+| **Итого** | **44** | **20** | **24** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -56,7 +56,7 @@
 | W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | CI run #3 SUCCESS: 42 теста exit 0, экспорт EXE, Windows smoke exit 0 | **DONE** |
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**`, `game/main.gd`, `game/tests/*`, `game/tools/capture_views.gd` | Все зоны доступны, коллизии корректны | CI run #15 (`6d9cb3e`): 97/97 проверок, EXE + Windows smoke; 7 кадров движка 1280×720 | DONE |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/interaction/*`, `game/ui/*`, `game/tests/test_interaction.gd` | Наведение/подсказка/E/двери/осмотр/блокировки работают | CI run #18 (`c014813`): 170/170 + аудит run #20 (`1a97a1f`): **299/299**, EXE + Windows smoke; 8 кадров; **окончательная приёмка пользователем 2026-12-03** (`docs/W1-4-AUDIT.md`) | **DONE** |
-| W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*`, `game/tests/test_flashlight.gd` | Заряд расходуется/пополняется, тест | Реализация + 47 проверок (ожидается 347); баланс в flashlight_config.gd; gdparse/gdlint OK; CI ожидается | IN_PROGRESS |
+| W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*`, `game/tests/test_flashlight.gd` | Заряд расходуется/пополняется, тест | CI run #22 (`02d7c33`): **347/347**, EXE + Windows smoke; луч осветил геометрию (light_ok), батарея (battery_ok); баланс в flashlight_config.gd; отчёт `docs/W1-5-REPORT.md` | **DONE** |
 | W1.6 | InventorySystem | Gameplay | `game/autoload/inventory_system.gd` | Предметы добавляются/используются, тест | — | PLANNED |
 | W1.7 | Базовый HUD | UI | `game/ui/hud/*` | Часы/заряд/подсказка/цель отображаются | — | PLANNED |
 
