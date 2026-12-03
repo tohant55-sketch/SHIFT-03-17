@@ -329,6 +329,7 @@ jobs:
             "godot --headless --path game --audio-driver Dummy res://tools/capture_inventory.tscn" \
             /dev/null > capture_inv_probe.log 2>&1 || RC=$?
           echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
+          echo "::warning::PROBE_LS $(ls -la "$SHOTS_DIR" 2>/dev/null | tr '\n' ' ')"
           tail -30 capture_inv_probe.log \
             | while IFS= read -r l; do echo "::warning::INV_PROBE_TAIL $l"; done || true
           if [ -f "$SHOTS_DIR/progress.txt" ]; then
@@ -351,11 +352,9 @@ jobs:
             done ) &
           HB_PID=$!
           RC=0
-          timeout -k 10 300 xvfb-run -a -s "-screen 0 1440x900x24" \
-            godot --path game --display-driver x11 --rendering-driver opengl3 \
-            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
-            --resolution 1280x720 res://tools/capture_inventory.tscn 2>&1 \
-            | tee capture_inventory.log || RC=$?
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inventory.log 2>&1 || RC=$?
           kill $HB_PID 2>/dev/null || true
           echo "capture_inventory rc=$RC log_bytes=$(wc -c < capture_inventory.log)"
           tail -40 capture_inventory.log \
@@ -370,6 +369,10 @@ jobs:
       - name: Inventory capture diagnostics
         if: always()
         run: |
+          echo "::warning::INV_LS $(ls -la inventory_shots 2>/dev/null | tr '\n' ' ')"
+          if [ -f inventory_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < inventory_shots/progress.txt
+          fi
           if [ -f capture_inventory.log ]; then
             grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
               | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
