@@ -326,7 +326,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$SHOTS_DIR"
-          xvfb-run -a -s "-screen 0 1440x900x24" \\
+          xvfb-run -a -s "-screen 0 1440x900x24" \
             godot --path game --display-driver x11 --rendering-driver opengl3 \
             --rendering-method gl_compatibility --audio-driver Dummy --windowed \
             --resolution 1280x720 res://tools/capture_inventory.tscn 2>&1 \
