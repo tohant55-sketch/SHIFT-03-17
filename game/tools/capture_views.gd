@@ -32,7 +32,20 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_DISABLED
 	add_child(_vp)
 	_station = StationScene.instantiate()
+	_diag("STATION_SCRIPT", {
+		"has_script": _station.get_script() != null,
+		"class": _station.get_class(),
+		"has_build": _station.has_method("build"),
+	})
 	_vp.add_child(_station)
+	if _station.has_method("build"):
+		_station.call("build")
+	if _station.get_child_count() == 0:
+		# Сцена не собрала станцию — строим напрямую из класса (тот же код).
+		_diag("REBUILD", {"mode": "Station.new"})
+		_station.queue_free()
+		_station = Station.new()
+		_vp.add_child(_station)
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
 	_cam.far = 220.0

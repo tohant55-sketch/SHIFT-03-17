@@ -83,6 +83,9 @@ func _test_game_state() -> void:
 
 func _report() -> void:
 	print("PASSED: %d  FAILED: %d" % [_passed, _failed])
+	# Сводка уходит в аннотации CI — читается через Check Runs API без логов.
+	print("::warning::TEST_SUMMARY {\"passed\": %d, \"failed\": %d, \"total\": %d}"
+		% [_passed, _failed, _passed + _failed])
 	if _failed > 0:
 		printerr("FAILURES: " + ", ".join(_failures))
 	get_tree().quit(1 if _failed > 0 else 0)
