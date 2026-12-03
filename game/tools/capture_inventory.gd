@@ -25,6 +25,8 @@ var _progress: FileAccess
 
 ## Прогресс пишется в файл с flush: при аварийном убийстве шага CI
 ## (timeout) буфер stdout теряется, а файл остаётся и попадает в аннотации.
+var _progress_res: FileAccess
+
 func _prog(stage: String) -> void:
 	print("INV_PROG %s" % stage)
 	if _progress == null:
@@ -32,6 +34,12 @@ func _prog(stage: String) -> void:
 	if _progress:
 			_progress.store_line("%s t=%d" % [stage, Time.get_ticks_msec()])
 			_progress.flush()
+	# Дубликат в res://: переживает kill и не зависит от SHOTS_DIR.
+	if _progress_res == null:
+			_progress_res = FileAccess.open("res://_cap_progress.txt", FileAccess.WRITE)
+	if _progress_res:
+			_progress_res.store_line("%s t=%d" % [stage, Time.get_ticks_msec()])
+			_progress_res.flush()
 
 func _ready() -> void:
 	_prog("ready_start")

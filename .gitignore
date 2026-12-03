@@ -34,3 +34,5 @@ Thumbs.db
 # --- W1.3 render captures (CI artifacts, not source) ---
 shots/
 game/_shots/
+
+game/_cap_progress.txt

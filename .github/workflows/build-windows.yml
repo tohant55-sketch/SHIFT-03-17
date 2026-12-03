@@ -335,6 +335,13 @@ jobs:
           if [ -f "$SHOTS_DIR/progress.txt" ]; then
             while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
           fi
+          mkdir -p docs/screenshots/W1-6/engine
+          cp -f capture_inv_probe.log game/_cap_progress.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          git add -A docs/screenshots/W1-6/engine 2>/dev/null || true
+          if ! git diff --cached --quiet 2>/dev/null; then
+            git commit -qm "W1.6: probe diagnostics [skip ci]"
+            git push -q origin HEAD:arena/3d52c6a0-shift-03-17 || true
+          fi
           exit 0
 
       - name: Capture inventory screenshots (software GL)
@@ -354,8 +361,8 @@ jobs:
           ( for i in 1 2 3 4 5 6 7 8 9 10; do
               sleep 40
               mkdir -p docs/screenshots/W1-6/engine
-              cp -f capture_inventory.log capture_inv_probe.log docs/screenshots/W1-6/engine/ 2>/dev/null
-              cp -f inventory_shots/progress.txt docs/screenshots/W1-6/engine/ 2>/dev/null
+              cp -f capture_inventory.log capture_inv_probe.log docs/screenshots/W1-6/engine/ 2>/dev/null || true
+              cp -f inventory_shots/progress.txt game/_cap_progress.txt docs/screenshots/W1-6/engine/ 2>/dev/null || true
               git add -A docs/screenshots/W1-6/engine 2>/dev/null
               if ! git diff --cached --quiet 2>/dev/null; then
                 git commit -qm "W1.6: capture diagnostics wip [skip ci]" 2>/dev/null \
