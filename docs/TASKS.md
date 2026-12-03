@@ -9,11 +9,11 @@
 |---|---|---|---|---|
 | Подготовка (P) | 12 | 12 | 0 | 0 |
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
-| Неделя 1 (W1) | 7 | 1 | 6 | 0 |
+| Неделя 1 (W1) | 7 | 2 | 5 | 0 |
 | Неделя 2 (W2) | 8 | 0 | 8 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **16** | **28** | **0** |
+| **Итого** | **44** | **17** | **27** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -52,8 +52,8 @@
 
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
-| W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | CI run #1: импорт + headless-тесты SUCCESS (18 проверок) | **DONE** |
-| W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | gdparse/gdlint OK; ожидается CI (тесты+экспорт+Windows smoke) | REVIEW |
+| W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | CI run #1: импорт + headless-тесты SUCCESS (17 проверок) | **DONE** |
+| W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | CI run #3 SUCCESS: 42 теста exit 0, экспорт EXE, Windows smoke exit 0 | **DONE** |
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**` | Все зоны доступны, коллизии корректны | — | PLANNED |
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*` | Заряд расходуется/пополняется, тест | — | PLANNED |

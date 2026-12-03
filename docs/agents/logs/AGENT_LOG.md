@@ -46,4 +46,5 @@
 - **Code Reviewer (объективный)** — gdparse OK; gdlint нашёл 6 превышений длины строки → передано Debug. Углублённая проверка: подтверждено по исходникам Godot 4.7.2, что `NOTIFICATION_APPLICATION_FOCUS_*` существуют на Node и доставляются SceneTree (propagate_notification), и что `--quit-after` валиден.
 - **Debug Engineer** — исправил 6 длинных строк (переносы/локальные переменные); расширил обработку фокуса на обе пары уведомлений (APPLICATION + WM_WINDOW). Повторная проверка: gdlint **Success**, gdparse OK.
 - **DevOps** — добавлен CI-job `smoke-windows` (запуск EXE на Windows-раннере headless, 180 кадров, проверка exit 0). YAML валиден.
-- **QA / Game Director** — статус W1.2 = REVIEW; ожидается прогон CI (headless-тесты + экспорт + Windows smoke) для перевода в DONE.
+- **QA Engineer** — CI run #3 (id 47078929080): job build → Import ✓, headless-тесты ✓ (exit 0), Export EXE ✓; job Windows runtime smoke → запуск EXE headless 180 кадров ✓ (exit 0). Артефакт 37 МБ. Точный подсчёт тестов по коду: **42** (17 регрессия W1.1 + 25 W1.2). Исправлена прежняя оценка «18» → 17.
+- **Game Director (приёмка)** — W1.2 → **DONE** (код + линтер + 42 теста + экспорт + Windows smoke подтверждены). Отчёт: `docs/W1-2-REPORT.md`. Переход к W1.3 не выполняется — ожидается оценка пользователя.

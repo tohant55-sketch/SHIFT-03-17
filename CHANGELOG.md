@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added — W1.2 PlayerController (2026-12-03)
+- `game/player/player_controller.gd` + сцена: ходьба/бег/присед, гравитация, коллизии, камера мышью (чувствительность, clamp тангажа), обработка фокуса окна, хуки для фонаря/взаимодействия/инвентаря.
+- `game/tests/test_player.gd`: 19 юнит-тестов + 6 интеграционных (реальная физика).
+- `game/main.gd`: временная песочница движения для проверки контроллера в EXE.
+- CI: job `smoke-windows` — запуск собранного EXE на Windows-раннере (headless, exit 0).
+
+### Verified — CI run #3 (2026-12-03)
+- run #3 → **SUCCESS**: build (импорт + 42 headless-теста exit 0 + экспорт EXE) и Windows runtime smoke (запуск EXE, exit 0).
+- Артефакт `SHIFT_03-17-windows` — 37 МБ. W1.2 → **DONE**. Отчёт: `docs/W1-2-REPORT.md`.
+- Точность: регрессия W1.1 = 17 проверок (прежняя оценка «18» исправлена).
+
 ### Added — Подготовительный этап (2026-12-03)
 - Извлечён и сохранён GDD (24 стр.): `docs/gdd/GDD_SHIFT_03-17.pdf`, `docs/gdd/GDD_extracted.txt`.
 - Анализ GDD и реестр требований (R-01…R-26): `docs/GDD_ANALYSIS.md`.
@@ -29,7 +40,7 @@
 - gdtoolkit 4.5.0 (gdlint/gdparse) — объективное ревью: Success, no problems.
 
 ### Verified — CI run #1 (2026-12-03)
-- `Build Windows` run #1 → **SUCCESS**: импорт ✓, headless-тесты ✓ (exit 0, 18 проверок), экспорт Windows EXE ✓, артефакт ✓.
+- `Build Windows` run #1 → **SUCCESS**: импорт ✓, headless-тесты ✓ (exit 0, 17 проверок), экспорт Windows EXE ✓, артефакт ✓.
 - Артефакт `SHIFT_03-17-windows` — 37 МБ (EXE со встроенным PCK), запускается без редактора Godot.
 - T0.3, T0.4, W1.1 → **DONE** (приёмка Game Director по результату CI).
 
