@@ -197,6 +197,65 @@ jobs:
           git commit -m "W1.3: скриншоты движка из CI-рендера [skip ci]"
           git push origin HEAD:arena/3d52c6a0-shift-03-17
 
+      # --- W1.4: визуальная приёмка взаимодействия ---
+      # Реальная игра (main.tscn): подсказка, открытая дверь, запертый архив,
+      # панель осмотра, рубильник. Шаг блокирующий: кадры — часть приёмки.
+      - name: Capture interaction screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/interaction_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_interaction.tscn 2>&1 \
+            | tee capture_interaction.log
+          for t in door_prompt door_open archive_locked archive_refused \
+            examine_prompt inspect_panel switch_prompt switch_off; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/interaction_report.json"
+
+      - name: Interaction capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_interaction.log ]; then
+            grep -E "_DIAG|SHOT|FAIL" capture_interaction.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_LOG $l"; done || true
+            tail -12 capture_interaction.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_TAIL $l"; done || true
+          fi
+
+      - name: Publish interaction screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d interaction_shots ] || [ -z "$(ls -A interaction_shots 2>/dev/null)" ]; then
+            echo "No interaction screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-4/engine
+          cp interaction_shots/*.png docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          cp interaction_shots/interaction_report.json docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-4/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.4: скриншоты взаимодействия из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-interaction
+          path: interaction_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build

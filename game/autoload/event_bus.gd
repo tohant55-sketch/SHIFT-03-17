@@ -29,6 +29,13 @@ signal interactable_focused(prompt: String)
 signal interactable_unfocused()
 signal power_state_changed(is_on: bool)
 
+# --- Взаимодействие (W1.4) ---
+signal interaction_performed(target_id: String, action: String)
+signal interaction_blocked(target_id: String, reason: String)
+signal door_state_changed(door_id: String, state: String)
+signal inspection_requested(title: String, body: String)
+signal inspection_closed()
+
 # --- Противник / события ---
 signal enemy_event(event_id: String)
 

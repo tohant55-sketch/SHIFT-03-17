@@ -4,6 +4,7 @@ extends Node3D
 ## Оборудование пока статичный реквизит; интерактив подключается в W1.4/W2.1.
 
 const Kit := preload("res://world/blockout_kit.gd")
+const Factory := preload("res://interaction/interactable_factory.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -27,10 +28,13 @@ func _operator_desk() -> void:
 	Kit.box(self, _body, Vector3(4.60, 0.06, 0.90), Vector3(-7.60, 0.75, -6.90), top)
 	for x: float in [-9.70, -5.50]:
 		Kit.box(self, _body, Vector3(0.08, 0.72, 0.80), Vector3(x, 0.36, -6.90), leg)
-	# Радиоприёмник — центральный сюжетный объект.
-	Kit.box(self, _body, Vector3(0.70, 0.34, 0.42), Vector3(-8.90, 0.95, -6.95),
-		_mats.get_mat("metal_painted"))
-	Kit.decor(self, Vector3(0.34, 0.14, 0.03), Vector3(-8.90, 0.99, -6.73),
+	# Радиоприёмник — центральный сюжетный объект: осмотр открывает панель.
+	var receiver := Factory.examinable(self, Vector3(-8.90, 0.95, -6.95),
+		Vector3(0.70, 0.34, 0.42), Color(0.26, 0.30, 0.32), "radio_receiver",
+		"Радиоприёмник", "Шкала замерла на 148.5 кГц. Сквозь шум проступает ровный тон,\n"
+		+ "будто кто-то держит клавишу передачи. Приёмник тёплый — он работал недавно.",
+		"doc_radio_scale")
+	Kit.decor(receiver, Vector3(0.34, 0.14, 0.03), Vector3(0, 0.04, 0.22),
 		_mats.get_mat("screen"))
 	# Монитор компьютера и клавиатура.
 	Kit.box(self, _body, Vector3(0.56, 0.38, 0.06), Vector3(-7.20, 1.02, -7.10),
@@ -39,11 +43,14 @@ func _operator_desk() -> void:
 		_mats.get_mat("screen"))
 	Kit.box(self, _body, Vector3(0.44, 0.03, 0.16), Vector3(-7.20, 0.80, -6.70),
 		_mats.get_mat("trim_dark"))
-	# Журнал наблюдений и телефон.
-	Kit.box(self, _body, Vector3(0.30, 0.05, 0.22), Vector3(-6.30, 0.80, -6.80),
-		_mats.get_mat("fabric"))
-	Kit.box(self, _body, Vector3(0.22, 0.12, 0.20), Vector3(-5.80, 0.84, -6.95),
-		_mats.get_mat("trim_dark"))
+	# Журнал наблюдений — ключевой документ, и телефон.
+	Factory.examinable(self, Vector3(-6.30, 0.80, -6.80), Vector3(0.30, 0.05, 0.22),
+		Color(0.46, 0.42, 0.34), "logbook", "Журнал наблюдений",
+		"Последняя запись сделана в 03:17. Дальше страницы вырваны.\n"
+		+ "На обложке карандашом: «Громов, не отвечай».", "doc_logbook", true)
+	Factory.examinable(self, Vector3(-5.80, 0.84, -6.95), Vector3(0.22, 0.12, 0.20),
+		Color(0.20, 0.21, 0.23), "phone", "Телефон",
+		"Линия мертва. В трубке только собственный вдох и далёкий щелчок реле.")
 	# Стул.
 	Kit.box(self, _body, Vector3(0.48, 0.08, 0.48), Vector3(-7.60, 0.46, -5.90),
 		_mats.get_mat("fabric"))
@@ -63,9 +70,11 @@ func _radio_rack() -> void:
 			_mats.get_mat("metal"))
 		Kit.decor(self, Vector3(0.02, 0.06, 0.30), p + Vector3(0.38, y + 0.06, -0.4),
 			_mats.get_mat("screen"))
-	# Карта территории на стене.
-	Kit.box(self, _body, Vector3(0.06, 1.10, 1.70), Vector3(-11.50, 1.65, -2.60),
-		_mats.get_mat("wood"))
+	# Карта территории на стене — осмотр без коллизии (плоская деталь).
+	Factory.examinable(self, Vector3(-11.48, 1.65, -2.60), Vector3(0.06, 1.10, 1.70),
+		Color(0.38, 0.34, 0.27), "territory_map", "Карта территории",
+		"Красным обведён сектор у вышки. Подпись: «сигнал устойчив только здесь».\n"
+		+ "Дата обводки — 2016 год.", "doc_map", false, false)
 
 func _storage() -> void:
 	Kit.box(self, _body, Vector3(1.60, 1.10, 0.45), Vector3(-4.20, 0.55, -7.20),

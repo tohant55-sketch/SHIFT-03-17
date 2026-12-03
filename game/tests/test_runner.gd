@@ -7,6 +7,7 @@ const GameScript := preload("res://autoload/game.gd")
 const EventBusScript := preload("res://autoload/event_bus.gd")
 const TestPlayer := preload("res://tests/test_player.gd")
 const TestStation := preload("res://tests/test_station.gd")
+const TestInteraction := preload("res://tests/test_interaction.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -32,6 +33,12 @@ func _ready() -> void:
 	# обрывала тесты станции, а раннер всё равно возвращал 0.
 	_check(_passed + _failed > before_s, "runner: station module executed")
 	st.free()
+	var it: Node = TestInteraction.new()
+	add_child(it)
+	var before_i := _passed + _failed
+	await it.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_i, "runner: interaction module executed")
+	it.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

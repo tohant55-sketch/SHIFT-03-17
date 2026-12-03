@@ -94,7 +94,10 @@ func _physics_tests() -> void:
 	_check.call(p.global_position.z > -1.45, "collision: locked archive blocks player")
 	_check.call(arch["min_y"] > -0.35, "collision: no gap at archive door")
 	# Обход всех зон из коридора через дверные проёмы.
+	# W1.4: двери закрыты по умолчанию — открываем их тем же действием,
+	# которым пользуется игрок (Interactable.interact), и идём дальше.
 	for zone_id: String in [L.ZONE_RADIO, L.ZONE_GENERATOR, L.ZONE_LIVING, L.ZONE_EXTERIOR]:
+		_open_route_doors(zone_id)
 		p.velocity = Vector3.ZERO
 		p.global_position = L.SPAWNS[L.ZONE_CORRIDOR]
 		var res := await _walk_path(p, _path_to(zone_id))
@@ -104,6 +107,20 @@ func _physics_tests() -> void:
 		_check.call(res["min_y"] > -0.35, "traversal: no fall-through — " + zone_id)
 	p.free()
 	Engine.time_scale = 1.0
+
+## Открывает двери на маршруте в зону (реальное действие W1.4, не телепорт).
+func _open_route_doors(zone_id: String) -> void:
+	var ids := {
+		L.ZONE_RADIO: ["d_radio"],
+		L.ZONE_GENERATOR: ["d_generator"],
+		L.ZONE_LIVING: ["d_living"],
+		L.ZONE_EXTERIOR: ["d_vestibule", "d_main_exit"],
+	}
+	for door_id: String in ids.get(zone_id, []):
+		for node in get_tree().get_nodes_in_group("interactables"):
+			if node is Door and node.interactable_id == door_id:
+				node.interact(null)
+				node.set_open_immediate(true)
 
 ## Маршрут через проёмы: подход, пересечение стены, вход в зону.
 func _path_to(zone_id: String) -> Array:

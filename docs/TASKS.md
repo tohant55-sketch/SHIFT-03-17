@@ -55,7 +55,7 @@
 | W1.1 | Каркас проекта: autoload/EventBus/input/Game | Lead | `game/autoload/*`, `game/main.*`, `game/project.godot` | Проект парсится, сигналы работают, headless-тест каркаса зелёный | CI run #1: импорт + headless-тесты SUCCESS (17 проверок) | **DONE** |
 | W1.2 | PlayerController (ходьба/бег/присед, камера) | Gameplay | `game/player/*`, `game/main.*`, `game/tests/*` | Все режимы движения работают, тест ввода | CI run #3 SUCCESS: 42 теста exit 0, экспорт EXE, Windows smoke exit 0 | **DONE** |
 | W1.3 | Блокаут локации: 5 зон + двери | Environment | `game/world/**`, `game/main.gd`, `game/tests/*`, `game/tools/capture_views.gd` | Все зоны доступны, коллизии корректны | CI run #15 (`6d9cb3e`): 97/97 проверок, EXE + Windows smoke; 7 кадров движка 1280×720 | DONE |
-| W1.4 | InteractionSystem + Interactable | Gameplay | `game/systems/interaction/*` | Наведение/подсказка/взаимодействие работают | — | PLANNED |
+| W1.4 | InteractionSystem + Interactable | Gameplay | `game/interaction/*`, `game/ui/*`, `game/tests/test_interaction.gd` | Наведение/подсказка/E/двери/осмотр/блокировки работают | Реализация + 72 проверки готовы (ожидается 170 всего); gdparse/gdlint OK; CI ожидается | IN_PROGRESS |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*` | Заряд расходуется/пополняется, тест | — | PLANNED |
 | W1.6 | InventorySystem | Gameplay | `game/autoload/inventory_system.gd` | Предметы добавляются/используются, тест | — | PLANNED |
 | W1.7 | Базовый HUD | UI | `game/ui/hud/*` | Часы/заряд/подсказка/цель отображаются | — | PLANNED |

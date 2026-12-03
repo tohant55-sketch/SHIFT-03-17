@@ -4,6 +4,7 @@ extends Node3D
 ## Головоломка питания (W2.4) получит здесь опорные точки.
 
 const Kit := preload("res://world/blockout_kit.gd")
+const Factory := preload("res://interaction/interactable_factory.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -16,10 +17,10 @@ func build(mats: StationMaterials) -> void:
 	_body.collision_mask = 0
 	add_child(_body)
 	_genset()
+	_lamps()
 	_switchboard()
 	_pipes()
 	_workshop()
-	_lamps()
 
 func _genset() -> void:
 	var p := Vector3(7.60, 0.0, -5.20)
@@ -28,6 +29,10 @@ func _genset() -> void:
 		_mats.get_mat("floor_concrete"))
 	Kit.box(self, _body, Vector3(3.40, 1.60, 2.00), p + Vector3(0, 1.05, 0),
 		_mats.get_mat("metal_painted"))
+	Factory.examinable(self, p + Vector3(0, 1.95, 0), Vector3(1.20, 0.22, 0.90),
+		Color(0.30, 0.33, 0.34), "genset_plate", "Табличка агрегата",
+		"Дизель-генератор АД-30. Последний запуск — 02:14.\n"
+		+ "Ниже нацарапано: «топлива до утра».", "doc_genset")
 	Kit.box(self, _body, Vector3(1.00, 0.70, 1.20), p + Vector3(-2.10, 0.60, 0),
 		_mats.get_mat("metal_dark"))
 	# Выхлоп вверх к крыше.
@@ -46,6 +51,9 @@ func _switchboard() -> void:
 	for i in range(3):
 		Kit.decor(self, Vector3(0.16, 0.22, 0.06),
 			Vector3(1.95 + float(i) * 0.45, 1.35, -6.98), _mats.get_mat("hazard"))
+	# Главный рубильник: реально гасит и зажигает свет генераторной.
+	Factory.power_switch(self, Vector3(2.40, 1.30, -6.92), "main_breaker",
+		"Главный рубильник", _room_lights(), "power_restored", true)
 	# Запасные батареи на стеллаже.
 	Kit.box(self, _body, Vector3(1.40, 0.90, 0.50), Vector3(10.40, 0.45, -7.10),
 		_mats.get_mat("metal"))
@@ -80,6 +88,14 @@ func _workshop() -> void:
 				Vector3(11.20, 0.55 + float(i) * 0.6, z), _mats.get_mat("metal_dark"))
 	Kit.box(self, _body, Vector3(1.20, 0.80, 1.00), Vector3(4.60, 0.40, 3.00),
 		_mats.get_mat("wood"))
+
+## Источники света, которыми управляет рубильник.
+func _room_lights() -> Array:
+	var out: Array = []
+	for child in get_children():
+		if child is OmniLight3D:
+			out.append(child)
+	return out
 
 func _lamps() -> void:
 	Kit.ceiling_lamp(self, Vector3(4.00, 0, -4.00), 3.80, 2.0, false, _mats)

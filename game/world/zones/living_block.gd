@@ -4,6 +4,7 @@ extends Node3D
 ## События в спальне (GDD) подключаются позже через EventBus.
 
 const Kit := preload("res://world/blockout_kit.gd")
+const Factory := preload("res://interaction/interactable_factory.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -38,6 +39,10 @@ func _bunks() -> void:
 func _wardrobe() -> void:
 	Kit.box(self, _body, Vector3(1.60, 2.10, 0.60), Vector3(-6.60, 1.05, 7.20),
 		_mats.get_mat("wood"))
+	Factory.examinable(self, Vector3(-6.60, 1.35, 6.86), Vector3(0.50, 0.36, 0.06),
+		Color(0.34, 0.30, 0.24), "locker_note", "Записка на шкафу",
+		"«Если придёшь ночью — не включай передатчик до 03:17.\n"
+		+ "Он слышит только в это время». Почерк Громова.", "doc_locker_note", true, false)
 	Kit.decor(self, Vector3(0.04, 1.90, 0.04), Vector3(-6.60, 1.05, 6.88),
 		_mats.get_mat("trim_dark"))
 	for x: float in [-6.95, -6.25]:
@@ -58,8 +63,10 @@ func _table() -> void:
 			_mats.get_mat("wood"))
 		Kit.box(self, _body, Vector3(0.44, 0.50, 0.08), Vector3(x, 0.72, 3.82),
 			_mats.get_mat("wood"))
-	Kit.decor(self, Vector3(0.22, 0.10, 0.16), Vector3(-5.40, 0.82, 3.60),
-		_mats.get_mat("fabric"))
+	Factory.examinable(self, Vector3(-5.40, 0.82, 3.60), Vector3(0.22, 0.10, 0.16),
+		Color(0.52, 0.50, 0.46), "crew_photo", "Фотография смены",
+		"Четверо у вышки, снег, все смеются. На обороте: «Волкова, Громов,\n"
+		+ "Соколов и четвёртый». Имя четвёрстого стёрто.", "doc_photo", true)
 
 func _kitchenette() -> void:
 	Kit.box(self, _body, Vector3(2.40, 0.90, 0.65), Vector3(-9.20, 0.45, 7.20),

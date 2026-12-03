@@ -14,6 +14,8 @@ extends Node3D
 @export var hinge_left: bool = true
 @export var locked: bool = false
 
+## Полотно двери: его ставит Door (W1.4). Тесты W1.3 проверяют наличие
+## закрытой створки у запертого проёма.
 var leaf: StaticBody3D
 
 func _ready() -> void:
@@ -28,25 +30,3 @@ func get_hinge_position() -> Vector3:
 ## Нормаль прохода (из from_zone в to_zone) — пригодится для анимации и звука.
 func get_pass_normal() -> Vector3:
 	return Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
-
-## Закрытая створка-заглушка: непроходимая, пока дверь не реализована (замок).
-func close_with_placeholder(mats: StationMaterials) -> void:
-	if leaf != null:
-		return
-	leaf = StaticBody3D.new()
-	leaf.name = "ClosedLeaf"
-	var size := Vector3(width, height, 0.08) if along_x else Vector3(0.08, height, width)
-	var shape := BoxShape3D.new()
-	shape.size = size
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	cs.position = Vector3(0, height * 0.5, 0)
-	leaf.add_child(cs)
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = mats.get_mat("metal_painted")
-	mi.position = Vector3(0, height * 0.5, 0)
-	leaf.add_child(mi)
-	add_child(leaf)

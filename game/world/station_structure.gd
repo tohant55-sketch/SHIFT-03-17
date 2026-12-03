@@ -6,6 +6,7 @@ extends Node3D
 const Kit := preload("res://world/blockout_kit.gd")
 const L := preload("res://world/station_layout.gd")
 const DoorwayScript := preload("res://world/doorway.gd")
+const Factory := preload("res://interaction/interactable_factory.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -170,5 +171,9 @@ func _build_doorways() -> void:
 			or d["id"].begins_with("d_service") else L.WALL_INT
 		Kit.door_frame(self, dw.position, dw.along_x, dw.width, dw.height,
 			thick, _mats.get_mat("trim_dark"))
-		if dw.locked:
-			dw.close_with_placeholder(_mats)
+		# W1.4: в каждом проёме — реальная дверь с состояниями и коллизией.
+		var swing := 1.0
+		if d["axis"] == "x" and d["at"] > 0.0:
+			swing = -1.0
+		var unlock_clock := "04:00" if d["id"] == "d_archive" else ""
+		Factory.door_in_doorway(self, dw, swing, unlock_clock)
