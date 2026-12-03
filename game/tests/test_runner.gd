@@ -8,6 +8,7 @@ const EventBusScript := preload("res://autoload/event_bus.gd")
 const TestPlayer := preload("res://tests/test_player.gd")
 const TestStation := preload("res://tests/test_station.gd")
 const TestInteraction := preload("res://tests/test_interaction.gd")
+const TestInteractionAudit := preload("res://tests/test_interaction_audit.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -39,6 +40,12 @@ func _ready() -> void:
 	await it.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_i, "runner: interaction module executed")
 	it.free()
+	var ia: Node = TestInteractionAudit.new()
+	add_child(ia)
+	var before_a := _passed + _failed
+	await ia.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_a, "runner: interaction audit module executed")
+	ia.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

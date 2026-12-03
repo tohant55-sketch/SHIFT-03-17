@@ -79,8 +79,9 @@ func _workshop() -> void:
 			_mats.get_mat("metal_dark"))
 	Kit.box(self, _body, Vector3(0.60, 0.30, 0.40), Vector3(6.60, 1.09, 7.10),
 		_mats.get_mat("metal"))
-	# Стеллажи вдоль восточной стены.
-	for z: float in [2.60, 5.00]:
+	# Стеллажи вдоль восточной стены. Второй стеллаж отнесён от служебного
+	# выхода (проём z 3.9–5.1): прежняя позиция z=5.0 перекрывала проход.
+	for z: float in [2.60, 6.60]:
 		Kit.box(self, _body, Vector3(0.60, 2.00, 1.80), Vector3(11.20, 1.0, z),
 			_mats.get_mat("metal"))
 		for i in range(3):

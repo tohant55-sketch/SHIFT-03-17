@@ -147,15 +147,16 @@ func _perform(_actor: Node3D) -> void:
 	else:
 		open()
 
+## Идемпотентность: повторный вызов в том же состоянии не дублирует событие.
 func open() -> void:
-	if state == DoorState.LOCKED:
+	if state != DoorState.CLOSED:
 		return
 	state = DoorState.OPEN
 	_target_angle = _open_angle()
 	_emit_state()
 
 func close() -> void:
-	if state == DoorState.LOCKED:
+	if state != DoorState.OPEN:
 		return
 	state = DoorState.CLOSED
 	_target_angle = 0.0
@@ -188,12 +189,15 @@ func _process(delta: float) -> void:
 func set_open_immediate(value: bool) -> void:
 	if state == DoorState.LOCKED:
 		return
-	state = DoorState.OPEN if value else DoorState.CLOSED
+	var new_state: DoorState = DoorState.OPEN if value else DoorState.CLOSED
+	var changed := state != new_state
+	state = new_state
 	_target_angle = _open_angle() if value else 0.0
 	_angle = _target_angle
 	if _hinge:
 		_hinge.rotation.y = _angle
-	_emit_state()
+	if changed:
+		_emit_state()
 
 func _emit_state() -> void:
 	var bus := get_node_or_null("/root/EventBus")
