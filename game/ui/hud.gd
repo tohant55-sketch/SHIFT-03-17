@@ -60,18 +60,31 @@ func _ready() -> void:
 
 ## Начальная синхронизация: актуальное состояние без ожидания сигналов.
 func _sync_initial() -> void:
-	var game := get_node_or_null("/root/Game")
-	if game:
-		_clock = GameScript.clock_for_chapter(game.chapter)
-	var fl := get_tree().get_first_node_in_group("flashlight_system")
-	if fl and "charge" in fl:
-		_charge = float(fl.charge)
-	var inv := get_tree().get_first_node_in_group("inventory_system")
-	if inv and inv.has_method("get_items"):
-		_inventory_model.clear()
-		for entry: Dictionary in inv.get_items():
-			_inventory_model[str(entry.get("id"))] = int(entry.get("count", 0))
+	var game: Node = get_node_or_null("/root/Game")
+	if game != null:
+		_clock = GameScript.clock_for_chapter(str(game.get("chapter")))
+	var fl: FlashlightSystem = _flashlight()
+	if fl != null:
+		_charge = fl.charge
+	var inv: InventorySystem = _inventory()
+	if inv != null:
+		_read_inventory(inv)
 	_objective_override = ""
+
+## Инвентарь и фонарь ищутся по группам; тип приводится явно, чтобы обращения
+## к их API были статически типизированы (Godot строже gdparse).
+func _inventory() -> InventorySystem:
+	return get_tree().get_first_node_in_group(
+		"inventory_system") as InventorySystem
+
+func _flashlight() -> FlashlightSystem:
+	return get_tree().get_first_node_in_group(
+		"flashlight_system") as FlashlightSystem
+
+func _read_inventory(inv: InventorySystem) -> void:
+	_inventory_model.clear()
+	for entry: Dictionary in inv.get_items():
+		_inventory_model[str(entry.get("id"))] = int(entry.get("count", 0))
 
 func _build() -> void:
 	_root = Control.new()
@@ -114,8 +127,9 @@ func _label(node_name: String, pos: Vector2, size: int) -> Label:
 	return l
 
 func _process(_delta: float) -> void:
-	var game := get_node_or_null("/root/Game")
-	var want := game != null and game.state == GameScript.State.PLAYING
+	var game: Node = get_node_or_null("/root/Game")
+	var want: bool = game != null \
+		and int(game.get("state")) == int(GameScript.State.PLAYING)
 	if want != _visible:
 		_visible = want
 		_root.visible = want
@@ -146,12 +160,10 @@ func _on_item_used(_item_id: String) -> void:
 	_refresh()
 
 func _sync_inventory() -> void:
-	var inv := get_tree().get_first_node_in_group("inventory_system")
-	if inv == null or not inv.has_method("get_items"):
+	var inv: InventorySystem = _inventory()
+	if inv == null:
 		return
-	_inventory_model.clear()
-	for entry: Dictionary in inv.get_items():
-		_inventory_model[str(entry.get("id"))] = int(entry.get("count", 0))
+	_read_inventory(inv)
 
 # --- Отображение ---
 
@@ -177,11 +189,11 @@ func _inventory_text() -> String:
 	if _inventory_model.is_empty():
 		return "Карманы пусты"
 	var parts: Array[String] = []
-	var inv := get_tree().get_first_node_in_group("inventory_system")
+	var inv: InventorySystem = _inventory()
 	for key: String in _inventory_model:
 		var name_text := key
-		if inv != null and inv.has_method("get_definition"):
-			var def := inv.get_definition(key)
+		if inv != null:
+			var def: InventoryItem = inv.get_definition(key)
 			if def != null:
 				name_text = def.display_name
 		parts.append("%s ×%d" % [name_text, int(_inventory_model[key])])
@@ -201,10 +213,10 @@ func is_charge_low() -> bool:
 func get_objective_text() -> String:
 	if _objective_override != "":
 		return _objective_override
-	var game := get_node_or_null("/root/Game")
+	var game: Node = get_node_or_null("/root/Game")
 	var chapter := ""
-	if game:
-		chapter = str(game.chapter)
+	if game != null:
+		chapter = str(game.get("chapter"))
 	var text: Variant = OBJECTIVES.get(chapter, "")
 	return str(text)
 
