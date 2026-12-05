@@ -346,6 +346,19 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 		await get_tree().process_frame
 
 func _cleanup() -> void:
+	# Гигиена: узлы модуля не должны оставаться в дереве и в группах
+	# (flashlight_system / inventory_system) для последующих модулей раннера.
+	Engine.time_scale = 1.0
+	if _controller:
+		_controller.free()
+	if _flashlight:
+		_flashlight.free()
+	if _inv:
+		_inv.free()
+	if _player:
+		_player.free()
+	if _station:
+		_station.free()
 	if _bus:
 		if _bus.item_added.is_connected(_on_added):
 			_bus.item_added.disconnect(_on_added)

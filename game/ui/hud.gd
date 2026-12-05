@@ -14,6 +14,7 @@ extends CanvasLayer
 
 const GameScript := preload("res://autoload/game.gd")
 const FlashConfig := preload("res://systems/flashlight/flashlight_config.gd")
+const InvConfig := preload("res://systems/inventory/inventory_config.gd")
 
 ## Канонические цели глав — точные цитаты GDD §2.3 (docs/W1-7-PLAN.md §4.1).
 const OBJECTIVES := {
@@ -40,6 +41,7 @@ var _inventory_label: Label
 var _controls_label: Label
 
 var _clock: String = ""
+var _chapter: String = ""
 var _charge: float = FlashConfig.INITIAL_CHARGE
 var _objective_override: String = ""
 var _inventory_model: Dictionary = {}   # id -> count (без инвентаря в сцене)
@@ -62,7 +64,8 @@ func _ready() -> void:
 func _sync_initial() -> void:
 	var game: Node = get_node_or_null("/root/Game")
 	if game != null:
-		_clock = GameScript.clock_for_chapter(str(game.get("chapter")))
+		_chapter = str(game.get("chapter"))
+		_clock = GameScript.clock_for_chapter(_chapter)
 	var fl: FlashlightSystem = _flashlight()
 	if fl != null:
 		_charge = fl.charge
@@ -136,7 +139,8 @@ func _process(_delta: float) -> void:
 
 # --- Сигналы ---
 
-func _on_chapter(_chapter_id: String, clock: String) -> void:
+func _on_chapter(chapter_id: String, clock: String) -> void:
+	_chapter = chapter_id
 	_clock = clock
 	# Новая глава возвращает каноническую цель (приоритет objective_changed — до
 	# следующего события цели или смены главы).
@@ -151,12 +155,21 @@ func _on_objective(text: String) -> void:
 	_objective_override = text
 	_refresh()
 
-func _on_item_added(_item_id: String, _count: int) -> void:
-	_sync_inventory()
+func _on_item_added(item_id: String, count: int) -> void:
+	var inv: InventorySystem = _inventory()
+	if inv != null:
+		_read_inventory(inv)
+	else:
+		# Без системы в дереве модель строится по аргументам сигнала.
+		_inventory_model[item_id] = count
 	_refresh()
 
-func _on_item_used(_item_id: String) -> void:
-	_sync_inventory()
+func _on_item_used(item_id: String) -> void:
+	var inv: InventorySystem = _inventory()
+	if inv != null:
+		_read_inventory(inv)
+	else:
+		_inventory_model.erase(item_id)
 	_refresh()
 
 func _sync_inventory() -> void:
@@ -189,15 +202,19 @@ func _inventory_text() -> String:
 	if _inventory_model.is_empty():
 		return "Карманы пусты"
 	var parts: Array[String] = []
-	var inv: InventorySystem = _inventory()
 	for key: String in _inventory_model:
-		var name_text := key
-		if inv != null:
-			var def: InventoryItem = inv.get_definition(key)
-			if def != null:
-				name_text = def.display_name
-		parts.append("%s ×%d" % [name_text, int(_inventory_model[key])])
+		parts.append("%s ×%d" % [_display_name(key), int(_inventory_model[key])])
 	return "С собой: " + ", ".join(parts)
+
+## Имя предмета: определение из системы инвентаря, иначе каталог InventoryConfig.
+func _display_name(item_id: String) -> String:
+	var inv: InventorySystem = _inventory()
+	if inv != null:
+		var def: InventoryItem = inv.get_definition(item_id)
+		if def != null:
+			return def.display_name
+	var data: Dictionary = InvConfig.definition_for(item_id)
+	return str(data.get("display_name", item_id))
 
 # --- API для тестов и будущих систем ---
 
@@ -213,10 +230,11 @@ func is_charge_low() -> bool:
 func get_objective_text() -> String:
 	if _objective_override != "":
 		return _objective_override
-	var game: Node = get_node_or_null("/root/Game")
-	var chapter := ""
-	if game != null:
-		chapter = str(game.get("chapter"))
+	var chapter := _chapter
+	if chapter == "":
+		var game: Node = get_node_or_null("/root/Game")
+		if game != null:
+			chapter = str(game.get("chapter"))
 	var text: Variant = OBJECTIVES.get(chapter, "")
 	return str(text)
 

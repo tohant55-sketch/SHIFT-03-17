@@ -218,5 +218,18 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 func _cleanup() -> void:
+	Engine.time_scale = 1.0
+	if _controller:
+		_controller.free()
+	if _flashlight:
+		_flashlight.free()
+	if _inv:
+		_inv.free()
+	if _hud:
+		_hud.free()
+	if _player:
+		_player.free()
+	if _station:
+		_station.free()
 	if _game:
 		_game.start_new_game()
