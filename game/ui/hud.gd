@@ -46,6 +46,7 @@ var _charge: float = FlashConfig.INITIAL_CHARGE
 var _objective_override: String = ""
 var _inventory_model: Dictionary = {}   # id -> count (без инвентаря в сцене)
 var _visible: bool = false
+var _vp_size: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	layer = 2  # ниже InteractionPrompt (5) и InspectPanel (6)
@@ -99,21 +100,21 @@ func _build() -> void:
 	_objective_label = _label("ObjectiveLabel", Vector2(0, 26), 17)
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_charge_label = _label("ChargeLabel", Vector2(28, 660), 17)
+	_charge_label = _label("ChargeLabel", Vector2(28, 600), 17)
 	_charge_bar_bg = ColorRect.new()
 	_charge_bar_bg.name = "ChargeBarBg"
-	_charge_bar_bg.position = Vector2(28, 690)
+	_charge_bar_bg.position = Vector2(28, 630)
 	_charge_bar_bg.size = Vector2(220, 10)
 	_charge_bar_bg.color = Color(0.12, 0.13, 0.15, 0.85)
 	_charge_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_charge_bar_bg)
 	_charge_bar_fill = ColorRect.new()
 	_charge_bar_fill.name = "ChargeBarFill"
-	_charge_bar_fill.position = Vector2(28, 690)
+	_charge_bar_fill.position = Vector2(28, 630)
 	_charge_bar_fill.size = Vector2(220, 10)
 	_charge_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_charge_bar_fill)
-	_inventory_label = _label("InventoryLabel", Vector2(28, 712), 15)
+	_inventory_label = _label("InventoryLabel", Vector2(28, 652), 15)
 	_controls_label = _label("ControlsLabel", Vector2(28, 52), 14)
 	_controls_label.text = CONTROLS_TEXT
 	_controls_label.modulate = Color(1, 1, 1, 0.75)
@@ -136,6 +137,9 @@ func _process(_delta: float) -> void:
 	if want != _visible:
 		_visible = want
 		_root.visible = want
+	var vp := get_viewport()
+	if vp != null and vp.get_visible_rect().size != _vp_size:
+		_layout()
 
 # --- Сигналы ---
 
@@ -192,11 +196,22 @@ func _refresh() -> void:
 	_charge_bar_fill.size = Vector2(220.0 * clampf(_charge, 0.0, 100.0) / 100.0, 10.0)
 	_objective_label.text = get_objective_text()
 	_inventory_label.text = _inventory_text()
-	# Центрирование цели по ширине окна.
+	_layout()
+
+## Раскладка по фактическому размеру окна: цель центрируется сверху,
+## нижний блок (заряд + инвентарь) прижат к нижней кромке, а не к 720p.
+func _layout() -> void:
 	var vp := get_viewport()
-	if vp:
-		_objective_label.size = Vector2(vp.get_visible_rect().size.x - 240, 60)
-		_objective_label.position = Vector2(120, 24)
+	if vp == null:
+		return
+	var rect: Rect2 = vp.get_visible_rect()
+	_vp_size = rect.size
+	_objective_label.size = Vector2(rect.size.x - 240.0, 60.0)
+	_objective_label.position = Vector2(120.0, 24.0)
+	_charge_label.position = Vector2(28.0, rect.size.y - 108.0)
+	_charge_bar_bg.position = Vector2(28.0, rect.size.y - 78.0)
+	_charge_bar_fill.position = Vector2(28.0, rect.size.y - 78.0)
+	_inventory_label.position = Vector2(28.0, rect.size.y - 56.0)
 
 func _inventory_text() -> String:
 	if _inventory_model.is_empty():
