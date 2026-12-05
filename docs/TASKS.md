@@ -58,7 +58,7 @@
 | W1.4 | InteractionSystem + Interactable | Gameplay | `game/interaction/*`, `game/ui/*`, `game/tests/test_interaction.gd` | Наведение/подсказка/E/двери/осмотр/блокировки работают | CI run #18 (`c014813`): 170/170 + аудит run #20 (`1a97a1f`): **299/299**, EXE + Windows smoke; 8 кадров; **окончательная приёмка пользователем 2026-12-03** (`docs/W1-4-AUDIT.md`) | **DONE** |
 | W1.5 | FlashlightSystem (заряд/батареи) | Gameplay | `game/systems/flashlight/*`, `game/tests/test_flashlight.gd` | Заряд расходуется/пополняется, тест | CI run #22 (`02d7c33`): **347/347**, EXE + Windows smoke; луч осветил геометрию (light_ok), батарея (battery_ok); баланс в flashlight_config.gd; отчёт `docs/W1-5-REPORT.md` | **DONE** |
 | W1.6 | InventorySystem | Gameplay | `game/systems/inventory/*`, `game/tests/test_inventory.gd` | Предметы добавляются/используются, тест | CI run #41: **433/433**, EXE + smoke; подбор/гейт/расход подтверждены кадрами; отчёт `docs/W1-6-REPORT.md` | **DONE** |
-| W1.7 | Базовый HUD | UI | `game/ui/hud/*` | Часы/заряд/подсказка/цель отображаются | — | PLANNED |
+| W1.7 | Базовый HUD | UI | `game/ui/hud.gd` | Часы/заряд/подсказка/цель отображаются | План `docs/W1-7-PLAN.md` готов, ожидает разрешения | PLANNED |
 
 ## Неделя 2 — Механики
 
