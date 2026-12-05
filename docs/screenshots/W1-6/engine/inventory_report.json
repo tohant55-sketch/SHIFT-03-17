@@ -20,7 +20,7 @@
 	"shots": [
 		{
 			"inventory": [],
-			"mean": 0.193,
+			"mean": 0.194,
 			"prompt": "Взять: Запасной предохранитель",
 			"tag": "item_in_world"
 		},
@@ -34,7 +34,7 @@
 			"inventory": [
 				"spare_fuse"
 			],
-			"mean": 0.193,
+			"mean": 0.194,
 			"prompt": "",
 			"tag": "item_taken"
 		},
