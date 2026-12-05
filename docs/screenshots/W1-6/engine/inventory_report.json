@@ -20,13 +20,13 @@
 	"shots": [
 		{
 			"inventory": [],
-			"mean": 0.19,
+			"mean": 0.193,
 			"prompt": "Взять: Запасной предохранитель",
 			"tag": "item_in_world"
 		},
 		{
 			"inventory": [],
-			"mean": 0.191,
+			"mean": 0.194,
 			"prompt": "Нужен запасной предохранитель",
 			"tag": "panel_refused"
 		},
@@ -34,13 +34,13 @@
 			"inventory": [
 				"spare_fuse"
 			],
-			"mean": 0.19,
+			"mean": 0.193,
 			"prompt": "",
 			"tag": "item_taken"
 		},
 		{
 			"inventory": [],
-			"mean": 0.191,
+			"mean": 0.194,
 			"prompt": "Панель уже открыта",
 			"tag": "panel_open_used"
 		}
