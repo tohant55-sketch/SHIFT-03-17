@@ -133,3 +133,31 @@
 - **Game Architect (изучение)** — GDD §2.3 (канонические задачи глав), §4.5 (журнал/цель — W2.2), §11.2 (UI System); ROADMAP W1.7 (часы, заряд, подсказка, цель); ARCHITECTURE §UI (состав HUD, layer-порядок prompt=5/inspect=6); текущий UI: InteractionPrompt/InspectPanel/служебная Label main.gd; контракты сигналов W1.1 и API W1.6 get_items() готовы для HUD.
 - **Решения плана** — `game/ui/hud.gd` (CanvasLayer layer 2, пассивный, mouse_filter IGNORE): часы (chapter_changed/clock_for_chapter), заряд (flashlight_charge_changed + LOW_CHARGE-цвет), цель (таблица цитат GDD §2.3, objective_changed переопределяет), строка инвентаря (get_items/item_added/item_used), строка управления; видимость по Game.state==PLAYING; main.gd теряет служебную Label; test_hud.gd (~30 проверок) + guard; capture_hud (3 кадра + hud_report.json) + артефакт SHIFT_03-17-hud; ожидается 433 + N + 1.
 - **Статус** — план `docs/W1-7-PLAN.md` зафиксирован; реализация не начата; ожидается разрешение пользователя.
+
+## 2026-12-03 — W1.7 реализован и проверен CI (ожидает приёмки)
+
+- **Gameplay/UI Developer** — `game/ui/hud.gd` (CanvasLayer layer 2, пассивен): часы/заряд/цель/
+  инвентарь/управление; `_sync_initial()` читает актуальное состояние при создании; видимость по
+  `Game.state == PLAYING` без потери данных; канон целей — дословные цитаты GDD §2.3 (план §4.1),
+  сверены программно с экстрактом; `objective_changed` переопределяет канон до смены главы.
+  `game/main.gd`: Hud до InteractionPrompt/InspectPanel, служебная Label удалена.
+- **QA Engineer** — test_hud.gd 36 проверок (U1–U6 + совместимость) + guard раннера; capture_hud
+  (3 кадра + hud_report.json) и 4 шага CI (съёмка GL, диагностика, публикация, артефакт SHIFT_03-17-hud).
+- **Debug Engineer** — итерации CI #43–#48: (1) Godot 4.7 строже gdparse: `var want := game.state…` и
+  `var def := inv.get_definition(…)` — parse error «cannot infer type», скрипт не грузился (каскад в
+  main.gd/runner); фикс явной типизацией (InventorySystem/InventoryItem/FlashlightSystem/want: bool);
+  (2) цель не следовала за `chapter_changed` без смены Game.chapter — HUD хранит главу из сигнала;
+  (3) unit-эмит item_added без системы в дереве — fallback модели по аргументам сигнала + имена из
+  InventoryConfig; (4) «scene: initial charge 100»: диагностика зондом показала `pre=100, post=42`
+  при единственном фонаре — корень в test_hud: `_unit_tests()` (coroutine с await) вызывался без
+  await и шёл вперемешку со сценой; фикс `await _unit_tests()`; попутно гигиена `_cleanup()` в
+  test_inventory/test_hud (чужой фонарь первым в группе); (5) визуальная приёмка кадров: нижний блок
+  обрезался кромкой 720p — `_layout()` по фактической высоте окна + пересчёт при resize.
+- **QA Engineer (финал)** — CI run #48 (47510257957, head `612a7b5`): build SUCCESS (145643646768) +
+  Windows runtime smoke SUCCESS (145644634263, EXE 39 051 670 B, ~37 МБ); TEST_SUMMARY 470/470
+  (433 прежних + 36 W1.7 + 1 guard); hud_report.json ok:true, failed:[], missing:[]; 3 кадра
+  просмотрены: 23:00 + канон + управление + «Фонарь: 100 %» + «Карманы пусты»; дрейн 83 % с полосой;
+  «С собой: Запасной предохранитель ×1». Ранее зелёный run #47 (47509761564, head `2120ab4`).
+- **Game Director** — условия пользователя выполнены: HUD по GDD/ARCHITECTURE, контракты W1.1–W1.6
+  и 433 старых теста не тронуты (гигиена cleanup проверок не ослабляет), U1–U6 проверены, канон целей
+  без выдумок, отчёт docs/W1-7-REPORT.md. **W1.8/W2.x не начаты; ожидается приёмка.**

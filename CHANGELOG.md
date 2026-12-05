@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added — W1.7 Базовый HUD (2026-12-03)
+- Модуль `game/ui/hud.gd` (CanvasLayer layer 2, пассивен): часы главы, заряд фонаря (процент + полоса + цвет низкого заряда), текущая цель (канон GDD §2.3 по главе; `objective_changed` переопределяет), строка инвентаря («Карманы пусты» / «С собой: … ×N»), строка управления; видимость по `Game.state == PLAYING` без потери данных при скрытии.
+- Начальная синхронизация при создании: глава/часы из Game, заряд из группы `flashlight_system`, инвентарь из `get_items()`; обновления — сигналами `chapter_changed`, `flashlight_charge_changed`, `objective_changed`, `item_added`, `item_used`.
+- Раскладка по фактическому размеру окна (нижний блок прижат к кромке, цель центрирована, пересчёт при resize).
+- `game/main.gd`: Hud создаётся до InteractionPrompt/InspectPanel; служебная отладочная Label удалена.
+- Тесты: +36 проверок (test_hud.gd, U1–U6 + совместимость) и guard раннера, итого 470; съёмка: 3 кадра + hud_report.json, артефакт SHIFT_03-17-hud; 4 шага CI (съёмка GL, диагностика, публикация кадров, артефакт).
+
+### Verified — CI run #48, W1.7 (2026-12-03)
+- run #48 (`612a7b5`): build + Windows runtime smoke SUCCESS; TEST_SUMMARY 470/470 (433 прежних без ослаблений + 36 W1.7 + 1 guard); hud_report.json ok:true, failed:[], missing:[]; кадры подтверждают начальное заполнение, дрейн заряда при фонаре и строку инвентаря; артефакт windows 39 051 670 B (~37 МБ). Отчёт: docs/W1-7-REPORT.md. Итерации #43–#47 описаны в отчёте. W1.8/W2.x не начаты.
+
 ### Added — W1.6 Inventory System (2026-12-03)
 - Модуль `game/systems/inventory/`: InventorySystem (единый источник: add/remove/has/count/use_item/can_use/get_items, get_state/set_state с санитизацией), InventoryConfig (каталог: spare_fuse — GDD §5.1; предел 8 типов), InventoryItem, ItemPickup (предмет в мире, наследник Interactable; при ошибке добавления предмет остаётся).
 - Атомарность использования: предмет расходуется только после успешного действия (interact() и use_item(id, action)); «удалён без действия» исключено.

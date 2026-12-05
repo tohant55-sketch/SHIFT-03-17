@@ -177,6 +177,26 @@ HUD (часы, заряд фонаря, подсказка взаимодейс�
 Subtitles (размер из настроек) · MainMenu · Pause · Settings · Endings.
 UI читает состояние через EventBus, не дублирует логику.
 
+### Hud (W1.7, `game/ui/hud.gd`)
+
+- CanvasLayer **layer 2** — ниже InteractionPrompt (5) и InspectPanel (6); все элементы
+  `mouse_filter = IGNORE`: HUD пассивен и не мешает взаимодействию/осмотру.
+- Состав: часы главы (`chapter_changed` + `Game.clock_for_chapter`), заряд фонаря
+  (`flashlight_charge_changed`, процент + полоса + цвет при `<= FlashConfig.LOW_CHARGE`),
+  текущая цель (канон GDD §2.3 по главе; `objective_changed` переопределяет до следующей главы),
+  строка инвентаря (`get_items()`/`item_added`/`item_used`, имена из InventorySystem или
+  InventoryConfig), строка управления.
+- При создании читает актуальное состояние (`_sync_initial()`): глава/часы из Game, заряд из
+  группы `flashlight_system`, инвентарь из группы `inventory_system` — не зависит только от сигналов.
+- Видимость: корневой Control скрыт вне `Game.state == PLAYING`; модель данных обновляется всегда
+  (повторный показ не теряет актуальность).
+- Раскладка: цель центрируется по ширине окна, нижний блок прижат к фактической нижней кромке
+  (`_layout()` по `get_visible_rect()`, пересчёт при resize).
+- API для тестов/будущих систем: `get_clock_text()`, `get_charge_percent()`, `is_charge_low()`,
+  `get_objective_text()`, `get_inventory_text()`, `is_hud_visible()`.
+- main.gd создаёт Hud в `_build_ui()` до InteractionPrompt/InspectPanel; прежняя служебная
+  отладочная Label удалена (информация переехала в HUD).
+
 ## 10. Настройки (SettingsSystem) → применение
 
 | Настройка | Применение |
