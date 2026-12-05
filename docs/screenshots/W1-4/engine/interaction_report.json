@@ -1,0 +1,95 @@
+{
+	"missing": [],
+	"saved": {
+		"archive_locked": "Заперто. Не раньше 04:00.",
+		"archive_refused": "Заперто. Не раньше 04:00.",
+		"door_open": "Закрыть дверь",
+		"door_prompt": "Открыть дверь",
+		"examine_prompt": "Осмотреть: Журнал наблюдений",
+		"inspect_panel": "Осмотреть: Журнал наблюдений",
+		"switch_off": "Включить: Главный рубильник",
+		"switch_prompt": "Выключить: Главный рубильник"
+	},
+	"shots": [
+		{
+			"h": 720,
+			"ms": 5105,
+			"panel_open": false,
+			"prompt": "Открыть дверь",
+			"prompt_shown": true,
+			"tag": "door_prompt",
+			"target": "d_radio",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 7817,
+			"panel_open": false,
+			"prompt": "Закрыть дверь",
+			"prompt_shown": true,
+			"tag": "door_open",
+			"target": "d_radio",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 12834,
+			"panel_open": false,
+			"prompt": "Заперто. Не раньше 04:00.",
+			"prompt_shown": true,
+			"tag": "archive_locked",
+			"target": "d_archive",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 13640,
+			"panel_open": false,
+			"prompt": "Заперто. Не раньше 04:00.",
+			"prompt_shown": true,
+			"tag": "archive_refused",
+			"target": "d_archive",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 16046,
+			"panel_open": false,
+			"prompt": "Осмотреть: Журнал наблюдений",
+			"prompt_shown": true,
+			"tag": "examine_prompt",
+			"target": "logbook",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 17476,
+			"panel_open": true,
+			"prompt": "Осмотреть: Журнал наблюдений",
+			"prompt_shown": true,
+			"tag": "inspect_panel",
+			"target": "",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 20435,
+			"panel_open": false,
+			"prompt": "Выключить: Главный рубильник",
+			"prompt_shown": true,
+			"tag": "switch_prompt",
+			"target": "main_breaker",
+			"w": 1280
+		},
+		{
+			"h": 720,
+			"ms": 21716,
+			"panel_open": false,
+			"prompt": "Включить: Главный рубильник",
+			"prompt_shown": true,
+			"tag": "switch_off",
+			"target": "main_breaker",
+			"w": 1280
+		}
+	]
+}

@@ -1,0 +1,211 @@
+# SHIFT 03:17 — Архитектура игры
+
+Документ агента: **Game Architect** · Статус: **DONE** (план; реализация — Week 1+)
+Движок: Godot 4.7.x · GDScript · Forward+ · русский язык.
+
+## 1. Принципы
+
+- **Модульность:** каждая система — отдельный модуль; файлы ≤ ~300–400 строк.
+- **Связь через сигналы:** глобальный `EventBus` + локальные сигналы; минимум прямых ссылок.
+- **Data-driven:** сюжет, радио, документы, диалоги, задания, головоломки, концовки — в `game/data/` (JSON), не в коде.
+- **Без заглушек:** критические механики реализуются полностью и тестируются headless.
+- **Сохраняемость:** состояние всех систем сериализуемо (см. §7).
+- **Тестируемость:** логика отделена от рендера → проверяется `--headless` (в песочнице нет GPU).
+
+## 2. Слои и каталоги (Godot-проект в `game/`)
+
+```
+game/
+├── project.godot            # конфиг проекта, input map, autoload (заполняется W1.1)
+├── autoload/                # глобальные синглтоны (autoload)
+│   ├── game.gd              # Game: машина состояний, глава/время, флаги, концовки
+│   ├── event_bus.gd         # EventBus: глобальные сигналы
+│   ├── save_system.gd       # SaveSystem: авто-сохранение/загрузка
+│   ├── settings_system.gd   # SettingsSystem: настройки + применение
+│   ├── audio_system.gd      # AudioSystem: шины, ambient, sfx, radio, голоса
+│   ├── quest_system.gd      # QuestSystem: задания + журнал
+│   ├── radio_system.gd      # RadioSystem: частоты, очереди сообщений
+│   └── narrative_db.gd      # NarrativeDB: загрузка/доступ к data/
+├── systems/                 # сцен-локальные системы
+│   ├── interaction/         # InteractionSystem + Interactable (базовый интерфейс)
+│   ├── flashlight/          # FlashlightSystem (SpotLight3D + заряд)
+│   └── inventory/           # InventorySystem: предметы (W1.6)
+│   └── dialogue/            # DialogueSystem (проигрывание реплик + субтитры)
+├── player/                  # PlayerController (CharacterBody3D), камера, ввод
+├── world/                   # Station.tscn (корень мира), освещение, атмосфера
+│   └── rooms/               # MainRoom, TechRoom, Archive, Bedroom, Exterior
+├── puzzles/                 # PuzzlePower, PuzzleRadioCipher, PuzzleRecording
+├── enemy/                   # EnemyDirector (заскриптованные появления)
+├── narrative/               # рантайм-обёртки документов/фото/аудиозаписей
+├── ui/                      # MainMenu, Pause, Settings, HUD, Journal, Subtitles, Endings
+├── data/                    # JSON: story, radio, documents, dialogues, quests, puzzles, endings, items
+└── assets/                  # models, materials, textures, fonts, audio/{ambient,sfx,voices}
+```
+
+## 3. Autoload-синглтоны (порядок загрузки)
+
+1. `EventBus` — без зависимостей, только сигналы.
+2. `NarrativeDB` — грузит JSON из `data/`.
+3. `SettingsSystem` — грузит настройки, применяет к DisplayServer/AudioServer/InputMap.
+4. `AudioSystem` — шины и пулы плееров.
+5. `Game` — машина состояний, глава/время, флаги, реестр концовок.
+6. `SaveSystem` — подписан на сигналы сохранения.
+7. `QuestSystem` — задания/журнал.
+8. `InventorySystem` — предметы.
+9. `RadioSystem` — частоты/сообщения.
+
+> Сцен-локальные: Player, Interaction, Flashlight, Dialogue, EnemyDirector, World, UI.
+
+## 4. Контракты сигналов (EventBus) — стабильный интерфейс
+
+```gdscript
+# EventBus (автоload)
+signal chapter_changed(chapter_id: String, clock: String)   # "23:00".."04:00"
+signal story_flag_set(flag: String, value: bool)
+signal objective_changed(text: String)
+signal journal_entry_added(entry: Dictionary)
+signal radio_message_started(msg_id: String, speaker: String, text: String, audio: String)
+signal radio_message_finished(msg_id: String)
+signal radio_frequency_changed(freq: float)
+signal document_found(doc_id: String)
+signal photo_found(photo_id: String)
+signal recording_found(rec_id: String)
+signal item_added(item_id: String, count: int)
+signal item_used(item_id: String)
+signal flashlight_charge_changed(percent: float)
+signal puzzle_solved(puzzle_id: String)
+signal interactable_focused(prompt: String)
+signal interactable_unfocused()
+signal power_state_changed(is_on: bool)
+signal enemy_event(event_id: String)
+signal subtitle_requested(speaker: String, text: String, duration: float)
+signal ending_reached(ending_id: String)         # "leave" | "answer" | "0317"
+signal request_autosave(reason: String)
+signal game_saved(slot: int)
+signal game_loaded(slot: int)
+```
+
+Правило: системы **излучают** события в EventBus и **подписываются** на нужные; прямые вызовы
+допускаются только вниз по иерархии (родитель→потомок) и через явные интерфейсы.
+
+## 5. Машина состояний Game (главы ↔ время)
+
+```
+BOOT → MAIN_MENU → INTRO(23:00) → PART1(00:30) → PART2(02:00)
+     → PART3(03:17, blackout) → FINALE(04:00, archive) → DECISION → ENDING → MAIN_MENU
+```
+- Переходы — по сюжетным флагам/выполненным заданиям (не по реальному таймеру), часы отображаются в HUD.
+- `PART3` включает blackout → головоломка питания; `FINALE` открывает архив → головоломки 2/3 → решение.
+- Секретная концовка `0317` доступна только если `all_key_documents_found == true`.
+
+## 6. Ключевые интерфейсы
+
+### Interactable (базовый, `systems/interaction/interactable.gd`)
+```gdscript
+class_name Interactable extends Area3D
+func get_prompt() -> String                 # текст подсказки
+func can_interact(ctx: Dictionary) -> bool
+func interact(ctx: Dictionary) -> void      # ctx: player, inventory, game
+```
+InteractionSystem: RayCast3D из камеры → ближайший Interactable → `interactable_focused(prompt)`;
+по клавише E → `interact()`. Единая точка входа для всех предметов (двери, документы, радио, генератор…).
+
+### Puzzle (базовый, `puzzles/puzzle_base.gd`)
+```gdscript
+class_name Puzzle extends Node
+var puzzle_id: String
+func get_state() -> Dictionary
+func set_state(s: Dictionary) -> void
+func try_solve(input: Dictionary) -> bool   # true → puzzle_solved + request_autosave
+```
+- **PuzzlePower:** найти предохранитель (item) + правильная комбинация переключателей щита → `power_state_changed(true)`.
+- **PuzzleRadioCipher:** цифры из радиосообщения + таблица соответствий из документа архива → код шкафа.
+- **PuzzleRecording:** прослушать N аудиозаписей, выставить правильную последовательность → доступ к финалу архива.
+
+### Flashlight
+`SpotLight3D` + `charge: float` (0..100), расход в `_process`; батареи подбираются в мире
+(W1.5) и пополняют заряд сразу, в инвентаре не хранятся; `flashlight_charge_changed`.
+При blackout фонарь — основной свет (GDD §4.3).
+
+### Inventory (W1.6)
+`game/systems/inventory/`: `inventory_system.gd` (единый источник: add/remove/has/count/
+use_item/can_use/get_items, get_state/set_state с санитизацией), `inventory_config.gd`
+(каталог и ограничения), `inventory_item.gd` (определение), `item_pickup.gd` (предмет в мире,
+наследник Interactable). Мост W1.4: `InteractionController.set_item_provider(has_item)` /
+`set_item_consumer(consume_item)`; атомарность: предмет расходуется только после успешного
+действия. Батареи (W1.5) и документы (W1.4 Examinable) в инвентаре не хранятся.
+События: `EventBus.item_added` / `item_used`. Интерфейс — W1.7+.
+
+### RadioSystem
+Список частот (`data/radio.json`), очередь сообщений по флагам/главе; проигрывание аудио + субтитры;
+часть сообщений запускает события, часть даёт подсказки. Ручное вкл/выкл + авто-включение в 03:17.
+
+### EnemyDirector (без сложного ИИ)
+Только заскриптованные триггеры (`data/enemy_events.json`): фигура за окном, шаги в коридоре,
+самозакрывающаяся дверь, сообщение на компьютере, само-включение радио, финальное появление.
+Никакого преследования/навигации (GDD §6).
+
+## 7. Сохранение (SaveSystem)
+
+- Формат: JSON в `user://savegame.json` (+ резервная копия `.bak`), поле `schema_version`.
+- Авто-сохранение по `request_autosave` (завершение сюжетных этапов, головоломок, находок).
+- Содержимое (GDD §10.3): `chapter`, `clock`, `story_flags`, `quests`, `found_documents`,
+  `found_photos`, `found_recordings`, `opened_doors`, `decisions`, `object_states`,
+  `inventory`, `flashlight_charge`, `radio_frequency`, `puzzles`, `endings_seen`.
+- Безопасность: валидация схемы при загрузке, контроль целостности (checksum), атомарная запись
+  (tmp→rename), защита от повреждения; никаких исполняемых данных/путей извне.
+- «Продолжить» в меню активно только при наличии валидного сохранения.
+
+## 8. Data-driven контент (`game/data/`)
+
+| Файл | Содержимое |
+|---|---|
+| `story.json` | главы, вехи таймлайна, переходы, флаги |
+| `radio.json` | частоты, сообщения (id, говорящий, текст, audio, триггер) |
+| `documents.json` | документы (id, заголовок, текст, room, key_for_secret) |
+| `photos.json` | фотографии (id, описание, room) |
+| `recordings.json` | аудиозаписи (id, говорящий, текст, audio, order) |
+| `dialogues.json` | реплики/диалоги |
+| `quests.json` | задания, цели, условия завершения |
+| `puzzles.json` | параметры головоломок (комбинации, коды, последовательности) |
+| `endings.json` | условия и тексты 3 концовок |
+| `items.json` | предметы (батарея, предохранитель, ключи…) |
+
+## 9. UI (CanvasLayer поверх мира)
+
+HUD (часы, заряд фонаря, подсказка взаимодействия, текущая цель) · Journal (вкладки: сообщения/документы/задачи/сведения) ·
+Subtitles (размер из настроек) · MainMenu · Pause · Settings · Endings.
+UI читает состояние через EventBus, не дублирует логику.
+
+## 10. Настройки (SettingsSystem) → применение
+
+| Настройка | Применение |
+|---|---|
+| Разрешение / fullscreen | `DisplayServer.window_set_*` |
+| Качество графики | пресеты RenderingServer (тени, SSAO, glow, масштаб рендера) |
+| Ограничение FPS | `Engine.max_fps` |
+| Чувствительность мыши | параметр PlayerController |
+| Громкость звука / музыки | шины AudioServer (SFX/Ambient/Radio vs Music) |
+| Размер субтитров | тема UI Subtitles |
+| Ребинд клавиш | `InputMap` + сохранение в settings.json |
+
+## 11. Рендер и атмосфера (GDD §9.1)
+
+Forward+ · ограниченное число динамических источников (фонарь + несколько ламп) ·
+мигающие лампы через анимацию энергии · дождь (GPUParticles3D за окнами) · туман (VolumetricFog/WorldEnvironment) ·
+тёмные коридоры, старое оборудование (процедурные меши/материалы).
+
+## 12. Тестирование
+
+- `game/tests/` — headless GDScript-тесты (лёгкий собственный раннер; опционально GUT из GitHub через codeload).
+- Запуск: `godot --headless --path game res://tests/test_runner.tscn` (раннер сам завершает работу с кодом 0/1). В CI выполняется автоматически.
+- Покрытие: состояние Game, головоломки (валидные/невалидные входы), сохранения (round-trip),
+  условия концовок, квесты, радио-очереди, инвентарь/фонарь.
+- Визуальный/runtime QA — CI Windows-раннер + playtest пользователя.
+
+## 13. Технические решения и обоснования
+
+- **GDScript** (не C#): быстрее итерации, нет зависимости от .NET-шаблонов (mono-шаблоны тоже заблокированы), проще headless.
+- **Процедурные ассеты + TTS**: egress блокирует сайты ассетов → генерация в движке/Python и голоса Arena (лицензионно чисто).
+- **CI-сборка EXE**: локальный экспорт заблокирован → GitHub Actions (см. ENVIRONMENT.md §5).
+- **Одна локация, заскриптованный противник**: строго по GDD §13, экономия сроков и стабильность.

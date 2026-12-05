@@ -1,0 +1,168 @@
+{
+	"missing": [],
+	"saved": {
+		"archive": "lit",
+		"corridor": "lit",
+		"exterior": "lit",
+		"generator": "lit",
+		"living": "lit",
+		"plan": "lit",
+		"radio": "lit"
+	},
+	"shots": [
+		{
+			"colors": 16,
+			"h": 720,
+			"mean": 0.379,
+			"mode": "flat",
+			"ms": 613,
+			"ok": true,
+			"px0": "00020c",
+			"tag": "exterior",
+			"w": 1280
+		},
+		{
+			"colors": 11,
+			"h": 720,
+			"mean": 0.357,
+			"mode": "flat",
+			"ms": 73,
+			"ok": true,
+			"px0": "4a5761",
+			"tag": "corridor",
+			"w": 1280
+		},
+		{
+			"colors": 16,
+			"h": 720,
+			"mean": 0.298,
+			"mode": "flat",
+			"ms": 68,
+			"ok": true,
+			"px0": "50545a",
+			"tag": "radio",
+			"w": 1280
+		},
+		{
+			"colors": 16,
+			"h": 720,
+			"mean": 0.351,
+			"mode": "flat",
+			"ms": 59,
+			"ok": true,
+			"px0": "50545a",
+			"tag": "generator",
+			"w": 1280
+		},
+		{
+			"colors": 18,
+			"h": 720,
+			"mean": 0.336,
+			"mode": "flat",
+			"ms": 65,
+			"ok": true,
+			"px0": "6c727c",
+			"tag": "living",
+			"w": 1280
+		},
+		{
+			"colors": 5,
+			"h": 720,
+			"mean": 0.468,
+			"mode": "flat",
+			"ms": 68,
+			"ok": true,
+			"px0": "7a8089",
+			"tag": "archive",
+			"w": 1280
+		},
+		{
+			"colors": 14,
+			"h": 720,
+			"mean": 0.494,
+			"mode": "flat",
+			"ms": 59,
+			"ok": true,
+			"px0": "e8eef6",
+			"tag": "plan",
+			"w": 1280
+		},
+		{
+			"colors": 52,
+			"h": 720,
+			"mean": 0.332,
+			"mode": "lit",
+			"ms": 2129,
+			"ok": true,
+			"px0": "38465b",
+			"tag": "exterior",
+			"w": 1280
+		},
+		{
+			"colors": 34,
+			"h": 720,
+			"mean": 0.278,
+			"mode": "lit",
+			"ms": 1305,
+			"ok": true,
+			"px0": "4e6073",
+			"tag": "corridor",
+			"w": 1280
+		},
+		{
+			"colors": 40,
+			"h": 720,
+			"mean": 0.223,
+			"mode": "lit",
+			"ms": 129,
+			"ok": true,
+			"px0": "38465b",
+			"tag": "radio",
+			"w": 1280
+		},
+		{
+			"colors": 41,
+			"h": 720,
+			"mean": 0.216,
+			"mode": "lit",
+			"ms": 132,
+			"ok": true,
+			"px0": "38465b",
+			"tag": "generator",
+			"w": 1280
+		},
+		{
+			"colors": 43,
+			"h": 720,
+			"mean": 0.21,
+			"mode": "lit",
+			"ms": 147,
+			"ok": true,
+			"px0": "494843",
+			"tag": "living",
+			"w": 1280
+		},
+		{
+			"colors": 29,
+			"h": 720,
+			"mean": 0.254,
+			"mode": "lit",
+			"ms": 196,
+			"ok": true,
+			"px0": "556682",
+			"tag": "archive",
+			"w": 1280
+		},
+		{
+			"colors": 22,
+			"h": 720,
+			"mean": 0.285,
+			"mode": "lit",
+			"ms": 202,
+			"ok": true,
+			"px0": "4e6283",
+			"tag": "plan",
+			"w": 1280
+		}
+	]
+}

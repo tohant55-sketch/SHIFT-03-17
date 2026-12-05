@@ -1,0 +1,487 @@
+name: Build Windows
+
+# Сборка SHIFT 03:17 для Windows на раннере с полным интернетом.
+# Песочница NOVA не может скачать Godot/шаблоны (egress), поэтому сборка идёт здесь.
+# Шаги: импорт проекта -> headless-тесты -> экспорт Windows EXE -> артефакт.
+
+on:
+  push:
+    branches: [ "arena/3d52c6a0-shift-03-17" ]
+    paths:
+      - "game/**"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_RELEASE: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+  GODOT_BIN: "Godot_v4.7.2-stable_linux.x86_64"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot engine + templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-v1
+
+      - name: Download Godot + export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
+          cd ~/godot
+          echo "Downloading Godot editor..."
+          curl -fL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -o godot.zip
+          echo "Downloading export templates (~1.2 GB)..."
+          curl -fL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -o templates.tpz -d /tmp/templates
+          cp -r /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          echo "Templates installed:"
+          ls ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/ | head
+
+      - name: Setup godot command
+        run: |
+          set -euo pipefail
+          chmod +x "$HOME/godot/${GODOT_BIN}"
+          ln -sf "$HOME/godot/${GODOT_BIN}" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          godot --headless --path game --import 2>&1 | tee import.log
+
+      # Логи раннера недоступны из песочницы NOVA, поэтому ошибки движка
+      # публикуются аннотациями — их читает Check Runs API.
+      - name: Import diagnostics
+        if: always()
+        run: |
+          grep -nEi "error|failed|cannot|invalid|could not" import.log | head -25 \
+            | while IFS= read -r l; do echo "::warning::IMPORT_LOG $l"; done || true
+
+      - name: Run headless tests
+        run: |
+          set -o pipefail
+          godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
+
+      - name: Test diagnostics
+        if: always()
+        run: |
+          grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
+            | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
+          tail -15 tests.log \
+            | while IFS= read -r l; do echo "::warning::TEST_TAIL $l"; done || true
+
+      - name: Export Windows EXE
+        run: |
+          set -euo pipefail
+          mkdir -p build/out
+          godot --headless --path game --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/out/SHIFT_03-17.exe"
+          ls -la build/out/
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-windows
+          path: build/out/
+          if-no-files-found: error
+
+      # --- W1.3: визуальная приёмка ---
+      # 1) Надёжный путь: движок в headless выгружает реальную геометрию сцены,
+      #    офлайн-растеризатор рисует виды. GPU на раннере нет, а программный
+      #    OpenGL рисует кадр минутами, поэтому это основной источник картинок.
+      - name: Dump station geometry (headless)
+        env:
+          GEOM_DIR: ${{ github.workspace }}/shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$GEOM_DIR"
+          godot --headless --path game res://tools/dump_geometry.tscn
+          test -s "$GEOM_DIR/station_geometry.json"
+
+      - name: Render zone views offline
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet numpy pillow
+          python3 tools/render_station_views.py shots/station_geometry.json shots
+          for z in exterior corridor radio generator living archive plan; do
+            test -s "shots/$z.png"
+          done
+          ls -la shots/
+
+      - name: Publish zone views to docs
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots/W1-3
+          cp shots/*.png docs/screenshots/W1-3/
+          cp shots/station_geometry.json docs/screenshots/W1-3/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/W1-3
+          if git diff --cached --quiet; then
+            echo "Zone views unchanged"
+            exit 0
+          fi
+          git commit -m "W1.3: виды зон из дампа геометрии Godot [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload zone views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-screenshots
+          path: shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # 2) Дополнительно: попытка настоящего рендера движком под Xvfb/llvmpipe.
+      #    Не блокирует приёмку — программный GL может не успеть за отведённое время.
+      - name: Install software rendering stack (Xvfb + Mesa)
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libxkbcommon0 libasound2t64 \
+            libpulse0 libfontconfig1 libudev1
+
+      - name: Capture engine screenshots (software GL, best effort)
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/engine_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_views.tscn 2>&1 | tee capture.log
+          ls -la "$SHOTS_DIR"
+
+      - name: Capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture.log ]; then
+            tail -20 capture.log | while IFS= read -r l; do echo "::warning::CAPTURE_LOG $l"; done || true
+          fi
+
+      - name: Publish engine screenshots (if any)
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d engine_shots ] || [ -z "$(ls -A engine_shots 2>/dev/null)" ]; then
+            echo "No engine screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-3/engine
+          cp engine_shots/*.png docs/screenshots/W1-3/engine/ 2>/dev/null || true
+          cp engine_shots/capture_report.json docs/screenshots/W1-3/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-3/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.3: скриншоты движка из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      # --- W1.4: визуальная приёмка взаимодействия ---
+      # Реальная игра (main.tscn): подсказка, открытая дверь, запертый архив,
+      # панель осмотра, рубильник. Шаг блокирующий: кадры — часть приёмки.
+      - name: Capture interaction screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/interaction_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_interaction.tscn 2>&1 \
+            | tee capture_interaction.log
+          for t in door_prompt door_open archive_locked archive_refused \
+            examine_prompt inspect_panel switch_prompt switch_off; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/interaction_report.json"
+
+      - name: Interaction capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_interaction.log ]; then
+            grep -E "_DIAG|SHOT|FAIL" capture_interaction.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_LOG $l"; done || true
+            tail -12 capture_interaction.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_TAIL $l"; done || true
+          fi
+
+      - name: Publish interaction screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d interaction_shots ] || [ -z "$(ls -A interaction_shots 2>/dev/null)" ]; then
+            echo "No interaction screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-4/engine
+          cp interaction_shots/*.png docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          cp interaction_shots/interaction_report.json docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-4/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.4: скриншоты взаимодействия из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-interaction
+          path: interaction_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # --- W1.5: визуальная приёмка фонаря ---
+      # Реальная игра: тёмная генераторная, пара кадров выкл/вкл с проверкой
+      # роста яркости (луч реально осветил геометрию), батарея, нулевой заряд.
+      - name: Capture flashlight screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/flashlight_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_flashlight.tscn 2>&1 \
+            | tee capture_flashlight.log
+          for t in flashlight_off_dark flashlight_on_lit battery_prompt \
+            battery_taken flashlight_zero archive_beam; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/flashlight_report.json"
+
+      - name: Flashlight capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_flashlight.log ]; then
+            grep -E "_DIAG|SHOT|FAIL" capture_flashlight.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_FL_LOG $l"; done || true
+            tail -12 capture_flashlight.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_FL_TAIL $l"; done || true
+          fi
+
+      - name: Publish flashlight screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d flashlight_shots ] || [ -z "$(ls -A flashlight_shots 2>/dev/null)" ]; then
+            echo "No flashlight screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-5/engine
+          cp flashlight_shots/*.png docs/screenshots/W1-5/engine/ 2>/dev/null || true
+          cp flashlight_shots/flashlight_report.json docs/screenshots/W1-5/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-5/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.5: скриншоты фонаря из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload flashlight screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-flashlight
+          path: flashlight_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Probe inventory capture headless
+        timeout-minutes: 4
+        env:
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 5 150 script -q -e -c \
+            "godot --headless --path game --audio-driver Dummy res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inv_probe.log 2>&1 || RC=$?
+          echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
+          echo "::warning::PROBE_LS $(ls -la "$SHOTS_DIR" 2>/dev/null | tr '\n' ' ')"
+          tail -30 capture_inv_probe.log \
+            | while IFS= read -r l; do echo "::warning::INV_PROBE_TAIL $l"; done || true
+          if [ -f "$SHOTS_DIR/progress.txt" ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
+          fi
+          exit 0
+
+      - name: Capture inventory screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inventory.log 2>&1 || RC=$?
+          echo "capture_inventory rc=$RC log_bytes=$(wc -c < capture_inventory.log)"
+          tail -40 capture_inventory.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in item_in_world panel_refused item_taken panel_open_used; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/inventory_report.json"
+
+      - name: Inventory capture diagnostics
+        if: always()
+        run: |
+          echo "::warning::INV_LS $(ls -la inventory_shots 2>/dev/null | tr '\n' ' ')"
+          if [ -f inventory_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < inventory_shots/progress.txt
+          fi
+          if [ -f capture_inventory.log ]; then
+            grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
+            tail -12 capture_inventory.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
+          fi
+
+      - name: Publish inventory screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d inventory_shots ] || [ -z "$(ls -A inventory_shots 2>/dev/null)" ]; then
+            echo "No inventory screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-6/engine
+          cp inventory_shots/*.png docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp inventory_shots/inventory_report.json docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-6/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.6: скриншоты инвентаря из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload inventory screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-inventory
+          path: inventory_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Capture HUD screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/hud_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_hud.tscn" \
+            /dev/null > capture_hud.log 2>&1 || RC=$?
+          echo "capture_hud rc=$RC log_bytes=$(wc -c < capture_hud.log)"
+          tail -40 capture_hud.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in hud_initial hud_drain_light hud_item; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/hud_report.json"
+
+      - name: HUD capture diagnostics
+        if: always()
+        run: |
+          if [ -f hud_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::HUD_PROG $l"; done < hud_shots/progress.txt
+          fi
+          if [ -f capture_hud.log ]; then
+            grep -E "HUD_DIAG|FAIL" capture_hud.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          fi
+
+      - name: Publish HUD screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d hud_shots ] || [ -z "$(ls -A hud_shots 2>/dev/null)" ]; then
+            echo "No HUD screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-7/engine
+          cp hud_shots/*.png docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          cp hud_shots/hud_report.json docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-7/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.7: скриншоты HUD из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload HUD screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-hud
+          path: hud_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+  smoke-windows:
+    name: Windows runtime smoke
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SHIFT_03-17-windows
+          path: dist
+
+      - name: Boot smoke test (headless, 180 frames)
+        shell: pwsh
+        run: |
+          $exe = "dist/SHIFT_03-17.exe"
+          if (-not (Test-Path $exe)) { Write-Error "EXE not found"; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList "--headless","--quit-after","180" -PassThru -Wait -NoNewWindow
+          Write-Host "EXE exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Write-Error "Windows boot smoke failed (exit $($p.ExitCode))"; exit 1 }
+          Write-Host "Windows boot smoke OK — game boots and runs without crash"
