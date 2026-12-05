@@ -11,6 +11,7 @@ const TestInteraction := preload("res://tests/test_interaction.gd")
 const TestInteractionAudit := preload("res://tests/test_interaction_audit.gd")
 const TestFlashlight := preload("res://tests/test_flashlight.gd")
 const TestInventory := preload("res://tests/test_inventory.gd")
+const TestHud := preload("res://tests/test_hud.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -60,6 +61,12 @@ func _ready() -> void:
 	await iv.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_v, "runner: inventory module executed")
 	iv.free()
+	var hd: Node = TestHud.new()
+	add_child(hd)
+	var before_h := _passed + _failed
+	await hd.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_h, "runner: hud module executed")
+	hd.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

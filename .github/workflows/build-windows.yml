@@ -402,6 +402,68 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Capture HUD screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/hud_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_hud.tscn" \
+            /dev/null > capture_hud.log 2>&1 || RC=$?
+          echo "capture_hud rc=$RC log_bytes=$(wc -c < capture_hud.log)"
+          tail -40 capture_hud.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in hud_initial hud_drain_light hud_item; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/hud_report.json"
+
+      - name: HUD capture diagnostics
+        if: always()
+        run: |
+          if [ -f hud_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::HUD_PROG $l"; done < hud_shots/progress.txt
+          fi
+          if [ -f capture_hud.log ]; then
+            grep -E "HUD_DIAG|FAIL" capture_hud.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          fi
+
+      - name: Publish HUD screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d hud_shots ] || [ -z "$(ls -A hud_shots 2>/dev/null)" ]; then
+            echo "No HUD screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-7/engine
+          cp hud_shots/*.png docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          cp hud_shots/hud_report.json docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-7/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.7: скриншоты HUD из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload HUD screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-hud
+          path: hud_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build

@@ -18,17 +18,12 @@ var _interaction: InteractionController
 var _flashlight: FlashlightSystem
 var _inventory: InventorySystem
 var _inspect: CanvasLayer
-var _hint_label: Label
-var _clock: String = "23:00"
-var _last_hint: String = ""
+var _hud: Hud
 
 func _ready() -> void:
 	var game := get_node_or_null("/root/Game")
 	if game:
 		game.start_new_game()
-	var bus := get_node_or_null("/root/EventBus")
-	if bus:
-		bus.chapter_changed.connect(_on_chapter_changed)
 	_load_station()
 	_spawn_player()
 	_setup_inventory()
@@ -47,7 +42,6 @@ func _spawn_player() -> void:
 	_player.position = _station.get_zone_spawn("corridor")
 	add_child(_player)
 	_player.set_active(true)
-	_player.stance_changed.connect(_on_stance_changed)
 
 func _setup_inventory() -> void:
 	_inventory = InventoryScript.new()
@@ -70,14 +64,10 @@ func _setup_flashlight() -> void:
 	_flashlight.setup(_player)
 
 func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
-	_hint_label = Label.new()
-	_hint_label.position = Vector2(28, 24)
-	_hint_label.add_theme_font_size_override("font_size", 17)
-	_hint_label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	_hint_label.add_theme_constant_override("outline_size", 4)
-	layer.add_child(_hint_label)
+	# HUD (W1.7) создаётся до prompt/inspect: layer 2 ниже их 5 и 6.
+	_hud = Hud.new()
+	_hud.name = "Hud"
+	add_child(_hud)
 	var prompt := PromptScript.new()
 	prompt.name = "InteractionPrompt"
 	add_child(prompt)
@@ -85,31 +75,6 @@ func _build_ui() -> void:
 	_inspect.name = "InspectPanel"
 	add_child(_inspect)
 	_inspect.bind(_player, _interaction)
-	_refresh_hint()
-
-func _refresh_hint() -> void:
-	if _hint_label == null:
-		return
-	var zone := "?"
-	if _station and _player:
-		zone = _station.get_zone_at(_player.global_position)
-	var stance := "присед" if (_player and _player.crouching) else "стоя"
-	var text := "SHIFT 03:17 — метеостанция (W1.4)\n" \
-		+ "Глава: intro · %s · зона: %s · %s\n" % [_clock, zone, stance] \
-		+ "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · F — фонарь · Esc — курсор"
-	if text != _last_hint:
-		_last_hint = text
-		_hint_label.text = text
-
-func _process(_delta: float) -> void:
-	_refresh_hint()
-
-func _on_chapter_changed(_chapter_id: String, clock: String) -> void:
-	_clock = clock
-	_refresh_hint()
-
-func _on_stance_changed(_is_crouching: bool) -> void:
-	_refresh_hint()
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Esc освобождает курсор (меню паузы — W4.4); при открытом осмотре

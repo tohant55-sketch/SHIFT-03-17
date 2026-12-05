@@ -1,0 +1,215 @@
+class_name Hud
+extends CanvasLayer
+## Hud — базовый HUD метеостанции (W1.7): часы главы, заряд фонаря,
+## текущая цель, строка инвентаря, строка управления.
+## Состав — ROADMAP W1.7 и ARCHITECTURE §UI; подсказка взаимодействия
+## остаётся за InteractionPrompt (W1.4), панель осмотра — InspectPanel.
+##
+## Пассивность: все Control с mouse_filter = MOUSE_FILTER_IGNORE, собственного
+## ввода нет. Видимость — только Game.state == PLAYING (опрос в _process).
+## Начальная синхронизация (решение пользователя): при создании HUD читает
+## актуальные часы (Game.chapter), заряд (FlashlightSystem.charge), инвентарь
+## (InventorySystem.get_items()) и цель (канон-таблица GDD §2.3); далее обновляется
+## сигналами. Скрытый HUD продолжает обновлять данные.
+
+const GameScript := preload("res://autoload/game.gd")
+const FlashConfig := preload("res://systems/flashlight/flashlight_config.gd")
+
+## Канонические цели глав — точные цитаты GDD §2.3 (docs/W1-7-PLAN.md §4.1).
+const OBJECTIVES := {
+	"intro": "Необходимо проверить генератор, включить освещение, " \
+		+ "изучить инструкции и подготовить оборудование.",
+	"part1": "Игрок начинает получать странные радиосигналы.",
+	"part2": "Игрок обнаруживает старые документы и фотографии сотрудников, " \
+		+ "работавших на станции в 2016 году.",
+	"part3": "Игрок должен самостоятельно восстановить питание и проверить " \
+		+ "состояние генератора.",
+	"finale": "Игрок должен решить, что делать с работающей радиосистемой.",
+}
+
+const CONTROLS_TEXT := "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · " \
+	+ "F — фонарь · Esc — курсор"
+
+var _root: Control
+var _clock_label: Label
+var _objective_label: Label
+var _charge_label: Label
+var _charge_bar_bg: ColorRect
+var _charge_bar_fill: ColorRect
+var _inventory_label: Label
+var _controls_label: Label
+
+var _clock: String = ""
+var _charge: float = FlashConfig.INITIAL_CHARGE
+var _objective_override: String = ""
+var _inventory_model: Dictionary = {}   # id -> count (без инвентаря в сцене)
+var _visible: bool = false
+
+func _ready() -> void:
+	layer = 2  # ниже InteractionPrompt (5) и InspectPanel (6)
+	_build()
+	_sync_initial()
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.chapter_changed.connect(_on_chapter)
+		bus.flashlight_charge_changed.connect(_on_charge)
+		bus.objective_changed.connect(_on_objective)
+		bus.item_added.connect(_on_item_added)
+		bus.item_used.connect(_on_item_used)
+	_refresh()
+
+## Начальная синхронизация: актуальное состояние без ожидания сигналов.
+func _sync_initial() -> void:
+	var game := get_node_or_null("/root/Game")
+	if game:
+		_clock = GameScript.clock_for_chapter(game.chapter)
+	var fl := get_tree().get_first_node_in_group("flashlight_system")
+	if fl and "charge" in fl:
+		_charge = float(fl.charge)
+	var inv := get_tree().get_first_node_in_group("inventory_system")
+	if inv and inv.has_method("get_items"):
+		_inventory_model.clear()
+		for entry: Dictionary in inv.get_items():
+			_inventory_model[str(entry.get("id"))] = int(entry.get("count", 0))
+	_objective_override = ""
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "HudRoot"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_clock_label = _label("ClockLabel", Vector2(28, 20), 26)
+	_objective_label = _label("ObjectiveLabel", Vector2(0, 26), 17)
+	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_charge_label = _label("ChargeLabel", Vector2(28, 660), 17)
+	_charge_bar_bg = ColorRect.new()
+	_charge_bar_bg.name = "ChargeBarBg"
+	_charge_bar_bg.position = Vector2(28, 690)
+	_charge_bar_bg.size = Vector2(220, 10)
+	_charge_bar_bg.color = Color(0.12, 0.13, 0.15, 0.85)
+	_charge_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_charge_bar_bg)
+	_charge_bar_fill = ColorRect.new()
+	_charge_bar_fill.name = "ChargeBarFill"
+	_charge_bar_fill.position = Vector2(28, 690)
+	_charge_bar_fill.size = Vector2(220, 10)
+	_charge_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_charge_bar_fill)
+	_inventory_label = _label("InventoryLabel", Vector2(28, 712), 15)
+	_controls_label = _label("ControlsLabel", Vector2(28, 52), 14)
+	_controls_label.text = CONTROLS_TEXT
+	_controls_label.modulate = Color(1, 1, 1, 0.75)
+
+func _label(node_name: String, pos: Vector2, size: int) -> Label:
+	var l := Label.new()
+	l.name = node_name
+	l.position = pos
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	l.add_theme_constant_override("outline_size", 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(l)
+	return l
+
+func _process(_delta: float) -> void:
+	var game := get_node_or_null("/root/Game")
+	var want := game != null and game.state == GameScript.State.PLAYING
+	if want != _visible:
+		_visible = want
+		_root.visible = want
+
+# --- Сигналы ---
+
+func _on_chapter(_chapter_id: String, clock: String) -> void:
+	_clock = clock
+	# Новая глава возвращает каноническую цель (приоритет objective_changed — до
+	# следующего события цели или смены главы).
+	_objective_override = ""
+	_refresh()
+
+func _on_charge(percent: float) -> void:
+	_charge = percent
+	_refresh()
+
+func _on_objective(text: String) -> void:
+	_objective_override = text
+	_refresh()
+
+func _on_item_added(_item_id: String, _count: int) -> void:
+	_sync_inventory()
+	_refresh()
+
+func _on_item_used(_item_id: String) -> void:
+	_sync_inventory()
+	_refresh()
+
+func _sync_inventory() -> void:
+	var inv := get_tree().get_first_node_in_group("inventory_system")
+	if inv == null or not inv.has_method("get_items"):
+		return
+	_inventory_model.clear()
+	for entry: Dictionary in inv.get_items():
+		_inventory_model[str(entry.get("id"))] = int(entry.get("count", 0))
+
+# --- Отображение ---
+
+func _refresh() -> void:
+	if _clock_label == null:
+		return
+	_clock_label.text = _clock
+	var low := _charge <= FlashConfig.LOW_CHARGE
+	_charge_label.text = "Фонарь: %d%%" % int(roundf(_charge))
+	_charge_label.add_theme_color_override("font_color",
+		Color(0.95, 0.45, 0.35) if low else Color(0.85, 0.87, 0.90))
+	_charge_bar_fill.color = Color(0.95, 0.45, 0.35) if low else Color(0.80, 0.82, 0.55)
+	_charge_bar_fill.size = Vector2(220.0 * clampf(_charge, 0.0, 100.0) / 100.0, 10.0)
+	_objective_label.text = get_objective_text()
+	_inventory_label.text = _inventory_text()
+	# Центрирование цели по ширине окна.
+	var vp := get_viewport()
+	if vp:
+		_objective_label.size = Vector2(vp.get_visible_rect().size.x - 240, 60)
+		_objective_label.position = Vector2(120, 24)
+
+func _inventory_text() -> String:
+	if _inventory_model.is_empty():
+		return "Карманы пусты"
+	var parts: Array[String] = []
+	var inv := get_tree().get_first_node_in_group("inventory_system")
+	for key: String in _inventory_model:
+		var name_text := key
+		if inv != null and inv.has_method("get_definition"):
+			var def := inv.get_definition(key)
+			if def != null:
+				name_text = def.display_name
+		parts.append("%s ×%d" % [name_text, int(_inventory_model[key])])
+	return "С собой: " + ", ".join(parts)
+
+# --- API для тестов и будущих систем ---
+
+func get_clock_text() -> String:
+	return _clock
+
+func get_charge_percent() -> int:
+	return int(roundf(_charge))
+
+func is_charge_low() -> bool:
+	return _charge <= FlashConfig.LOW_CHARGE
+
+func get_objective_text() -> String:
+	if _objective_override != "":
+		return _objective_override
+	var game := get_node_or_null("/root/Game")
+	var chapter := ""
+	if game:
+		chapter = str(game.chapter)
+	var text: Variant = OBJECTIVES.get(chapter, "")
+	return str(text)
+
+func get_inventory_text() -> String:
+	return _inventory_text()
+
+func is_hud_visible() -> bool:
+	return _visible
