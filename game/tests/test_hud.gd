@@ -30,7 +30,7 @@ func run(check: Callable) -> void:
 	_game = get_node_or_null("/root/Game")
 	if _game:
 		_game.start_new_game()
-	_unit_tests()
+	await _unit_tests()
 	await _scene_tests()
 	_cleanup()
 
@@ -139,10 +139,7 @@ func _scene_tests() -> void:
 	_hud = HudScript.new()
 	_hud.name = "Hud"
 	add_child(_hud)
-	print("DIAG failed_probe pre hud_charge=%s clock=%s" % [
-		_hud.get_charge_percent(), _hud.get_clock_text()])
 	await _frames(6)
-	print("DIAG failed_probe post %s" % _diag_flashlights())
 	# [U1] HUD в сцене виден и начально заполнен.
 	_check.call(_hud.is_hud_visible(), "scene: hud visible in PLAYING")
 	_check.call(_hud.get_clock_text() == "23:00", "scene: initial clock 23:00")
@@ -190,19 +187,6 @@ func _scene_tests() -> void:
 	# Служебная Label main.gd удалена: текста «Глава:» в UI нет.
 	var found_old := _has_label_with(_station.get_parent(), "Глава:")
 	_check.call(not found_old, "scene: old debug label removed")
-
-func _diag_flashlights() -> String:
-	var fls: Array[Node] = get_tree().get_nodes_in_group("flashlight_system")
-	var parts: Array[String] = []
-	for node: Node in fls:
-		var f: FlashlightSystem = node as FlashlightSystem
-		if f == null:
-			parts.append("%s=n/a" % node.name)
-			continue
-		parts.append("%s=%s_on=%s_tree=%s_parent=%s" % [node.name, f.charge,
-			f.is_on, node.is_inside_tree(), node.get_parent().name])
-	return "count=%d nodes=%s hud=%s" % [fls.size(), parts,
-		_hud.get_charge_percent()]
 
 func _has_label_with(node: Node, needle: String) -> bool:
 	if node is Label and (node as Label).text.contains(needle):
