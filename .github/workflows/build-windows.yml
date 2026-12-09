@@ -464,6 +464,69 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      # --- W1.8: съёмка радиоприёмника (визуальное дополнение к test_radio) ---
+      - name: Capture radio screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/radio_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_radio.tscn" \
+            /dev/null > capture_radio.log 2>&1 || RC=$?
+          echo "capture_radio rc=$RC log_bytes=$(wc -c < capture_radio.log)"
+          tail -40 capture_radio.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in radio_off radio_on_canon radio_tuned; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/radio_report.json"
+
+      - name: Radio capture diagnostics
+        if: always()
+        run: |
+          if [ -f radio_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::RADIO_PROG $l"; done < radio_shots/progress.txt
+          fi
+          if [ -f capture_radio.log ]; then
+            grep -E "RADIO_DIAG|FAIL" capture_radio.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_LOG $l"; done || true
+          fi
+
+      - name: Publish radio screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d radio_shots ] || [ -z "$(ls -A radio_shots 2>/dev/null)" ]; then
+            echo "No radio screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-8/engine
+          cp radio_shots/*.png docs/screenshots/W1-8/engine/ 2>/dev/null || true
+          cp radio_shots/radio_report.json docs/screenshots/W1-8/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-8/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.8: скриншоты радио из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload radio screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-radio
+          path: radio_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build

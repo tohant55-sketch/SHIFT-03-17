@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 EventBus="*res://autoload/event_bus.gd"
 InputDefaults="*res://autoload/input_defaults.gd"
 Game="*res://autoload/game.gd"
+RadioSystem="*res://autoload/radio_system.gd"
 
 [display]
 

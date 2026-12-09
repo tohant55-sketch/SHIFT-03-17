@@ -9,6 +9,7 @@ const PlayerScene := preload("res://player/player_controller.tscn")
 const StationScene := preload("res://world/station.tscn")
 const PromptScript := preload("res://ui/interaction_prompt.gd")
 const InspectScript := preload("res://ui/inspect_panel.gd")
+const SubtitleScript := preload("res://ui/subtitle_label.gd")
 const FlashlightScript := preload("res://systems/flashlight/flashlight_system.gd")
 const InventoryScript := preload("res://systems/inventory/inventory_system.gd")
 
@@ -68,6 +69,10 @@ func _build_ui() -> void:
 	_hud = Hud.new()
 	_hud.name = "Hud"
 	add_child(_hud)
+	# Субтитры радио (W1.8): layer 3 — выше HUD, ниже prompt/inspect.
+	var subs := SubtitleScript.new()
+	subs.name = "Subtitles"
+	add_child(subs)
 	var prompt := PromptScript.new()
 	prompt.name = "InteractionPrompt"
 	add_child(prompt)

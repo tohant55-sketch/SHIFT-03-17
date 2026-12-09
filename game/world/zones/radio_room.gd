@@ -6,6 +6,7 @@ extends Node3D
 const Kit := preload("res://world/blockout_kit.gd")
 const Factory := preload("res://interaction/interactable_factory.gd")
 const Battery := preload("res://systems/flashlight/battery_pickup.gd")
+const RadioReceiverScript := preload("res://systems/radio/radio_receiver.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
@@ -19,6 +20,10 @@ func build(mats: StationMaterials) -> void:
 	add_child(_body)
 	Battery.spawn(self, Vector3(-9.50, 0.87, -6.80), "battery_radio")
 	_operator_desk()
+	# Мировой узел приёмника (W1.8): R/T в радиусе Examinable radio_receiver.
+	var radio_ctl := RadioReceiverScript.new()
+	radio_ctl.name = "RadioControl"
+	add_child(radio_ctl)
 	_radio_rack()
 	_storage()
 	_lamps()

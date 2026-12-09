@@ -1,0 +1,15 @@
+{
+	"frequencies": [148.5, 121.3, 87.9],
+	"messages": [
+		{
+			"id": "r_part3_maxim",
+			"any_frequency": true,
+			"trigger": {"type": "chapter", "value": "part3"},
+			"once": true,
+			"speaker": "Неизвестный",
+			"text": "Максим, не выходи из комнаты. Я знаю, что ты уже видел меня.",
+			"duration": 6.0,
+			"audio": ""
+		}
+	]
+}

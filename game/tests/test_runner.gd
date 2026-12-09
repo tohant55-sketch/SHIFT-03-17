@@ -12,6 +12,7 @@ const TestInteractionAudit := preload("res://tests/test_interaction_audit.gd")
 const TestFlashlight := preload("res://tests/test_flashlight.gd")
 const TestInventory := preload("res://tests/test_inventory.gd")
 const TestHud := preload("res://tests/test_hud.gd")
+const TestRadio := preload("res://tests/test_radio.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -67,6 +68,12 @@ func _ready() -> void:
 	await hd.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_h, "runner: hud module executed")
 	hd.free()
+	var rd: Node = TestRadio.new()
+	add_child(rd)
+	var before_r := _passed + _failed
+	await rd.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_r, "runner: radio module executed")
+	rd.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

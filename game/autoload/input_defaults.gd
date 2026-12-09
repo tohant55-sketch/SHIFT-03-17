@@ -14,6 +14,7 @@ const DEFAULTS := {
 	"flashlight": [KEY_F],
 	"journal": [KEY_J, KEY_TAB],
 	"radio": [KEY_R],
+	"radio_tune": [KEY_T],
 	"pause": [KEY_ESCAPE],
 }
 
