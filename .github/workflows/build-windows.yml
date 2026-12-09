@@ -495,8 +495,13 @@ jobs:
             while IFS= read -r l; do echo "::warning::RADIO_PROG $l"; done < radio_shots/progress.txt
           fi
           if [ -f capture_radio.log ]; then
-            grep -E "RADIO_DIAG|FAIL" capture_radio.log | tail -30 \
+            echo "::warning::CAPTURE_RADIO_LOG log_bytes=$(wc -c < capture_radio.log)"
+            head -25 capture_radio.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_HEAD $l"; done || true
+            grep -E "RADIO_DIAG|RADIO_PROG|FAIL|ERROR|error|Cannot|Unable" capture_radio.log | tail -30 \
               | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_LOG $l"; done || true
+          else
+            echo "::warning::CAPTURE_RADIO_LOG no capture_radio.log"
           fi
 
       - name: Publish radio screenshots
