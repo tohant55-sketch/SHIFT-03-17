@@ -24,7 +24,7 @@
 			"visible": true
 		},
 		{
-			"charge": 83,
+			"charge": 84,
 			"clock": "23:00",
 			"inventory": "Карманы пусты",
 			"mean": 0.337,
@@ -33,7 +33,7 @@
 			"visible": true
 		},
 		{
-			"charge": 82,
+			"charge": 83,
 			"clock": "23:00",
 			"inventory": "С собой: Запасной предохранитель ×1",
 			"mean": 0.232,
