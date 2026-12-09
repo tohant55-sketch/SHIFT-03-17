@@ -15,6 +15,8 @@ var _radio: Node
 var _target: Node
 var _dial: Label3D
 var _blink: float = 0.0
+var _last_on: bool = false
+var _last_freq: float = -1.0
 
 func _ready() -> void:
 	_radio = get_node_or_null("/root/RadioSystem")
@@ -53,6 +55,14 @@ func _update_dial() -> void:
 		_dial.text = "%0.1f кГц" % float(_radio.get_frequency())
 
 func _process(delta: float) -> void:
+	# Шкала следит за состоянием RadioSystem целиком: авто-включение по главе
+	# и любые внешние переключения тоже дают обновление и блик (обратная связь).
+	if _radio != null and (_radio.is_on() != _last_on
+			or not is_equal_approx(_radio.get_frequency(), _last_freq)):
+		_last_on = _radio.is_on()
+		_last_freq = _radio.get_frequency()
+		_update_dial()
+		_blink = 0.5
 	if _target == null:
 		_target = _find_target()
 		if _target != null:
