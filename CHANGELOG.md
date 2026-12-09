@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added — W1.8 RadioSystem (2026-12-03)
+- Autoload `game/autoload/radio_system.gd`: частоты из `data/radio.json` (148.5/121.3/87.9, старт = канон осмотра W1.4), очередь сообщений с триггерами глава/флаг, `once` + `played` в состоянии, авто-включение по `chapter_changed("part3")` однократно, проигрывание по duration (6.0 по умолчанию), эмиты `radio_message_started/finished`, `radio_frequency_changed`, `subtitle_requested`.
+- `game/data/radio.json`: единственное сообщение — дословная цитата GDD §2.3 (part3, «Неизвестный», any_frequency, once, audio:""); описательные места GDD в тексты не превращаются (W3.3).
+- `game/systems/radio/radio_receiver.gd`: R/T только в радиусе Examinable `radio_receiver` (его точка и дистанция; вне радиуса блокировка), Label3D-шкала «выкл»/«N кГц» + блик 0.5 c, шкала следит за состоянием (авто-включение обновляет её); E не перехватывает.
+- `game/ui/subtitle_label.gd`: строка субтитров layer 3, пассивна, работает без аудиоресурсов; расширение — W3.4.
+- Интеграция аддитивно: autoload в project.godot, действие `radio_tune` [T] в input_defaults, Subtitles в main.gd, RadioControl в radio_room.gd, TestRadio в test_runner.gd; контракты Game/EventBus/Interaction/Examinable/HUD/W1.5/W1.6 не менялись.
+- Состояние для сохранений: `get_state()/set_state()` только JSON-примитивы (is_on, freq_index, played, auto_on_fired), санитизация мусора, round-trip проверен; в `Game.get_state()` не входит.
+- Тесты: +53 функциональные headless-проверки (test_radio.gd: unit + сцена с вводом R/T/E), итого 524; съёмка: capture_radio 3 кадра + radio_report.json (ok:true), артефакт SHIFT_03-17-radio, 4 шага CI.
+
+### Verified — CI run 48304536283, W1.8 (2026-12-03)
+- run 48304536283 (head `ea1094a`): build SUCCESS + Windows runtime smoke SUCCESS; TEST_SUMMARY 524/524 (470 прежних без ослаблений + 53 W1.8 + 1 guard); radio_report.json ok:true, failed:[], missing:[]; кадры radio_off/radio_on_canon/radio_tuned подтверждают «выкл», авто-включение part3 со шкалой 148.5 кГц и субтитром канона, переключение T на 121.3 кГц; артефакт windows 39 068 312 B (~37 МБ). Отчёт: docs/W1-8-REPORT.md. Итерации: 48301632167 (bool(String)/freq-any), 48302451462 (тайминги duration/ввод parse_input_event), 48302928817 (ST1b про повтор канона), 48303413125/48304422682 (шкала при авто-включении + диагностика capture). W2.2 и далее не начаты — ожидается приёмка.
+
 ### Added — W1.7 Базовый HUD (2026-12-03)
 - Модуль `game/ui/hud.gd` (CanvasLayer layer 2, пассивен): часы главы, заряд фонаря (процент + полоса + цвет низкого заряда), текущая цель (канон GDD §2.3 по главе; `objective_changed` переопределяет), строка инвентаря («Карманы пусты» / «С собой: … ×N»), строка управления; видимость по `Game.state == PLAYING` без потери данных при скрытии.
 - Начальная синхронизация при создании: глава/часы из Game, заряд из группы `flashlight_system`, инвентарь из `get_items()`; обновления — сигналами `chapter_changed`, `flashlight_charge_changed`, `objective_changed`, `item_added`, `item_used`.

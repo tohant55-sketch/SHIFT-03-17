@@ -64,7 +64,7 @@
 
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
-| W2.1 | RadioSystem | Gameplay/Narrative | `game/autoload/radio_system.gd`, `game/data/radio.json` | Частоты/очередь/авто-вкл/субтитры | — | PLANNED |
+| W2.1 | RadioSystem (этап W1.8) | Gameplay/Narrative | `game/autoload/radio_system.gd`, `game/data/radio.json`, `game/systems/radio/radio_receiver.gd`, `game/ui/subtitle_label.gd` | Частоты/очередь/авто-вкл/субтитры | CI run 48304536283: **524/524**, build+smoke SUCCESS; EXE 39 068 312 B; R/T в радиусе Examinable, шкала+блик, канон part3 once, субтитры без аудио, get_state/set_state JSON; 53 проверки + 3 кадра radio_report ok:true; отчёт `docs/W1-8-REPORT.md` | **DONE** |
 | W2.2 | Журнал наблюдений | UI/Quest | `game/ui/journal/*` | Авто-запись всех категорий, текущая цель | — | PLANNED |
 | W2.3 | QuestSystem | Gameplay | `game/autoload/quest_system.gd`, `game/data/quests.json` | Задания/переходы глав работают | — | PLANNED |
 | W2.4 | Головоломка 1: питание | Gameplay | `game/puzzles/puzzle_power.gd` | Предохранитель+переключатели → питание вкл | — | PLANNED |

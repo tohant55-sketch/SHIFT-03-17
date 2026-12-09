@@ -161,3 +161,35 @@
 - **Game Director** — условия пользователя выполнены: HUD по GDD/ARCHITECTURE, контракты W1.1–W1.6
   и 433 старых теста не тронуты (гигиена cleanup проверок не ослабляет), U1–U6 проверены, канон целей
   без выдумок, отчёт docs/W1-7-REPORT.md. **W1.8/W2.x не начаты; ожидается приёмка.**
+
+## 2026-12-03 — W1.8 RadioSystem реализован и проверен CI (ожидает приёмки)
+- **Game Designer / Narrative Designer** — план `docs/W1-8-PLAN.md` + 6 уточнений пользователя: R/T только
+  в радиусе Examinable `radio_receiver`; визуальная обратная связь (шкала Label3D + блик, включая
+  авто-включение); состояние только `get_state()/set_state()` (JSON-примитивы, владелец слота SaveSystem
+  W4.2); защита от повторного авто-включения и повтора канона part3 (`_auto_on_fired`, `once` + `played`
+  в состоянии); субтитры без аудио (`subtitle_requested` при `audio: ""`); съёмка — дополнение к тестам.
+  Канон: единственное сообщение — дословная цитата GDD §2.3; частоты 148.5/121.3/87.9.
+- **Gameplay Programmer** — `radio_system.gd` (autoload), `radio.json`, `radio_receiver.gd` (Node3D:
+  ленивый поиск цели в `_process`, `_in_range()` по точке/дистанции Examinable, `_unhandled_input` с
+  `set_input_as_handled`, шкала/блик, опрос состояния для авто-включения), `subtitle_label.gd` (layer 3),
+  интеграции (project.godot, input_defaults `radio_tune` [T], main.gd, radio_room.gd, test_runner.gd).
+- **QA Engineer** — test_radio.gd 53 функциональные headless-проверки (unit: питание/частоты/очередь/
+  триггеры/once/any_frequency/авто-вкл/субтитры/состояние; сцена: R/T в радиусе, промпт E, осмотр,
+  шкала+блик, блокировка вне радиуса, part3 в сцене, нет повтора канона) + guard раннера; capture_radio
+  (3 кадра + radio_report.json) и 4 шага CI; итого 524 проверки.
+- **Debug Engineer** — итерации CI: (1) 48301632167 — `bool(String)` в Godot 4.7: «Nonexistent 'bool'
+  constructor» в санитизации + сообщения без `freq` считались привязанными к 0.0 (очередь молчала);
+  фикс `_to_bool` + `any_frequency`/отсутствие `freq` = любая частота; (2) 48302451462 — в headless кадры
+  быстрее 1 мс: duration сообщений не истекали за `await _frames(N)` → `_wait()` реальным временем;
+  `Input.action_press` не доставляет события в `_unhandled_input` → `Input.parse_input_event
+  (InputEventAction)`; (3) 48302928817 — ST1b требовал общей тишины после сброса `played`, хотя
+  синтетика с валидными триггерами вправе доиграть очередь → проверять отсутствие повтора именно канона;
+  (4) 48303413125 — шкала не обновлялась при авто-включении (обновление было только на нажатиях) →
+  опрос состояния в `_process` + блик; временные RADIO_DBG-диагностики удалены после зелёного прогона.
+- **QA Engineer (финал)** — CI run 48304536283 (head `ea1094a`): build SUCCESS + Windows runtime smoke
+  SUCCESS; TEST_SUMMARY 524/524; radio_report.json ok:true, failed:[], missing:[]; 3 кадра просмотрены:
+  «выкл» + промпт осмотра; part3: шкала «148.5 кГц» + субтитр канона + HUD 03:17; T: «121.3 кГц»;
+  артефакт windows 39 068 312 B (~37 МБ). Отчёт: docs/W1-8-REPORT.md.
+- **Game Director** — условия пользователя выполнены: механика по GDD §4.4 и плану с шестью уточнениями;
+  контракты W1.1–W1.7 и 470 прежних проверок не тронуты; канон без выдумок; EXE и smoke проверены в CI.
+  **W2.2 и далее не начаты; ожидается приёмка W1.8.**
