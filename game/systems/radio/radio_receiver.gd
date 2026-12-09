@@ -64,10 +64,6 @@ func _process(delta: float) -> void:
 			_dial.modulate = COLOR_BLINK if _blink > 0.0 else COLOR_CALM
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("radio") or event.is_action_pressed("radio_tune"):
-		print("RADIO_DBG failed recv act=%s radio=%s target=%s in_range=%s" % [
-			"radio" if event.is_action_pressed("radio") else "tune",
-			_radio != null, _target != null, _in_range()])
 	# Вне радиуса приёмника управление радио полностью блокируется (уточнение 1).
 	if _radio == null or not _in_range():
 		return

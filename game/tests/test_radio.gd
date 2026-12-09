@@ -73,6 +73,13 @@ func _on_insp(_title: String, _body: String) -> void:
 func _on_doc(doc_id: String) -> void:
 	_docs.append(doc_id)
 
+func _count_id(msg_id: String) -> int:
+	var n := 0
+	for entry: Array in _started:
+		if String(entry[0]) == msg_id:
+			n += 1
+	return n
+
 func _frames(n: int) -> void:
 	for i in range(n):
 		await get_tree().process_frame
@@ -160,10 +167,6 @@ func _unit_tests() -> void:
 	_radio.queue_message({"id": "t_any", "text": "На любой частоте.",
 		"any_frequency": true, "duration": 0.2})
 	await _frames(3)
-	if not (_started.size() == base + 1 and _started[base][0] == "t_any"):
-		print("RADIO_DBG failed q4 base=%d size=%d on=%s playing=%s freq=%s" % [
-			base, _started.size(), _radio.is_on(), _radio.is_playing(),
-			_radio.get_frequency()])
 	_check.call(_started.size() == base + 1 and _started[base][0] == "t_any",
 		"unit: any_frequency plays on any freq")
 	# [A1][A2] Авто-включение part3 и канон GDD.
@@ -216,10 +219,12 @@ func _unit_tests() -> void:
 	_radio.set_state(back)
 	_check.call(_radio.is_on() and is_equal_approx(_radio.get_frequency(), 121.3),
 		"unit: state restored from JSON payload")
-	base = _started.size()
+	var canon_before := _count_id("r_part3_maxim")
 	_bus.chapter_changed.emit("part3", "03:17")
 	await _frames(4)
-	_check.call(_started.size() == base,
+	# Именно канон не воспроизводится: синтетика с валидными триггерами
+	# после сброса played вправе доиграть очередь — это не нарушение once.
+	_check.call(_count_id("r_part3_maxim") == canon_before,
 		"unit: played survives save/load (no canon replay)")
 	# [ST1] Санитизация мусора: без падений, клампы и приведения.
 	_radio.set_state({"is_on": "yes", "freq_index": 99,
