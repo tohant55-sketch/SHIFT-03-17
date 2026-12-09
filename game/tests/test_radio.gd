@@ -77,6 +77,11 @@ func _frames(n: int) -> void:
 	for i in range(n):
 		await get_tree().process_frame
 
+## Реальные секунды: в headless кадры идут быстрее 1 мс, duration сообщений
+## измеряется секундами — ждать надо таймером, а не кадрами.
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
 # --- Часть 1: unit ---
 
 func _unit_tests() -> void:
@@ -113,7 +118,7 @@ func _unit_tests() -> void:
 	_check.call(_started.size() == 1 and _started[0][0] == "t_part1",
 		"unit: chapter trigger plays message")
 	# [Q2] Триггер-флаг + once.
-	await _frames(20)
+	await _wait(0.35)
 	_radio.queue_message({"id": "t_flag", "text": "Флаг-подсказка.",
 		"trigger": {"type": "flag", "value": "radio_test_flag"}, "duration": 0.2})
 	await _frames(3)
@@ -122,7 +127,7 @@ func _unit_tests() -> void:
 	await _frames(3)
 	_check.call(_started.size() == 2 and _started[1][0] == "t_flag",
 		"unit: flag trigger plays")
-	await _frames(20)
+	await _wait(0.35)
 	var base := _started.size()
 	_bus.chapter_changed.emit("part1", "00:30")
 	_game.set_flag("radio_test_flag", true)
@@ -136,7 +141,7 @@ func _unit_tests() -> void:
 	await _frames(3)
 	_check.call(_radio.is_playing() and _started.size() == base + 1
 		and _started[base][0] == "t_q1", "unit: one message at a time")
-	await _frames(30)
+	await _wait(0.7)
 	_check.call(_started.size() == base + 2 and _started[base + 1][0] == "t_q2"
 		and not _radio.is_playing(), "unit: queue plays in order then idle")
 	# [Q3] Привязка к частоте (приёмник уже включён после Q2/S2).
@@ -150,7 +155,7 @@ func _unit_tests() -> void:
 	_check.call(_started.size() == base + 1 and _started[base][0] == "t_freq",
 		"unit: freq-bound plays on its freq")
 	# [Q4] any_frequency.
-	await _frames(20)
+	await _wait(0.35)
 	base = _started.size()
 	_radio.queue_message({"id": "t_any", "text": "На любой частоте.",
 		"any_frequency": true, "duration": 0.2})
@@ -162,7 +167,7 @@ func _unit_tests() -> void:
 	_check.call(_started.size() == base + 1 and _started[base][0] == "t_any",
 		"unit: any_frequency plays on any freq")
 	# [A1][A2] Авто-включение part3 и канон GDD.
-	await _frames(20)
+	await _wait(0.35)
 	_radio.set_state({})
 	_bus.chapter_changed.emit("intro", "23:00")
 	base = _started.size()
@@ -338,8 +343,11 @@ func _find_receiver(node: Node) -> Node:
 	return null
 
 func _press(action: String) -> void:
-	Input.action_press(action)
-	Input.action_release(action)
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(1)
 
 func _aim(pos: Vector3, look: Vector3) -> void:
 	_player.velocity = Vector3.ZERO
@@ -358,8 +366,6 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 
 func _cleanup() -> void:
 	Engine.time_scale = 1.0
-	Input.action_release("radio")
-	Input.action_release("radio_tune")
 	if _bus:
 		if _bus.radio_message_started.is_connected(_on_started):
 			_bus.radio_message_started.disconnect(_on_started)

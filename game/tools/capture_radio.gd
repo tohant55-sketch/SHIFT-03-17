@@ -73,8 +73,10 @@ func _capture_all() -> void:
 	_check(_receiver.get_dial_text().contains("148.5"), "dial shows 148.5")
 	await _shot("radio_on_canon")
 	# 3. T в радиусе: частота 121.3 на шкале.
-	Input.action_press("radio_tune")
-	Input.action_release("radio_tune")
+	var ev := InputEventAction.new()
+	ev.action = "radio_tune"
+	ev.pressed = true
+	Input.parse_input_event(ev)
 	await _settle(8)
 	_check(is_equal_approx(_radio.get_frequency(), 121.3), "tune changes freq")
 	_check(_receiver.get_dial_text().contains("121.3"), "dial shows 121.3")
