@@ -2,18 +2,16 @@
 	"checks": {
 		"canon subtitle visible": true,
 		"dial shows 121.3": true,
-		"dial shows 148.5": false,
+		"dial shows 148.5": true,
 		"dial shows off": true,
 		"part3 auto-on": true,
 		"radio off at start": true,
 		"receiver prompt is examine": true,
 		"tune changes freq": true
 	},
-	"failed": [
-		"dial shows 148.5"
-	],
+	"failed": [],
 	"missing": [],
-	"ok": false,
+	"ok": true,
 	"shots": [
 		{
 			"dial": "выкл",
@@ -25,7 +23,7 @@
 			"tag": "radio_off"
 		},
 		{
-			"dial": "выкл",
+			"dial": "148.5 кГц",
 			"freq": 148.5,
 			"is_on": true,
 			"mean": 0.25,
