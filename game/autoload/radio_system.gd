@@ -149,7 +149,7 @@ func _trigger_done(msg: Dictionary) -> bool:
 	var value := str(t.get("value", ""))
 	if ttype == "flag":
 		var game := get_node_or_null("/root/Game")
-		return game != null and bool(game.has_flag(value))
+		return game != null and game.has_flag(value)
 	if value == "":
 		return true
 	# Глава достигнута: текущая не раньше триггерной в CHAPTER_ORDER.
@@ -160,7 +160,10 @@ func _trigger_done(msg: Dictionary) -> bool:
 	return order.find(_chapter) >= need
 
 func _freq_matches(msg: Dictionary) -> bool:
-	if bool(msg.get("any_frequency", false)):
+	if msg.get("any_frequency", false):
+		return true
+	# Сообщение без поля freq звучит на любой частоте.
+	if not msg.has("freq"):
 		return true
 	var raw: Variant = msg.get("freq", 0.0)
 	if typeof(raw) != TYPE_FLOAT and typeof(raw) != TYPE_INT:
@@ -181,7 +184,7 @@ func _start(msg: Dictionary) -> void:
 	var mid := str(msg.get("id", ""))
 	# once (по умолчанию) — защита от повторного воспроизведения (уточнение 4);
 	# проигранный id сохраняется в состоянии и переживает save/load.
-	if bool(msg.get("once", true)):
+	if msg.get("once", true):
 		_played.append(mid)
 	_current = msg.duplicate(true)
 	var duration := float(msg.get("duration", DEFAULT_DURATION))
@@ -205,6 +208,19 @@ func _finish_current() -> void:
 	if bus:
 		bus.radio_message_finished.emit(mid)
 
+## Безопасное приведение Variant→bool: конструктор bool() в GDScript 4.7
+## принимает не всё (bool(String) — ошибка рантайма).
+static func _to_bool(value: Variant) -> bool:
+	match typeof(value):
+		TYPE_BOOL:
+			return value
+		TYPE_INT, TYPE_FLOAT:
+			return float(value) != 0.0
+		TYPE_STRING:
+			return str(value) != ""
+		_:
+			return value != null
+
 func _active_play() -> bool:
 	var game: Node = get_node_or_null("/root/Game")
 	if game == null:
@@ -222,7 +238,7 @@ func get_state() -> Dictionary:
 	}
 
 func set_state(data: Dictionary) -> void:
-	_is_on = bool(data.get("is_on", false))
+	_is_on = _to_bool(data.get("is_on", false))
 	_freq_index = clampi(int(data.get("freq_index", 0)), 0,
 		maxi(_frequencies.size() - 1, 0))
 	_played.clear()
@@ -232,6 +248,6 @@ func set_state(data: Dictionary) -> void:
 			var sid := str(value)
 			if sid != "" and not _played.has(sid):
 				_played.append(sid)
-	_auto_on_fired = bool(data.get("auto_on_fired", false))
+	_auto_on_fired = _to_bool(data.get("auto_on_fired", false))
 	if not _is_on and _current.size() > 0:
 		_finish_current()

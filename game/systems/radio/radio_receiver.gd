@@ -47,7 +47,7 @@ func _place_dial() -> void:
 func _update_dial() -> void:
 	if _dial == null or _radio == null:
 		return
-	if not bool(_radio.is_on()):
+	if not _radio.is_on():
 		_dial.text = "выкл"
 	else:
 		_dial.text = "%0.1f кГц" % float(_radio.get_frequency())
@@ -64,16 +64,20 @@ func _process(delta: float) -> void:
 			_dial.modulate = COLOR_BLINK if _blink > 0.0 else COLOR_CALM
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("radio") or event.is_action_pressed("radio_tune"):
+		print("RADIO_DBG failed recv act=%s radio=%s target=%s in_range=%s" % [
+			"radio" if event.is_action_pressed("radio") else "tune",
+			_radio != null, _target != null, _in_range()])
 	# Вне радиуса приёмника управление радио полностью блокируется (уточнение 1).
 	if _radio == null or not _in_range():
 		return
 	if event.is_action_pressed("radio"):
-		bool(_radio.toggle())
+		_radio.toggle()
 		_update_dial()
 		_blink = 0.5
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("radio_tune"):
-		if bool(_radio.is_on()):
+		if _radio.is_on():
 			float(_radio.tune_next())
 			_update_dial()
 			_blink = 0.5

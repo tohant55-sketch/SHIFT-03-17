@@ -155,6 +155,10 @@ func _unit_tests() -> void:
 	_radio.queue_message({"id": "t_any", "text": "На любой частоте.",
 		"any_frequency": true, "duration": 0.2})
 	await _frames(3)
+	if not (_started.size() == base + 1 and _started[base][0] == "t_any"):
+		print("RADIO_DBG failed q4 base=%d size=%d on=%s playing=%s freq=%s" % [
+			base, _started.size(), _radio.is_on(), _radio.is_playing(),
+			_radio.get_frequency()])
 	_check.call(_started.size() == base + 1 and _started[base][0] == "t_any",
 		"unit: any_frequency plays on any freq")
 	# [A1][A2] Авто-включение part3 и канон GDD.
