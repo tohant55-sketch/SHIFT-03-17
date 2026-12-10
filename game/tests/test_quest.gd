@@ -113,7 +113,7 @@ func _unit_tests() -> void:
 			"unit: chapter change activates quest, one canon objective emit")
 	# [4] Тождество канона: quests.json == hud.gd::OBJECTIVES (GDD §2.3).
 	var data: Variant = JSON.parse_string(
-			FileAccess.get_file_as_text("res://data/quests.json"))
+			FileAccess.get_file_as_string("res://data/quests.json"))
 	var ident := true
 	if typeof(data) == TYPE_DICTIONARY:
 		for entry: Variant in (data as Dictionary).get("quests", []):
