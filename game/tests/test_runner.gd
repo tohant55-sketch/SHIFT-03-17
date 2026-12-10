@@ -15,6 +15,7 @@ const TestHud := preload("res://tests/test_hud.gd")
 const TestRadio := preload("res://tests/test_radio.gd")
 const TestQuest := preload("res://tests/test_quest.gd")
 const TestPower := preload("res://tests/test_power.gd")
+const TestNarrative := preload("res://tests/test_narrative.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -88,6 +89,12 @@ func _ready() -> void:
 	await pw.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_w, "runner: power puzzle module executed")
 	pw.free()
+	var nr: Node = TestNarrative.new()
+	add_child(nr)
+	var before_n := _passed + _failed
+	await nr.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_n, "runner: narrative data module executed")
+	nr.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:
