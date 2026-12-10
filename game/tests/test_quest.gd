@@ -88,7 +88,7 @@ func _frames(n: int) -> void:
 ## Обёртка раннер-чека: прогресс-лог для диагностики hang в CI (CI-only).
 func _ck(cond: bool, name: String) -> void:
 	print("QUEST_CHECK %s -> %s" % [name, cond])
-	_ck(cond, name)
+	_check.call(cond, name)
 
 
 func _unit_tests() -> void:
