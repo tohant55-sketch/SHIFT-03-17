@@ -14,6 +14,7 @@ const TestInventory := preload("res://tests/test_inventory.gd")
 const TestHud := preload("res://tests/test_hud.gd")
 const TestRadio := preload("res://tests/test_radio.gd")
 const TestQuest := preload("res://tests/test_quest.gd")
+const TestPower := preload("res://tests/test_power.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -81,6 +82,12 @@ func _ready() -> void:
 	await qs.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_q, "runner: quest module executed")
 	qs.free()
+	var pw: Node = TestPower.new()
+	add_child(pw)
+	var before_w := _passed + _failed
+	await pw.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_w, "runner: power puzzle module executed")
+	pw.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

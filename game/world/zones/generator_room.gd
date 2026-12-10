@@ -1,6 +1,8 @@
 extends Node3D
 const Fuse := preload("res://systems/inventory/item_pickup.gd")
 const PanelScript := preload("res://interaction/service_panel.gd")
+const PuzzleScript := preload("res://puzzles/puzzle_power.gd")
+const BoardScript := preload("res://interaction/switchboard_panel.gd")
 ## GeneratorRoom — генераторная и мастерская (GDD §3.2 п.2 «Техническое помещение», W1.3).
 ## Промышленный объём: потолок 3.8 м, агрегат, щит, топливопроводы, верстак.
 ## Головоломка питания (W2.4) получит здесь опорные точки.
@@ -11,6 +13,7 @@ const Battery := preload("res://systems/flashlight/battery_pickup.gd")
 
 var _mats: StationMaterials
 var _body: StaticBody3D
+var _lights: Array = []
 
 func build(mats: StationMaterials) -> void:
 	_mats = mats
@@ -25,6 +28,7 @@ func build(mats: StationMaterials) -> void:
 	_switchboard()
 	_pipes()
 	_workshop()
+	_power_puzzle()
 
 func _genset() -> void:
 	var p := Vector3(7.60, 0.0, -5.20)
@@ -101,6 +105,31 @@ func _workshop() -> void:
 				Vector3(11.20, 0.55 + float(i) * 0.6, z), _mats.get_mat("metal_dark"))
 	Kit.box(self, _body, Vector3(1.20, 0.80, 1.00), Vector3(4.60, 0.40, 3.00),
 		_mats.get_mat("wood"))
+
+## Головоломка питания (W2.4): PuzzlePower + панель щита; лампы зоны
+## включаются по power_state_changed(true) (глобальное освещение — W3.6).
+func _power_puzzle() -> void:
+	var pz := PuzzleScript.new()
+	pz.name = "PuzzlePower"
+	add_child(pz)
+	var bp := BoardScript.new()
+	bp.name = "switchboard_panel"
+	bp.interactable_id = "switchboard_panel"
+	bp.position = Vector3(2.40, 1.80, -7.00)
+	add_child(bp)
+	_lights = _room_lights()
+	var bus := get_node_or_null("/root/EventBus")
+	if bus:
+		bus.power_state_changed.connect(_on_power)
+
+
+func _on_power(is_on: bool) -> void:
+	if not is_on:
+		return
+	for light: Variant in _lights:
+		if is_instance_valid(light):
+			(light as Node).set("visible", true)
+
 
 ## Источники света, которыми управляет рубильник.
 func _room_lights() -> Array:
