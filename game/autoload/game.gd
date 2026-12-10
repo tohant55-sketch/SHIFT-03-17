@@ -35,8 +35,12 @@ var endings_seen: Dictionary = {}          # ending_id -> true
 var last_ending: String = ""
 
 func _ready() -> void:
-	#NarrativeDB заполнит key_documents_total при загрузке данных (W2.7).
-	pass
+	# W2.7: NarrativeDB (autoload до Game) задаёт число ключевых документов из
+	# данных — без него условие `documents_key` и концовка «03:17» недостижимы
+	# (риск RK-15). Без NarrativeDB (unit-тесты) total остаётся 0, как до W2.7.
+	var db := get_node_or_null("/root/NarrativeDB")
+	if db != null and db.has_method("get_key_documents_total"):
+		key_documents_total = int(db.call("get_key_documents_total"))
 
 # --- Доступ к шине (безопасно для unit-тестов без автоloadов) ---
 func _bus() -> Node:
