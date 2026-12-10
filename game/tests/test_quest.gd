@@ -201,6 +201,7 @@ func _unit_tests() -> void:
 			and String(e0.get("chapter", "")) == "intro",
 			"unit: journal entry fields category/id/text/chapter")
 	# [14] get_state/set_state JSON round-trip.
+	_quest.load_data_for_test(null)
 	var st: Dictionary = _quest.get_state()
 	var js := JSON.stringify(st)
 	var back_v: Variant = JSON.parse_string(js)

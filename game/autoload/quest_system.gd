@@ -306,7 +306,8 @@ func _reevaluate() -> void:
 	var game := _game()
 	if game == null or _applying:
 		return
-	if int(game.state) != int(GameScript.State.PLAYING):
+	var st := int(game.state)
+	if st != int(GameScript.State.PLAYING) 			and st != int(GameScript.State.DECISION):
 		return
 	var q := _quest_by_id(_active_id)
 	if q.is_empty():
