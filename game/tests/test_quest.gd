@@ -226,8 +226,10 @@ func _unit_tests() -> void:
 	_quest.set_state({"completed": [123, null, "q_intro_prep",
 			"q_intro_prep", "nope"], "puzzles": "x", "radio": [5]})
 	var st2: Dictionary = _quest.get_state()
+	# Контракт §6: puzzles/radio наружу — массивы ключей (JSON-примитивы).
 	_ck(_arr_eq(st2.completed, ["q_intro_prep"])
-			and typeof(st2.puzzles) == TYPE_DICTIONARY,
+			and typeof(st2.puzzles) == TYPE_ARRAY
+			and typeof(st2.radio) == TYPE_ARRAY,
 			"unit: set_state sanitizes junk")
 	# [16] Завершённое из сейва не завершается и не переходит вновь.
 	_game.set_chapter("part3")
