@@ -84,13 +84,13 @@ func _arr_eq(a: Array, b: Array) -> bool:
 
 func _unit_tests() -> void:
 	# [1] Реестр puzzles.json: 4 тумблера, комбинация из данных, не решена.
-	_check(_puzzle.get_lever_count() == 4 and not _puzzle.is_solved()
+	_check.call(_puzzle.get_lever_count() == 4 and not _puzzle.is_solved()
 			and _arr_eq(_puzzle.get_switches(), TARGET),
 			"unit: puzzles.json registry, 4 levers, unsolved")
 	# [2] До part3 решение отклоняется, эмиссий нет.
 	var pb := _power.size()
 	var sb := _solved_ids.size()
-	_check(not _puzzle.try_solve({"switches": TARGET})
+	_check.call(not _puzzle.try_solve({"switches": TARGET})
 			and _power.size() == pb and _solved_ids.size() == sb,
 			"unit: solve refused before part3, no emissions")
 	# [3] part3 + неверная комбинация: false, без эмиссий, предохранитель цел.
@@ -98,15 +98,15 @@ func _unit_tests() -> void:
 	_game.set_chapter("part3")
 	pb = _power.size()
 	sb = _solved_ids.size()
-	_check(not _puzzle.try_solve({"switches": [false, false, false, false]})
+	_check.call(not _puzzle.try_solve({"switches": [false, false, false, false]})
 			and _power.size() == pb and _solved_ids.size() == sb
 			and _inv.has_item("spare_fuse"),
 			"unit: wrong combination refused, no emissions, fuse kept")
 	# [4] Верная комбинация: три эмиссии, атомарный расход, item_used.
 	pb = _power.size()
 	sb = _solved_ids.size()
-	var ok := _puzzle.try_solve({"switches": TARGET})
-	_check(ok and _solved_ids.size() == sb + 1 and _solved_ids[-1] == "power"
+	var ok: bool = _puzzle.try_solve({"switches": TARGET})
+	_check.call(ok and _solved_ids.size() == sb + 1 and _solved_ids[-1] == "power"
 			and _power.size() == pb + 1 and _power[-1] == true
 			and _saves.has("puzzle:power")
 			and not _inv.has_item("spare_fuse"),
@@ -114,7 +114,7 @@ func _unit_tests() -> void:
 	# [5] Повторное решение отклоняется, эмиссии не дублируются.
 	pb = _power.size()
 	sb = _solved_ids.size()
-	_check(not _puzzle.try_solve({"switches": TARGET})
+	_check.call(not _puzzle.try_solve({"switches": TARGET})
 			and _power.size() == pb and _solved_ids.size() == sb,
 			"unit: once — repeat solve refused, no duplicate emissions")
 	# [6] Перебор 15 неверных комбинаций после сброса.
@@ -130,8 +130,8 @@ func _unit_tests() -> void:
 		if _puzzle.try_solve({"switches": combo}):
 			all_bad = false
 		_puzzle.set_state({})
-	var good := _puzzle.try_solve({"switches": TARGET})
-	_check(all_bad and good, "unit: brute force — only data combination solves")
+	var good: bool = _puzzle.try_solve({"switches": TARGET})
+	_check.call(all_bad and good, "unit: brute force — only data combination solves")
 	# [7] Round-trip и санитизация состояния.
 	var st: Dictionary = _puzzle.get_state()
 	var back_v: Variant = JSON.parse_string(JSON.stringify(st))
@@ -143,13 +143,13 @@ func _unit_tests() -> void:
 		_puzzle.set_state({"solved": "yes", "switches": [1, 0, "true", null]})
 		var st3: Dictionary = _puzzle.get_state()
 		rt = rt and st3.solved == true and st3.switches.size() == 4
-	_check(rt, "unit: get_state/set_state round-trip and sanitization")
+	_check.call(rt, "unit: get_state/set_state round-trip and sanitization")
 	# [8] set_state solved: одна power_state_changed, без puzzle_solved.
 	_puzzle.set_state({"solved": false})
 	pb = _power.size()
 	sb = _solved_ids.size()
 	_puzzle.set_state({"solved": true})
-	_check(_power.size() == pb + 1 and _power[-1] == true
+	_check.call(_power.size() == pb + 1 and _power[-1] == true
 			and _solved_ids.size() == sb,
 			"unit: set_state solved syncs power once, no puzzle_solved")
 	# [9] Позиции тумблеров в состоянии; вне диапазона — no-op.
@@ -157,11 +157,11 @@ func _unit_tests() -> void:
 	_puzzle.set_switch(0, true)
 	_puzzle.set_switch(9, true)
 	var sw9: Array = _puzzle.get_switches()
-	_check(sw9[0] == true and _arr_eq(sw9.slice(1, 4), TARGET.slice(1, 4)),
+	_check.call(sw9[0] == true and _arr_eq(sw9.slice(1, 4), TARGET.slice(1, 4)),
 			"unit: lever positions persist in state, range guarded")
 	# [10] Нет предохранителя и панель не открыта — решение отклоняется.
 	_puzzle.set_state({})
-	_check(not _puzzle.try_solve({"switches": TARGET}),
+	_check.call(not _puzzle.try_solve({"switches": TARGET}),
 			"unit: no fuse and no open panel — solve refused")
 	# [11] Предохранитель «установлен» открытой workshop_panel (без тупика).
 	var panel := PanelScript.new()
@@ -169,8 +169,8 @@ func _unit_tests() -> void:
 	panel.interactable_id = "workshop_panel"
 	add_child(panel)
 	panel._perform(null)
-	var via_panel := _puzzle.try_solve({"switches": TARGET})
-	_check(panel.is_open() and via_panel and _puzzle.is_solved(),
+	var via_panel: bool = _puzzle.try_solve({"switches": TARGET})
+	_check.call(panel.is_open() and via_panel and _puzzle.is_solved(),
 			"unit: fuse installed via workshop_panel unlocks solve")
 
 
@@ -187,9 +187,9 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 		_player.look_at(flat, Vector3.UP)
 	for i in range(8):
 		await get_tree().process_frame
-	var cam := _player.get_camera()
+	var cam: Node = _player.get_camera()
 	if cam:
-		var dir := (look - cam.global_position).normalized()
+		var dir: Vector3 = (look - cam.global_position).normalized()
 		cam.get_parent().rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
 	_controller.set_input_enabled(false)
 
@@ -215,16 +215,16 @@ func _scene_tests() -> void:
 	# [12] intro: щит даёт статус в InspectPanel, UI не открыт.
 	var ib := _insp.size()
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
-	_check(_controller.try_interact(), "scene: board interacts in intro")
-	_check(_insp.size() == ib + 1 and _insp[-1][1] == "Питание штатное."
+	_check.call(_controller.try_interact(), "scene: board interacts in intro")
+	_check.call(_insp.size() == ib + 1 and _insp[-1][1] == "Питание штатное."
 			and not _board().is_ui_open(),
 			"scene: intro board status via InspectPanel, no UI")
 	# [15] workshop_panel: подбор и расход предохранителя (контракт W1.6).
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(7.30, 0.99, 7.10))
-	_check(_controller.try_interact() and _inv.has_item("spare_fuse"),
+	_check.call(_controller.try_interact() and _inv.has_item("spare_fuse"),
 			"scene: fuse picked up before panel")
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(8.70, 1.16, 7.10))
-	_check(_controller.try_interact() and not _inv.has_item("spare_fuse"),
+	_check.call(_controller.try_interact() and not _inv.has_item("spare_fuse"),
 			"scene: workshop_panel consumes fuse (W1.6 contract intact)")
 	# [13] part3: блекаут ламп, E по щиту открывает SwitchboardUI.
 	_game.set_chapter("part3")
@@ -235,7 +235,7 @@ func _scene_tests() -> void:
 		if bool((light as Node).get("visible")):
 			dark = false
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
-	_check(_controller.try_interact() and _board().is_ui_open()
+	_check.call(_controller.try_interact() and _board().is_ui_open()
 			and not _player.active and dark,
 			"scene: part3 blackout lamps off, E opens SwitchboardUI")
 	# [19] Вне PLAYING UI не открывается.
@@ -245,7 +245,7 @@ func _scene_tests() -> void:
 	await _settle()
 	ib = _insp.size()
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
-	_check(_controller.try_interact() and not _board().is_ui_open()
+	_check.call(_controller.try_interact() and not _board().is_ui_open()
 			and _insp.size() == ib + 1,
 			"scene: MAIN_MENU — status only, UI stays closed")
 	_game.set_chapter("part3")
@@ -256,28 +256,28 @@ func _scene_tests() -> void:
 	ui = _board().get_node("SwitchboardUI")
 	for i in range(4):
 		ui.set_lever(i, false)
-	var bad := ui.confirm()
-	_check(not bad and ui.get_status() == "Комбинация неверна."
+	var bad: bool = ui.confirm()
+	_check.call(not bad and ui.get_status() == "Комбинация неверна."
 			and ui.is_open() and _game.chapter == "part3",
 			"scene: wrong combination feedback, UI stays open")
 	# [16] Верная комбинация: решение, переход finale, лампы включены.
 	var rb := _radio_started.size()
 	for i in range(4):
 		ui.set_lever(i, TARGET[i])
-	var good := ui.confirm()
+	var good: bool = ui.confirm()
 	await _settle()
 	var lit := true
 	for light: Variant in gr.get("_lights"):
 		if not bool((light as Node).get("visible")):
 			lit = false
-	_check(good and ui.get_status() == "Питание восстановлено."
+	_check.call(good and ui.get_status() == "Питание восстановлено."
 			and not ui.is_open() and _game.chapter == "finale"
 			and lit and _radio_started.size() == rb,
 			"scene: solve via UI — finale transition, lamps on, canon once")
 	# [17] После решения: статус восстановления, UI не переоткрывается.
 	ib = _insp.size()
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
-	_check(_controller.try_interact() and not _board().is_ui_open()
+	_check.call(_controller.try_interact() and not _board().is_ui_open()
 			and _insp.size() == ib + 1
 			and _insp[-1][1] == "Питание станции восстановлено.",
 			"scene: solved board gives status, UI not reopened")
@@ -289,7 +289,7 @@ func _scene_tests() -> void:
 	var before_vis := bool((gr.get("_lights") as Array)[0].get("visible"))
 	var toggled := sw != null and bool(sw.interact(_player))
 	var after_vis := bool((gr.get("_lights") as Array)[0].get("visible"))
-	_check(toggled and after_vis != before_vis,
+	_check.call(toggled and after_vis != before_vis,
 			"scene: main_breaker W1.4 contract intact after solve")
 	# [20] Save-эмуляция: solved пережит, синхронизация питания однократна.
 	var pz: Node = _station.get_node("GeneratorRoom/PuzzlePower")
@@ -299,7 +299,7 @@ func _scene_tests() -> void:
 	await _settle()
 	var pbw := _power.size()
 	pz.set_state(pv as Dictionary)
-	_check(pz.is_solved() and _power.size() == pbw + 1
+	_check.call(pz.is_solved() and _power.size() == pbw + 1
 			and not pz.try_solve({"switches": TARGET}),
 			"scene: save emulation — solved survives, power synced once")
 
