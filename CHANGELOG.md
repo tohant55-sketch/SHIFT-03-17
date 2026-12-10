@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added — W2.3 QuestSystem (2026-12-03)
+- Autoload `game/autoload/quest_system.gd`: реестр заданий `data/quests.json` (fallback DEFAULT), активное задание главы, эмиссия `objective_changed` с дословными целями GDD §2.3, оценка условий flag/puzzle/item/documents_key/radio_message/decision (И), завершение → `journal_entry_added` + `request_autosave` (только без перехода), переходы глав единолично через `Game.set_chapter` (forward-only, once, guard), сброс нового прохождения (G1), дооценка DECISION по смене состояния (G2), read-only API для W3.1/W3.5, test-only подмена данных.
+- `game/data/quests.json`: 5 заданий глав; условия: beat_part1/2/3 (контракт флагов EventSystem W3.1, нецикличность), puzzle power (W2.4), decision (W3.5); цели = цитаты GDD §2.3 (тождество с HUD проверено тестом).
+- Контракт сохранений: `get_state()/set_state()` = {completed, active, puzzles, radio} (JSON-примитивы, санитизация, без эмиссий при применении); владелец слота — SaveSystem W4.2.
+- Интеграция аддитивно: autoload в project.godot, TestQuest + guard в test_runner.gd; новых сигналов EventBus нет; контракты W1.1–W1.8 не менялись.
+- Тесты: +30 проверок (test_quest.gd unit+scene), итого 555; CI-диагностика: timeout 600 s на headless-шаге workflow + прогресс-лог QUEST_CHECK.
+
+### Verified — CI run 48540917462, W2.3 (2026-12-03)
+- run 48540917462 (head `f112c2b`): build SUCCESS + Windows runtime smoke SUCCESS; TEST_SUMMARY 555/555 (524 прежних + 30 W2.3 + 1 guard); артефакт windows 39 078 520 B; smoke: запуск EXE headless 180 кадров, код 0; съёмки W1.3–W1.8 success. Отчёт: docs/W2-3-REPORT.md. Итерации: 48523349721 (_check.call/типы), 48527205820+48537428273+48537504955 (compile-error → idle-hang: get_file_as_string, enum через preload, рекурсия _ck; добавлен timeout шага), 48539466033 (гейт DECISION + реестр в чеках 14–18), 48539920862/48540478796 (ожидания round-trip/санитизации и контракт puzzles/radio). W2.2/W2.4 не начаты.
+
 ### Added — W1.8 RadioSystem (2026-12-03)
 - Autoload `game/autoload/radio_system.gd`: частоты из `data/radio.json` (148.5/121.3/87.9, старт = канон осмотра W1.4), очередь сообщений с триггерами глава/флаг, `once` + `played` в состоянии, авто-включение по `chapter_changed("part3")` однократно, проигрывание по duration (6.0 по умолчанию), эмиты `radio_message_started/finished`, `radio_frequency_changed`, `subtitle_requested`.
 - `game/data/radio.json`: единственное сообщение — дословная цитата GDD §2.3 (part3, «Неизвестный», any_frequency, once, audio:""); описательные места GDD в тексты не превращаются (W3.3).

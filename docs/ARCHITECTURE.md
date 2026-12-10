@@ -136,6 +136,20 @@ use_item/can_use/get_items, get_state/set_state с санитизацией), `i
 действия. Батареи (W1.5) и документы (W1.4 Examinable) в инвентаре не хранятся.
 События: `EventBus.item_added` / `item_used`. Интерфейс — W1.7+.
 
+### QuestSystem (реализован: этап W2.3, задача W2.3)
+Автоload между Game и RadioSystem (фактический порядок: EventBus, InputDefaults, Game, QuestSystem,
+RadioSystem; SaveSystem W4.2 встанет перед QuestSystem по §3). Реестр заданий `data/quests.json`
+(цели — дословные цитаты GDD §2.3, тождество с `hud.gd::OBJECTIVES` проверено тестом); условия:
+flag/puzzle/item/documents_key/radio_message/decision (логика И); завершение → `journal_entry_added`
+(«задача») + `request_autosave("quest:<id>")` только без перехода; переходы глав в геймплее —
+единолично `Game.set_chapter()` (forward-only, once, guard рекурсии); сброс нового прохождения по
+`chapter_changed("intro")` с пустыми флагами + `reset_for_new_playthrough()`; условие `decision`
+дооценивается по смене `Game.state`. Контракт W3.1: beat-флаги `beat_part1/2/3` ставит EventSystem,
+предусловия бита не ссылаются на завершаемое им задание; EventSystem/W3.5 читают прогресс через
+read-only API (`is_completed/get_completed/get_active_id`). Состояние для SaveSystem:
+`{completed, active, puzzles, radio}` — JSON-примитивы, санитизация, применение без эмиссий.
+Новых сигналов EventBus нет.
+
 ### RadioSystem (реализован: этап W1.8, задача W2.1)
 Список частот (`data/radio.json`: 148.5/121.3/87.9), очередь сообщений по флагам/главе (триггеры
 `chapter`/`flag`, `once`, привязка к частоте или `any_frequency`); эмиты `radio_message_started/

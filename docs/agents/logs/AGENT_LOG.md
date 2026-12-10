@@ -193,3 +193,23 @@
 - **Game Director** — условия пользователя выполнены: механика по GDD §4.4 и плану с шестью уточнениями;
   контракты W1.1–W1.7 и 470 прежних проверок не тронуты; канон без выдумок; EXE и smoke проверены в CI.
   **W2.2 и далее не начаты; ожидается приёмка W1.8.**
+
+## 2026-12-03 — W2.3 QuestSystem реализован и проверен CI (ожидает приёмки)
+- **Game Director / Architect** — план `docs/W2-3-PLAN.md` + правки G1–G4 (сброс нового прохождения без
+  порчи сейвов, наблюдение DECISION без сигнала, автосейв без дублей, число тестов) + контракт
+  нецикличности beat-флагов для W3.1; три решения пользователя приняты до реализации.
+- **Gameplay Programmer** — `quest_system.gd` (autoload), `quests.json` (канон GDD §2.3), интеграции
+  (project.godot, test_runner.gd); контракты Game/EventBus/HUD/RadioSystem/Inventory не менялись.
+- **Debug Engineer** — итерации CI: (1) `_check(...)` вместо `_check.call(...)` + `:=` на Variant RHS —
+  compile error теста → `Invalid call. Nonexistent function 'new'` в раннере; (2) idle-hang раннера:
+  `FileAccess.get_file_as_text` отсутствует в Godot 4.7 (compile error ронял скрипт раннера, движок не
+  quit) → `get_file_as_string`, enum Game.State через preload-скрипт, timeout 600 s на headless-шаге;
+  (3) рекурсия в CI-обёртке `_ck`; (4) гейт reeval не пускал состояние DECISION (условие decision не
+  оценивалось) + синтетический реестр протекал в чеки 14–18; (5) ожидания round-trip без учёта
+  санитизации синтетических id; (6) чек 15 против контракта (puzzles/radio — массивы ключей).
+- **QA Engineer (финал)** — CI run 48540917462 (head `f112c2b`): build + Windows runtime smoke SUCCESS;
+  TEST_SUMMARY 555/555; EXE 39 078 520 B; smoke 180 кадров код 0; сцен-тесты: HUD-цель канона,
+  override-контракт, part3 авто-включение радио без завершения задания, переход finale по puzzle,
+  MAIN_MENU-блокировка, save-эмуляция с однократным каноном радио. Отчёт: docs/W2-3-REPORT.md.
+- **Game Director** — условия пользователя выполнены; канон без выдумок; контракты W1.1–W1.8 целы.
+  **W2.2/W2.4 и далее не начаты; ожидается приёмка W2.3.**
