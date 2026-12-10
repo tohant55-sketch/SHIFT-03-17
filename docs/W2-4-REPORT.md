@@ -50,20 +50,39 @@ MAIN_MENU-гейт, неверная комбинация, решение чер
 ## 4. GitHub Actions
 
 - Финал: **run 48566407961** — https://github.com/tohant55-sketch/SHIFT-03-17/actions/runs/48566407961
-  (head `ed2ee58`): build SUCCESS (job 149222275694), Windows runtime smoke SUCCESS (job 149225004606);
+  (head **`e8f979f`** — коммит фиксов сцены; SHA уточнён 2026-12-10 по API run, ранее в отчёте был
+  ошибочно указан `ed2ee58`): build SUCCESS (job 149222275694), Windows runtime smoke SUCCESS (job 149225004606);
   все съёмки W1.3–W1.8 success.
 - Итерации: 48563468707 (`a3bd23d`) — `_check(...)` вместо `_check.call(...)` + `:=` на Variant RHS
-  (фикс `ed2ee58`); 48565684097 (`ed2ee58`) — 563/572: scene-`_aim` без повторного
+  (фикс `ed2ee58`); 48565684097 (head `ed2ee58`) — 563/572: scene-`_aim` без повторного
   `set_input_enabled(true)` (фокус null), переходы QuestSystem в unit-чеках 6/10, санитизация
   строки «yes», ожидания switches после сброса (фикс текущий head).
 
 ## 5. Windows EXE и smoke
 
 - Артефакт **`SHIFT_03-17-windows` = 39 088 744 B** (~37 МБ), EXE со встроенным PCK.
-- Smoke: Download Windows artifact + **Boot smoke test (headless, 180 frames) — success** (код 0).
-- «Меню → игра» и ключевое поведение этапа: headless-сцен-тесты 12–20 на том же комплекте ресурсов
-  (подбор предохранителя лучом, панель W1.6, щит/UI, переход finale, лампы, save-эмуляция);
-  smoke подтверждает запуск самого EXE.
+- Smoke (job 149225004606, runner `windows-latest`, 14:23:26–14:23:35Z): шаг «Download Windows
+  artifact» (actions/download-artifact@v4 → `dist/`) и шаг «Boot smoke test (headless, 180 frames)»
+  (pwsh): `Test-Path dist/SHIFT_03-17.exe`; `Start-Process dist/SHIFT_03-17.exe --headless
+  --quit-after 180 -Wait -NoNewWindow`; `exit 1` при `ExitCode -ne 0`. Оба шага conclusion=success →
+  по логике workflow EXE найден и завершился кодом 0. Единственная аннотация job — warning о
+  депрекации Node.js 20 в download-artifact@v4. **Запускался именно экспортированный EXE на Windows,
+  но в headless-режиме:** без окна, рендера и ввода; проверяется только загрузка без краша и чистый
+  выход за 180 кадров. Сырые строки шага («EXE exit code: 0») недоступны из этой песочницы (хост
+  логов вне разрешённых), поэтому вывод сделан по conclusion шагов и тексту workflow.
+- **Переход «меню → gameplay» в автоматизацию НЕ входит и не проверялся** (ограничение отчёта):
+  UI главного меню ещё не существует — задача **W4.4 «Главное меню + пауза» (PLANNED,
+  `game/ui/main_menu/*`)**; текущая точка входа `main.tscn` → `main.gd::_ready()` сама вызывает
+  `Game.start_new_game()` и строит станцию/игрока/UI. Автоматизировано на уровне состояния в
+  headless-тестах **build-job (ubuntu-latest, Godot 4.7.2 CLI по исходникам проекта, не по EXE)**:
+  переход `start_new_game()` MAIN_MENU→PLAYING и гейты MAIN_MENU (test_quest [29], test_power [19]).
+  Ключевое поведение W2.4 — сцен-тесты 12–20 того же набора (подбор предохранителя лучом, панель
+  W1.6, щит/UI, переход finale, лампы, save-эмуляция). Кадровые съёмки W1.3–W1.8 — программный GL
+  на Linux в build-job: артефакты визуала, не тесты меню и не запуск EXE.
+- Артефакт EXE: id 16415216668, создан 2026-12-10T14:21:24Z, годен до 2027-03-10T14:19:38Z;
+  скачивание (нужна авторизация GitHub):
+  https://api.github.com/repos/tohant55-sketch/SHIFT-03-17/actions/artifacts/16415216668/zip
+  (проверено: HTTP 302 на хранилище); страница run со списком артефактов — ссылка выше (HTTP 200).
 
 ## 6. SHA коммитов
 
@@ -79,5 +98,7 @@ MAIN_MENU-гейт, неверная комбинация, решение чер
 
 - Комбинация щита подбирается перебором с обратной связью (GDD не задаёт подсказку) — решение плана §1.
 - Глобальное освещение станции и прочие зоны при питании — W3.6; звуки щита/генератора — W2.8.
+- Smoke не проверяет оконный режим, рендер, ввод и звук (только headless-запуск EXE, 180 кадров,
+  код выхода 0); сценарий «меню → игра» не автоматизирован — меню появится в W4.4.
 - Головоломки 2/3 (W2.5/W2.6), документы W2.7 — следующие задачи; журнал-UI W2.2 получит записи
   заданий из W2.3 (головоломки журнал не дублируют).
