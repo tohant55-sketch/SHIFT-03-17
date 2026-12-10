@@ -141,7 +141,7 @@ use_item/can_use/get_items, get_state/set_state с санитизацией), `i
 События: `EventBus.item_added` / `item_used`. Интерфейс — W1.7+.
 
 ### QuestSystem (реализован: этап W2.3, задача W2.3)
-Автоload между Game и RadioSystem (фактический порядок: EventBus, InputDefaults, Game, QuestSystem,
+Автоload между Game и RadioSystem (фактический порядок: EventBus, InputDefaults, NarrativeDB (W2.7), Game, QuestSystem,
 RadioSystem; SaveSystem W4.2 встанет перед QuestSystem по §3). Реестр заданий `data/quests.json`
 (цели — дословные цитаты GDD §2.3, тождество с `hud.gd::OBJECTIVES` проверено тестом); условия:
 flag/puzzle/item/documents_key/radio_message/decision (логика И); завершение → `journal_entry_added`
@@ -153,6 +153,20 @@ flag/puzzle/item/documents_key/radio_message/decision (логика И); зав�
 read-only API (`is_completed/get_completed/get_active_id`). Состояние для SaveSystem:
 `{completed, active, puzzles, radio}` — JSON-примитивы, санитизация, применение без эмиссий.
 Новых сигналов EventBus нет.
+
+### NarrativeDB (реализован: этап W2.7)
+Autoload до `Game` (ARCHITECTURE §3 п.2): грузит `data/{documents,photos,recordings}.json`, read-only
+API (`get_document(s)`, `get_documents_by_room`, `get_photo(s)`, `get_recording(s)`, `get_ids`,
+`get_payload`, `get_counts`, `get_key_document_ids`, `get_key_documents_total`), тест-хук
+`load_data_for_test`. Прогресс не хранит: находки живут в `Game` (`examined:<doc_id>`,
+`found_key_documents`) и сериализуются его `get_state()/set_state()` (§10.3). Обёртка записи —
+`narrative/narrative_item.gd` (`class_name NarrativeItem`): `is_found(game)`, `to_journal_entry()`
+(форма `{id,title,text,key}` как у Examinable), `request_view(bus)` (тот же `inspection_requested`),
+`get_payload`. **Ограничение B-6:** NarrativeDB намеренно не применяет `get_key_documents_total()`
+(факт данных: 3 записи `key_document`) к `Game.key_documents_total` — полный перечень «важных
+документов» GDD §8.3 не задан; условие `documents_key` и концовка «03:17» остаются недостижимы
+(RK-15 открыт). Источник истины текста — мир (зоны W1.3/W1.4); дословное совпадение «мир ↔ данные»
+проверяется scene-тестом на каждом прогоне CI.
 
 ### RadioSystem (реализован: этап W1.8, задача W2.1)
 Список частот (`data/radio.json`: 148.5/121.3/87.9), очередь сообщений по флагам/главе (триггеры
@@ -186,9 +200,9 @@ W2.8/W3.3). Ручное вкл/выкл (R) + следующая частота
 |---|---|
 | `story.json` | главы, вехи таймлайна, переходы, флаги |
 | `radio.json` | частоты, сообщения (id, говорящий, текст, audio, триггер) |
-| `documents.json` | документы (id, заголовок, текст, room, key_for_secret) |
-| `photos.json` | фотографии (id, описание, room) |
-| `recordings.json` | аудиозаписи (id, говорящий, текст, audio, order) |
+| `documents.json` | **создан (W2.7):** 7 документов — id, node_id, type, title, text (дословно из мира), room, key_document, canon, payload (пуст) |
+| `photos.json` | **создан (W2.7):** фото — id, document_id, node_id, title, description, room, canon |
+| `recordings.json` | **создан (W2.7):** запись архива — id, room, chapter, title, text (дословные факты/цитата §2.3), audio (пусто, W2.8); поле `order` отсутствует до W2.6 (Q-3) |
 | `dialogues.json` | реплики/диалоги |
 | `quests.json` | задания, цели, условия завершения |
 | `puzzles.json` | параметры головоломок (комбинации, коды, последовательности) |
