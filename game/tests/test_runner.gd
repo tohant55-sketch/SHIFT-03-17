@@ -13,6 +13,7 @@ const TestFlashlight := preload("res://tests/test_flashlight.gd")
 const TestInventory := preload("res://tests/test_inventory.gd")
 const TestHud := preload("res://tests/test_hud.gd")
 const TestRadio := preload("res://tests/test_radio.gd")
+const TestQuest := preload("res://tests/test_quest.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -74,6 +75,12 @@ func _ready() -> void:
 	await rd.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_r, "runner: radio module executed")
 	rd.free()
+	var qs: Node = TestQuest.new()
+	add_child(qs)
+	var before_q := _passed + _failed
+	await qs.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_q, "runner: quest module executed")
+	qs.free()
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:
