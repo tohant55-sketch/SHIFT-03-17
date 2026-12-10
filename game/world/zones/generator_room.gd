@@ -121,6 +121,16 @@ func _power_puzzle() -> void:
 	var bus := get_node_or_null("/root/EventBus")
 	if bus:
 		bus.power_state_changed.connect(_on_power)
+		bus.chapter_changed.connect(_on_chapter)
+
+
+## Блекаут part3 (GDD §2.3: «После этого отключается электричество»):
+## лампы зоны гаснут; восстановление питания (W2.4) снова включает их.
+func _on_chapter(chapter_id: String, _clock: String) -> void:
+	var on := chapter_id != "part3"
+	for light: Variant in _lights:
+		if is_instance_valid(light):
+			(light as Node).set("visible", on)
 
 
 func _on_power(is_on: bool) -> void:
