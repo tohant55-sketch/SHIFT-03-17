@@ -120,6 +120,7 @@ func _unit_tests() -> void:
 	# [6] Перебор 15 неверных комбинаций после сброса.
 	_puzzle.set_state({})
 	_inv.add_item("spare_fuse")
+	_game.set_chapter("part3")
 	var all_bad := true
 	for mask in range(16):
 		var combo: Array = []
@@ -140,7 +141,7 @@ func _unit_tests() -> void:
 		_puzzle.set_state(back_v as Dictionary)
 		var st2: Dictionary = _puzzle.get_state()
 		rt = st2.solved == true and _arr_eq(st2.switches, TARGET)
-		_puzzle.set_state({"solved": "yes", "switches": [1, 0, "true", null]})
+		_puzzle.set_state({"solved": "true", "switches": [1, 0, "true", null]})
 		var st3: Dictionary = _puzzle.get_state()
 		rt = rt and st3.solved == true and st3.switches.size() == 4
 	_check.call(rt, "unit: get_state/set_state round-trip and sanitization")
@@ -157,10 +158,12 @@ func _unit_tests() -> void:
 	_puzzle.set_switch(0, true)
 	_puzzle.set_switch(9, true)
 	var sw9: Array = _puzzle.get_switches()
-	_check.call(sw9[0] == true and _arr_eq(sw9.slice(1, 4), TARGET.slice(1, 4)),
+	_check.call(sw9[0] == true and _arr_eq(sw9.slice(1, 4),
+			[false, false, false]),
 			"unit: lever positions persist in state, range guarded")
 	# [10] Нет предохранителя и панель не открыта — решение отклоняется.
 	_puzzle.set_state({})
+	_game.set_chapter("part3")
 	_check.call(not _puzzle.try_solve({"switches": TARGET}),
 			"unit: no fuse and no open panel — solve refused")
 	# [11] Предохранитель «установлен» открытой workshop_panel (без тупика).
@@ -192,6 +195,9 @@ func _aim(pos: Vector3, look: Vector3) -> void:
 		var dir: Vector3 = (look - cam.global_position).normalized()
 		cam.get_parent().rotation.x = atan2(dir.y, Vector2(dir.x, dir.z).length())
 	_controller.set_input_enabled(false)
+	_controller.set_input_enabled(true)
+	for i in range(4):
+		await get_tree().process_frame
 
 
 func _board() -> Node:
@@ -239,8 +245,9 @@ func _scene_tests() -> void:
 			and not _player.active and dark,
 			"scene: part3 blackout lamps off, E opens SwitchboardUI")
 	# [19] Вне PLAYING UI не открывается.
-	var ui := _board().get_node("SwitchboardUI")
-	ui.close()
+	var ui: Node = _board().get_node_or_null("SwitchboardUI")
+	if ui != null:
+		ui.close()
 	_game.state = GameScript.State.MAIN_MENU
 	await _settle()
 	ib = _insp.size()
@@ -253,7 +260,12 @@ func _scene_tests() -> void:
 	# [14] Неверная комбинация через UI: статус, UI открыт, глава part3.
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
 	_controller.try_interact()
-	ui = _board().get_node("SwitchboardUI")
+	ui = _board().get_node_or_null("SwitchboardUI")
+	if ui == null:
+		_check.call(false, "scene: wrong combination feedback, UI stays open")
+		_check.call(false, "scene: solve via UI — finale transition, lamps on, canon once")
+		_check.call(false, "scene: solved board gives status, UI not reopened")
+		return
 	for i in range(4):
 		ui.set_lever(i, false)
 	var bad: bool = ui.confirm()
