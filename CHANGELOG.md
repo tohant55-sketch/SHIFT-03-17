@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added — W2.4 Головоломка 1: питание (2026-12-03)
+- `game/puzzles/puzzle_base.gd` (class_name Puzzle по ARCHITECTURE §6) и `puzzle_power.gd`: part3-гейт (блекаут GDD §2.3), комбинация 4 тумблеров из `data/puzzles.json`, предусловие предохранителя = инвентарь ИЛИ открытая `workshop_panel` (W1.6) без тупика, атомарный расход `use_item`, успех → `power_state_changed(true)` + `puzzle_solved("power")` + `request_autosave`, once, состояние `{solved, switches}` с санитизацией и синхронизацией мира после загрузки.
+- `game/interaction/switchboard_panel.gd` (Interactable «Электрощит»: InspectPanel-статусы до part3/после, UI в part3, MAIN_MENU-гейт) и `game/ui/switchboard_ui.gd` (layer 7: 4 тумблера, «Применить»/«Закрыть», статусы подбора без сюжета).
+- `generator_room.gd`: PuzzlePower + панель щита; блекаут ламп зоны в part3 и включение по `power_state_changed(true)`; `main_breaker` (W1.4) не тронут. Переход part3→finale ожил через QuestSystem (W2.3).
+- Тесты: +22 проверки (test_power.gd unit+scene) и guard, итого 578; контракты W1.4/W1.6/W1.7/W1.8/W2.3 проверены регресс-чеками.
+
+### Verified — CI run 48566407961, W2.4 (2026-12-03)
+- run 48566407961 (head фиксов сцены): build SUCCESS + Windows runtime smoke SUCCESS; TEST_SUMMARY 578/578 (555 прежних + 22 W2.4 + 1 guard); артефакт windows 39 088 744 B; smoke 180 кадров код 0; съёмки W1.3–W1.8 success. Отчёт: docs/W2-4-REPORT.md. Итерации: 48563468707 (_check.call/типы), 48565684097 (фокус _aim без re-enable input; part3 после переходов QuestSystem; санитизация/ожидания state). W2.5 не начата.
+
 ### Added — W2.3 QuestSystem (2026-12-03)
 - Autoload `game/autoload/quest_system.gd`: реестр заданий `data/quests.json` (fallback DEFAULT), активное задание главы, эмиссия `objective_changed` с дословными целями GDD §2.3, оценка условий flag/puzzle/item/documents_key/radio_message/decision (И), завершение → `journal_entry_added` + `request_autosave` (только без перехода), переходы глав единолично через `Game.set_chapter` (forward-only, once, guard), сброс нового прохождения (G1), дооценка DECISION по смене состояния (G2), read-only API для W3.1/W3.5, test-only подмена данных.
 - `game/data/quests.json`: 5 заданий глав; условия: beat_part1/2/3 (контракт флагов EventSystem W3.1, нецикличность), puzzle power (W2.4), decision (W3.5); цели = цитаты GDD §2.3 (тождество с HUD проверено тестом).

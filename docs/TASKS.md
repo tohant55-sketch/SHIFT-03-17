@@ -10,10 +10,10 @@
 | Подготовка (P) | 12 | 12 | 0 | 0 |
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
 | Неделя 1 (W1) | 7 | 7 | 0 | 0 |
-| Неделя 2 (W2) | 8 | 2 | 6 | 0 |
+| Неделя 2 (W2) | 8 | 3 | 5 | 0 |
 | Неделя 3 (W3) | 6 | 0 | 6 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **24** | **20** | **0** |
+| **Итого** | **44** | **25** | **19** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -67,7 +67,7 @@
 | W2.1 | RadioSystem (этап W1.8) | Gameplay/Narrative | `game/autoload/radio_system.gd`, `game/data/radio.json`, `game/systems/radio/radio_receiver.gd`, `game/ui/subtitle_label.gd` | Частоты/очередь/авто-вкл/субтитры | CI run 48304536283: **524/524**, build+smoke SUCCESS; EXE 39 068 312 B; R/T в радиусе Examinable, шкала+блик, канон part3 once, субтитры без аудио, get_state/set_state JSON; 53 проверки + 3 кадра radio_report ok:true; отчёт `docs/W1-8-REPORT.md` | **DONE** |
 | W2.2 | Журнал наблюдений | UI/Quest | `game/ui/journal/*` | Авто-запись всех категорий, текущая цель | — | PLANNED |
 | W2.3 | QuestSystem | Gameplay | `game/autoload/quest_system.gd`, `game/data/quests.json` | Задания/переходы глав работают | CI run 48540917462: **555/555**, build+smoke SUCCESS; EXE 39 078 520 B; канон целей GDD §2.3, условия flag/puzzle/item/documents_key/radio_message/decision, переходы единолично, журнал+автосейв (G3), сброс нового прохождения (G1), DECISION-наблюдение (G2), get_state/set_state; 30 проверок + guard; отчёт `docs/W2-3-REPORT.md` | **DONE** |
-| W2.4 | Головоломка 1: питание | Gameplay | `game/puzzles/puzzle_power.gd` | Предохранитель+переключатели → питание вкл | — | PLANNED |
+| W2.4 | Головоломка 1: питание | Gameplay | `game/puzzles/puzzle_power.gd`, `game/puzzles/puzzle_base.gd`, `game/ui/switchboard_ui.gd` | Предохранитель+переключатели → питание вкл | CI run 48566407961: **578/578**, build+smoke SUCCESS; EXE 39 088 744 B; part3-гейт, атомарный расход fuse (контракт W1.6), puzzle_solved/power_state_changed/автосейв, переход part3→finale через QuestSystem, блекаут ламп; 22 проверки + guard; отчёт `docs/W2-4-REPORT.md` | **DONE** |
 | W2.5 | Головоломка 2: радиошифр | Gameplay | `game/puzzles/puzzle_radio_cipher.gd` | Таблица→код шкафа, валидация | — | PLANNED |
 | W2.6 | Головоломка 3: записи | Gameplay | `game/puzzles/puzzle_recording.gd` | Правильная последовательность → доступ | — | PLANNED |
 | W2.7 | Документы/фото/аудиозаписи | Narrative | `game/narrative/*`, `game/data/{documents,photos,recordings}.json` | Находки/просмотр/журнал работают | — | PLANNED |

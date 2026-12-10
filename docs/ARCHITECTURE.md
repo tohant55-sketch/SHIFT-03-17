@@ -118,7 +118,11 @@ func get_state() -> Dictionary
 func set_state(s: Dictionary) -> void
 func try_solve(input: Dictionary) -> bool   # true → puzzle_solved + request_autosave
 ```
-- **PuzzlePower:** найти предохранитель (item) + правильная комбинация переключателей щита → `power_state_changed(true)`.
+- **PuzzlePower (реализован: W2.4):** part3-гейт; комбинация 4 тумблеров из `data/puzzles.json`;
+  предохранитель = `has_item(spare_fuse)` ИЛИ открытая `workshop_panel` (W1.6, единая цепочка без
+  тупика); атомарный расход через `use_item`; успех → `power_state_changed(true)` + `puzzle_solved
+  ("power")` + автосейв; переход part3→finale выполняет QuestSystem; состояние `{solved, switches}`;
+  UI щита `ui/switchboard_ui.gd` (layer 7), статусы до part3/после — через InspectPanel.
 - **PuzzleRadioCipher:** цифры из радиосообщения + таблица соответствий из документа архива → код шкафа.
 - **PuzzleRecording:** прослушать N аудиозаписей, выставить правильную последовательность → доступ к финалу архива.
 

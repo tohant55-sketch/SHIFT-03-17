@@ -213,3 +213,20 @@
   MAIN_MENU-блокировка, save-эмуляция с однократным каноном радио. Отчёт: docs/W2-3-REPORT.md.
 - **Game Director** — условия пользователя выполнены; канон без выдумок; контракты W1.1–W1.8 целы.
   **W2.2/W2.4 и далее не начаты; ожидается приёмка W2.3.**
+
+## 2026-12-03 — W2.4 Головоломка питания реализована и проверена CI (ожидает приёмки)
+- **Game Designer / Architect** — план `docs/W2-4-PLAN.md`: канон GDD §5.1/§2.3; подбор комбинации без
+  сюжетных подсказок (обратная связь UI); единая цепочка предохранителя (workshop_panel W1.6 = слот
+  установки) без тупика и дублирования; блекаут ламп part3 как канон «отключается электричество».
+- **Gameplay Programmer** — puzzle_base/puzzle_power, switchboard_panel, switchboard_ui, интеграция
+  generator_room, puzzles.json; контракты W1.4/W1.6/W2.3 и EventBus без изменений; переход part3→finale
+  ожил через QuestSystem по puzzle_solved("power").
+- **Debug Engineer** — итерации CI: (1) `_check(...)` вместо `_check.call(...)` + `:=` на Variant RHS;
+  (2) scene-`_aim` без повторного `set_input_enabled(true)` + кадров фокуса (фокус null → все scene-чеки
+  ложны, кортеж unit-чеков: переходы QuestSystem меняли главу внутри unit, санитизация строки «yes»,
+  ожидания switches после сброса состояния).
+- **QA Engineer (финал)** — CI run 48566407961: build + Windows runtime smoke SUCCESS; TEST_SUMMARY
+  578/578; EXE 39 088 744 B; smoke 180 кадров код 0; регресс: расход предохранителя W1.6, main_breaker
+  W1.4, канон радио W1.8 однократен, переход finale через QuestSystem W2.3. Отчёт: docs/W2-4-REPORT.md.
+- **Game Director** — условия пользователя выполнены; канон без выдумок; непроверенное не объявлено.
+  **W2.5 и далее не начаты; ожидается приёмка W2.4.**
