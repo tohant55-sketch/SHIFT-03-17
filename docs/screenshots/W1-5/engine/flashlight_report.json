@@ -1,0 +1,73 @@
+{
+	"battery_ok": true,
+	"light_ok": true,
+	"missing": [],
+	"shots": [
+		{
+			"charge": 100.0,
+			"h": 720,
+			"is_on": false,
+			"mean": 0.037,
+			"ms": 2650,
+			"prompt": "Включить: Главный рубильник",
+			"prompt_shown": true,
+			"tag": "flashlight_off_dark",
+			"w": 1280
+		},
+		{
+			"charge": 99.4,
+			"h": 720,
+			"is_on": true,
+			"mean": 0.108,
+			"ms": 4108,
+			"prompt": "Включить: Главный рубильник",
+			"prompt_shown": true,
+			"tag": "flashlight_on_lit",
+			"w": 1280
+		},
+		{
+			"charge": 38.8,
+			"h": 720,
+			"is_on": true,
+			"mean": 0.217,
+			"ms": 6352,
+			"prompt": "Взять: Батарея",
+			"prompt_shown": true,
+			"tag": "battery_prompt",
+			"w": 1280
+		},
+		{
+			"charge": 88.3,
+			"h": 720,
+			"is_on": true,
+			"mean": 0.219,
+			"ms": 7092,
+			"prompt": "Не отзывается",
+			"prompt_shown": false,
+			"tag": "battery_taken",
+			"w": 1280
+		},
+		{
+			"charge": 0.0,
+			"h": 720,
+			"is_on": false,
+			"mean": 0.034,
+			"ms": 8700,
+			"prompt": "Включить: Главный рубильник",
+			"prompt_shown": true,
+			"tag": "flashlight_zero",
+			"w": 1280
+		},
+		{
+			"charge": 78.7,
+			"h": 720,
+			"is_on": true,
+			"mean": 0.181,
+			"ms": 11117,
+			"prompt": "Включить: Главный рубильник",
+			"prompt_shown": false,
+			"tag": "archive_beam",
+			"w": 1280
+		}
+	]
+}

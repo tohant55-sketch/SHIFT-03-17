@@ -1,0 +1,45 @@
+{
+	"checks": {
+		"E picks fuse with hud": true,
+		"charge drains on hud": true,
+		"hud charge matches flashlight": true,
+		"hud visible at start": true,
+		"initial charge 100": true,
+		"initial clock 23:00": true,
+		"initial inventory empty": true,
+		"initial objective canon": true,
+		"inventory line shows fuse": true
+	},
+	"failed": [],
+	"missing": [],
+	"ok": true,
+	"shots": [
+		{
+			"charge": 100,
+			"clock": "23:00",
+			"inventory": "Карманы пусты",
+			"mean": 0.282,
+			"objective": "Необходимо проверить генератор, включить освещение, изучить инструкции и подготовить оборудование.",
+			"tag": "hud_initial",
+			"visible": true
+		},
+		{
+			"charge": 87,
+			"clock": "23:00",
+			"inventory": "Карманы пусты",
+			"mean": 0.337,
+			"objective": "Необходимо проверить генератор, включить освещение, изучить инструкции и подготовить оборудование.",
+			"tag": "hud_drain_light",
+			"visible": true
+		},
+		{
+			"charge": 86,
+			"clock": "23:00",
+			"inventory": "С собой: Запасной предохранитель ×1",
+			"mean": 0.233,
+			"objective": "Необходимо проверить генератор, включить освещение, изучить инструкции и подготовить оборудование.",
+			"tag": "hud_item",
+			"visible": true
+		}
+	]
+}

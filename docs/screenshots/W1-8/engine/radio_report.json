@@ -1,0 +1,44 @@
+{
+	"checks": {
+		"canon subtitle visible": true,
+		"dial shows 121.3": true,
+		"dial shows 148.5": true,
+		"dial shows off": true,
+		"part3 auto-on": true,
+		"radio off at start": true,
+		"receiver prompt is examine": true,
+		"tune changes freq": true
+	},
+	"failed": [],
+	"missing": [],
+	"ok": true,
+	"shots": [
+		{
+			"dial": "выкл",
+			"freq": 148.5,
+			"is_on": false,
+			"mean": 0.249,
+			"subtitle": "",
+			"subtitle_visible": false,
+			"tag": "radio_off"
+		},
+		{
+			"dial": "148.5 кГц",
+			"freq": 148.5,
+			"is_on": true,
+			"mean": 0.25,
+			"subtitle": "Неизвестный: Максим, не выходи из комнаты. Я знаю, что ты уже видел меня.",
+			"subtitle_visible": true,
+			"tag": "radio_on_canon"
+		},
+		{
+			"dial": "121.3 кГц",
+			"freq": 121.3,
+			"is_on": true,
+			"mean": 0.25,
+			"subtitle": "Неизвестный: Максим, не выходи из комнаты. Я знаю, что ты уже видел меня.",
+			"subtitle_visible": true,
+			"tag": "radio_tuned"
+		}
+	]
+}

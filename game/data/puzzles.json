@@ -1,0 +1,6 @@
+{
+  "power": {
+    "fuse": "spare_fuse",
+    "switches": [false, true, true, false]
+  }
+}
