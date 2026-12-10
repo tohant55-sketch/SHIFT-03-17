@@ -85,6 +85,15 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+func _arr_eq(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in range(a.size()):
+		if a[i] != b[i]:
+			return false
+	return true
+
+
 ## Обёртка раннер-чека: прогресс-лог для диагностики hang в CI (CI-only).
 func _ck(cond: bool, name: String) -> void:
 	print("QUEST_CHECK %s -> %s" % [name, cond])
@@ -208,13 +217,16 @@ func _unit_tests() -> void:
 	var rt := typeof(back_v) == TYPE_DICTIONARY
 	if rt:
 		_quest.set_state(back_v as Dictionary)
-		rt = _quest.get_state().completed == (back_v as Dictionary).completed
+		# Санитизация отбрасывает синтетические id (t_and/t_back) — ожидаем
+		# только реальные завершённые задания в порядке завершения.
+		rt = _arr_eq(_quest.get_state().completed,
+				["q_intro_prep", "q_part3_power", "q_finale_decision"])
 	_ck(rt, "unit: get_state/set_state JSON round-trip")
 	# [15] Санитизация мусора в set_state.
 	_quest.set_state({"completed": [123, null, "q_intro_prep",
 			"q_intro_prep", "nope"], "puzzles": "x", "radio": [5]})
 	var st2: Dictionary = _quest.get_state()
-	_ck(st2.completed == ["q_intro_prep"]
+	_ck(_arr_eq(st2.completed, ["q_intro_prep"])
 			and typeof(st2.puzzles) == TYPE_DICTIONARY,
 			"unit: set_state sanitizes junk")
 	# [16] Завершённое из сейва не завершается и не переходит вновь.
