@@ -51,9 +51,13 @@ func run(check: Callable) -> void:
 		_quest.reset_for_new_playthrough()
 	if _game:
 		_game.start_new_game()
+	print("QUEST module: unit begin")
 	await _unit_tests()
+	print("QUEST module: scene begin")
 	await _scene_tests()
+	print("QUEST module: cleanup begin")
 	_cleanup()
+	print("QUEST module: done")
 
 
 func _on_journal(entry: Dictionary) -> void:
@@ -81,9 +85,15 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+## Обёртка раннер-чека: прогресс-лог для диагностики hang в CI (CI-only).
+func _ck(cond: bool, name: String) -> void:
+	print("QUEST_CHECK %s -> %s" % [name, cond])
+	_ck(cond, name)
+
+
 func _unit_tests() -> void:
 	# [1] Реестр из quests.json.
-	_check.call(_quest != null and _quest.get_quest_count() == 5
+	_ck(_quest != null and _quest.get_quest_count() == 5
 			and _quest.get_active_id() == "q_intro_prep"
 			and _quest.get_active_objective() == CANON["intro"],
 			"unit: registry 5 quests, active intro, canon objective")
@@ -92,12 +102,12 @@ func _unit_tests() -> void:
 	var fb_ok: bool = _quest.get_quest_count() == 5 \
 			and _quest.get_active_objective() == CANON["intro"]
 	_quest.load_data_for_test(null)
-	_check.call(fb_ok and _quest.get_quest_count() == 5,
+	_ck(fb_ok and _quest.get_quest_count() == 5,
 			"unit: broken data falls back to DEFAULT canon registry")
 	# [3] Внешняя смена главы: активация задания и одна эмиссия цели.
 	var before_o := _objs.size()
 	_game.set_chapter("part1")
-	_check.call(_quest.get_active_id() == "q_part1_signals"
+	_ck(_quest.get_active_id() == "q_part1_signals"
 			and _objs.size() == before_o + 1 and _objs[-1] == CANON["part1"]
 			and _chaps.has("part1"),
 			"unit: chapter change activates quest, one canon objective emit")
@@ -114,30 +124,30 @@ func _unit_tests() -> void:
 				ident = false
 	else:
 		ident = false
-	_check.call(ident, "unit: quest objectives verbatim GDD canon (== hud OBJECTIVES)")
+	_ck(ident, "unit: quest objectives verbatim GDD canon (== hud OBJECTIVES)")
 	# [5] Флаг-условие: завершение, переход главы, запись журнала.
 	_game.set_chapter("intro")
 	var jb := _journal.size()
 	_game.set_flag("beat_part1")
-	_check.call(_quest.is_completed("q_intro_prep") and _game.chapter == "part1"
+	_ck(_quest.is_completed("q_intro_prep") and _game.chapter == "part1"
 			and _quest.get_active_id() == "q_part1_signals"
 			and _journal.size() == jb + 1,
 			"unit: flag condition completes quest, transitions, journals")
 	# [6] once: повторный флаг не даёт повторного завершения/журнала.
 	jb = _journal.size()
 	_game.set_flag("beat_part1")
-	_check.call(_journal.size() == jb and _game.chapter == "part1"
+	_ck(_journal.size() == jb and _game.chapter == "part1"
 			and _quest.get_completed().count("q_intro_prep") == 1,
 			"unit: once — repeated flag does not re-complete or re-journal")
 	# [7] puzzle-условие: part3 → finale.
 	_game.set_chapter("part3")
 	_bus.puzzle_solved.emit("power")
-	_check.call(_game.chapter == "finale" and _quest.is_completed("q_part3_power"),
+	_ck(_game.chapter == "finale" and _quest.is_completed("q_part3_power"),
 			"unit: puzzle condition completes part3 quest, transitions finale")
 	# [8] decision-условие: финал без перехода главы.
 	_game.enter_decision()
 	await _frames(2)
-	_check.call(_quest.is_completed("q_finale_decision")
+	_ck(_quest.is_completed("q_finale_decision")
 			and _game.chapter == "finale"
 			and _journal_has_id("q_finale_decision"),
 			"unit: decision condition completes finale quest, no transition")
@@ -151,7 +161,7 @@ func _unit_tests() -> void:
 	_game.set_flag("ta")
 	var half: bool = not _quest.is_completed("t_and")
 	_game.set_flag("tb")
-	_check.call(half and _quest.is_completed("t_and"),
+	_ck(half and _quest.is_completed("t_and"),
 			"unit: conditions use AND logic")
 	# [10] forward-only: переход назад игнорируется.
 	_quest.load_data_for_test({"quests": [
@@ -160,7 +170,7 @@ func _unit_tests() -> void:
 			"completes_chapter": "intro"}]})
 	_game.set_chapter("part2")
 	_game.set_flag("fb")
-	_check.call(_quest.is_completed("t_back") and _game.chapter == "part2",
+	_ck(_quest.is_completed("t_back") and _game.chapter == "part2",
 			"unit: forward-only — backwards completes_chapter ignored")
 	# [11] Неизвестный тип условия не завершается.
 	_quest.load_data_for_test({"quests": [
@@ -169,7 +179,7 @@ func _unit_tests() -> void:
 			"completes_chapter": ""}]})
 	_game.set_chapter("part2")
 	_game.set_flag("x")
-	_check.call(not _quest.is_completed("t_wat"),
+	_ck(not _quest.is_completed("t_wat"),
 			"unit: unknown condition type never completes")
 	# [12] Вне PLAYING условия не оцениваются.
 	_quest.load_data_for_test({"quests": [
@@ -182,10 +192,10 @@ func _unit_tests() -> void:
 	await _frames(1)
 	var blocked: bool = not _quest.is_completed("t_m")
 	_game.set_chapter("part2")
-	_check.call(blocked, "unit: no evaluation outside PLAYING")
+	_ck(blocked, "unit: no evaluation outside PLAYING")
 	# [13] Поля записи журнала.
 	var e0: Dictionary = _journal[0] if _journal.size() > 0 else {}
-	_check.call(String(e0.get("category", "")) == "задача"
+	_ck(String(e0.get("category", "")) == "задача"
 			and String(e0.get("id", "")) == "q_intro_prep"
 			and String(e0.get("text", "")) == CANON["intro"]
 			and String(e0.get("chapter", "")) == "intro",
@@ -198,12 +208,12 @@ func _unit_tests() -> void:
 	if rt:
 		_quest.set_state(back_v as Dictionary)
 		rt = _quest.get_state().completed == (back_v as Dictionary).completed
-	_check.call(rt, "unit: get_state/set_state JSON round-trip")
+	_ck(rt, "unit: get_state/set_state JSON round-trip")
 	# [15] Санитизация мусора в set_state.
 	_quest.set_state({"completed": [123, null, "q_intro_prep",
 			"q_intro_prep", "nope"], "puzzles": "x", "radio": [5]})
 	var st2: Dictionary = _quest.get_state()
-	_check.call(st2.completed == ["q_intro_prep"]
+	_ck(st2.completed == ["q_intro_prep"]
 			and typeof(st2.puzzles) == TYPE_DICTIONARY,
 			"unit: set_state sanitizes junk")
 	# [16] Завершённое из сейва не завершается и не переходит вновь.
@@ -211,7 +221,7 @@ func _unit_tests() -> void:
 	_quest.set_state({"completed": ["q_part3_power"]})
 	var no_active: bool = _quest.get_active_id() != "q_part3_power"
 	_bus.puzzle_solved.emit("power")
-	_check.call(no_active and _game.chapter == "part3"
+	_ck(no_active and _game.chapter == "part3"
 			and _quest.is_completed("q_part3_power"),
 			"unit: completed from save does not re-complete or re-transition")
 	# [17] set_state тихий: только одна эмиссия цели.
@@ -219,14 +229,14 @@ func _unit_tests() -> void:
 	var sb := _saves.size()
 	before_o = _objs.size()
 	_quest.set_state({"completed": []})
-	_check.call(_journal.size() == jb and _saves.size() == sb
+	_ck(_journal.size() == jb and _saves.size() == sb
 			and _objs.size() == before_o + 1,
 			"unit: set_state silent except single objective sync")
 	# [18] Все завершены: активное пусто, цель = канон главы.
 	_game.set_chapter("part2")
 	_quest.set_state({"completed": ["q_intro_prep", "q_part1_signals",
 			"q_part2_docs", "q_part3_power", "q_finale_decision"]})
-	_check.call(_quest.get_active_id() == "" and _objs[-1] == CANON["part2"],
+	_ck(_quest.get_active_id() == "" and _objs[-1] == CANON["part2"],
 			"unit: all completed — active empty, chapter canon objective")
 	# [19] radio_message-условие.
 	_quest.load_data_for_test({"quests": [
@@ -235,7 +245,7 @@ func _unit_tests() -> void:
 			"completes_chapter": ""}]})
 	_game.set_chapter("part2")
 	_bus.radio_message_finished.emit("m1")
-	_check.call(_quest.is_completed("t_radio"),
+	_ck(_quest.is_completed("t_radio"),
 			"unit: radio_message condition completes on finished signal")
 	# [20] item-условие через InventorySystem.
 	_quest.load_data_for_test({"quests": [
@@ -246,7 +256,7 @@ func _unit_tests() -> void:
 	add_child(_inv)
 	_game.set_chapter("part2")
 	_inv.add_item("spare_fuse")
-	_check.call(_quest.is_completed("t_item"),
+	_ck(_quest.is_completed("t_item"),
 			"unit: item condition completes via InventorySystem")
 	# [21] documents_key-условие.
 	_quest.load_data_for_test({"quests": [
@@ -257,10 +267,10 @@ func _unit_tests() -> void:
 	_game.key_documents_total = 1
 	_game.register_key_document("d1")
 	_bus.document_found.emit("d1")
-	_check.call(_quest.is_completed("t_docs"),
+	_ck(_quest.is_completed("t_docs"),
 			"unit: documents_key condition completes when all key docs found")
 	# [22] Автосейв: quest-причина только без перехода; chapter-причина от Game.
-	_check.call(_saves.has("chapter:part1")
+	_ck(_saves.has("chapter:part1")
 			and not _saves.has("quest:q_intro_prep")
 			and _saves.has("quest:q_finale_decision"),
 			"unit: autosave reasons — quest only without transition")
@@ -270,14 +280,14 @@ func _unit_tests() -> void:
 	_game.set_chapter("intro")
 	before_o = _objs.size()
 	_game.set_flag("beat_part1")
-	_check.call(_objs.size() == before_o + 1 and _game.chapter == "part1",
+	_ck(_objs.size() == before_o + 1 and _game.chapter == "part1",
 			"unit: guard — exactly one objective emission per transition")
 	# [24] Флип-флоп глав не дублирует журнал.
 	jb = _journal.size()
 	_game.set_chapter("part1")
 	_game.set_chapter("intro")
 	_game.set_chapter("part1")
-	_check.call(_journal.size() == jb,
+	_ck(_journal.size() == jb,
 			"unit: chapter flip-flop does not duplicate journal entries")
 
 
@@ -298,12 +308,12 @@ func _scene_tests() -> void:
 	_quest.load_data_for_test(null)
 	_bus.puzzle_solved.emit("power")
 	await _frames(2)
-	_check.call(_game.chapter == "" and not _quest.is_completed("q_part3_power"),
+	_ck(_game.chapter == "" and not _quest.is_completed("q_part3_power"),
 			"scene: MAIN_MENU — no quest progression")
 	# [25] HUD: канон intro и активное задание после новой игры.
 	_game.start_new_game()
 	await _frames(1)
-	_check.call(_hud.get_objective_text() == CANON["intro"]
+	_ck(_hud.get_objective_text() == CANON["intro"]
 			and _quest.get_active_id() == "q_intro_prep",
 			"scene: HUD objective canon intro and active quest after new game")
 	# [26] override-контракт HUD и возврат канона главой.
@@ -312,7 +322,7 @@ func _scene_tests() -> void:
 	var over: bool = _hud.get_objective_text() == "тест"
 	_game.set_chapter("part1")
 	await _frames(1)
-	_check.call(over and _hud.get_objective_text() == CANON["part1"],
+	_ck(over and _hud.get_objective_text() == CANON["part1"],
 			"scene: HUD override then chapter canon restore")
 	# [27] part3: авто-включение радио есть, задание не завершено, бита нет.
 	_game.set_chapter("part3")
@@ -321,13 +331,13 @@ func _scene_tests() -> void:
 	var rs := get_node_or_null("/root/RadioSystem")
 	if rs:
 		radio_on = rs.is_on()
-	_check.call(radio_on and not _quest.is_completed("q_part2_docs")
+	_ck(radio_on and not _quest.is_completed("q_part2_docs")
 			and not _game.has_flag("beat_part3"),
 			"scene: part3 radio auto-on, quest not completed, no beat flag")
 	# [28] puzzle power в part3: переход finale, канон HUD, канон радио один.
 	_bus.puzzle_solved.emit("power")
 	await _frames(1)
-	_check.call(_game.chapter == "finale"
+	_ck(_game.chapter == "finale"
 			and _hud.get_objective_text() == CANON["finale"]
 			and _radio_started.size() == 1,
 			"scene: puzzle power transitions finale, HUD canon, radio canon once")
@@ -344,7 +354,7 @@ func _scene_tests() -> void:
 	var kept: bool = _quest.is_completed("q_part3_power")
 	_game.set_chapter("part3")
 	await _frames(2)
-	_check.call(kept and _radio_started.size() == 1
+	_ck(kept and _radio_started.size() == 1
 			and _hud.get_objective_text() == CANON["part3"],
 			"scene: save emulation — completed survives, canon once, objective")
 

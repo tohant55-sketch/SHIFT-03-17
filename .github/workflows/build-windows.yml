@@ -76,7 +76,7 @@ jobs:
       - name: Run headless tests
         run: |
           set -o pipefail
-          godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
+          timeout -k 10 600 godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
 
       - name: Test diagnostics
         if: always()
