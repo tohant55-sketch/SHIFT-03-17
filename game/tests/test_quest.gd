@@ -6,6 +6,7 @@ extends Node
 ##           авто-включение радио без завершения задания, переход по puzzle,
 ##           MAIN_MENU-блокировка, эмуляция сохранения.
 
+const GameScript := preload("res://autoload/game.gd")
 const HudScript := preload("res://ui/hud.gd")
 const InvScript := preload("res://systems/inventory/inventory_system.gd")
 
@@ -175,7 +176,7 @@ func _unit_tests() -> void:
 			{"id": "t_m", "chapter": "part2", "objective": "o",
 			"conditions": [{"type": "flag", "id": "mm"}],
 			"completes_chapter": ""}]})
-	_game.state = _game.State.MAIN_MENU
+	_game.state = GameScript.State.MAIN_MENU
 	await _frames(1)
 	_game.set_flag("mm")
 	await _frames(1)

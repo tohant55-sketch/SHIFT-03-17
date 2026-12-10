@@ -7,6 +7,7 @@ extends Node
 ## Контракт W3.1: beat-флаги читает через Game.has_flag; сам EventSystem не
 ## вызывает; наружу — read-only API is_completed/get_completed/get_active_id.
 
+const GameScript := preload("res://autoload/game.gd")
 const DATA_PATH := "res://data/quests.json"
 
 ## Канон GDD §2.3 / hud.gd::OBJECTIVES — fallback при отсутствии/битом файле.
@@ -305,7 +306,7 @@ func _reevaluate() -> void:
 	var game := _game()
 	if game == null or _applying:
 		return
-	if int(game.state) != int(game.State.PLAYING):
+	if int(game.state) != int(GameScript.State.PLAYING):
 		return
 	var q := _quest_by_id(_active_id)
 	if q.is_empty():
@@ -344,7 +345,7 @@ func _condition_met(d: Dictionary) -> bool:
 			met = game2 != null and game2.all_key_documents_found()
 		"decision":
 			var game3 := _game()
-			met = game3 != null and int(game3.state) == int(game3.State.DECISION)
+			met = game3 != null and int(game3.state) == int(GameScript.State.DECISION)
 		_:
 			push_warning("QuestSystem: неизвестный тип условия '%s'" % ctype)
 			met = false
