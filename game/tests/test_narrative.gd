@@ -25,6 +25,7 @@ const GameScript := preload("res://autoload/game.gd")
 const ItemScript := preload("res://narrative/narrative_item.gd")
 const InvScript := preload("res://systems/inventory/inventory_system.gd")
 const PuzzleScript := preload("res://puzzles/puzzle_power.gd")
+const DbScript := preload("res://autoload/narrative_db.gd")
 
 const ROOMS := ["exterior", "corridor", "radio", "generator", "living", "archive"]
 const KEY_IDS := ["doc_locker_note", "doc_photo", "doc_logbook"]
@@ -33,7 +34,7 @@ const TARGET := [false, true, true, false]
 var _check: Callable
 var _bus: Node
 var _game: Node
-var _db: Node
+var _db: DbScript
 var _quest: Node
 var _station: Node
 var _player: Node
@@ -50,7 +51,7 @@ func run(check: Callable) -> void:
 	_check = check
 	_bus = get_node_or_null("/root/EventBus")
 	_game = get_node_or_null("/root/Game")
-	_db = get_node_or_null("/root/NarrativeDB")
+	_db = get_node_or_null("/root/NarrativeDB") as DbScript
 	_quest = get_node_or_null("/root/QuestSystem")
 	if _bus:
 		_bus.document_found.connect(_on_doc)
