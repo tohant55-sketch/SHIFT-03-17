@@ -493,8 +493,11 @@ func _state_tests() -> void:
 	var armed := await _arm("ev_window_living", "part2", POS_LIVING,
 			{"presence": 0.45, "look": LOOK_WINDOW})
 	var done := await _await_finished("ev_window_living", 15.0)
+	# finished эмитируется В НАЧАЛЕ fade_out (§5.2), а фигура гаснет по его
+	# окончании (§7.4): «скрыта» наблюдается после снятия, а не в тот же кадр.
+	var settled3 := await _await_phase("DORMANT", 6.0)
 	var after := _dbg()
-	_ck(armed and done and _emit_count("ev_window_living") == 1
+	_ck(armed and done and settled3 and _emit_count("ev_window_living") == 1
 			and _started_count("ev_window_living") == 1
 			and _finished_count("ev_window_living") == 1
 			and _outcome_of("ev_window_living") == "seen"
@@ -509,9 +512,12 @@ func _state_tests() -> void:
 	_bus.power_state_changed.emit(false)
 	var both := await _arm("ev_window_living", "part2", POS_LIVING,
 			{"presence": 0.60, "look": LOOK_AWAY_LIVING})
+	# enemy_event/event_started — это вход в ACTIVE (§5.2), то есть конец fade_in
+	# 0.9 с: считать эмиссии можно дождавшись её, а не через 4 кадра ARMED.
+	var started4 := await _await_event("ev_window_living", 10.0)
 	var picked := String(_enemy.get_active_event())
 	var solo := _en_started.size() == 1 and _started_count("ev_corridor_whisper_wall") == 0
-	_ck(both and picked == "ev_window_living" and solo,
+	_ck(both and started4 and picked == "ev_window_living" and solo,
 			"enemy: EN-S4a one concurrent manifestation, priority 2 beats priority 5")
 	# Ничья по priority решается порядком в данных (§5.3 п.5). В копии данных
 	# ev_corridor_whisper_wall получает тот же priority 2, что и ev_window_living:
@@ -656,12 +662,11 @@ func _state_tests() -> void:
 	_game.set_chapter("part1")
 	await _place(POS_CORRIDOR, LOOK_AWAY_CORRIDOR)
 	_set_presence(0.40)
-	var first := await _await_finished("ev_corridor_steps", 15.0)
+	var first := await _await_finished_holding("ev_corridor_steps", 1, 15.0, 0.40)
 	var per_first := int((_dbg()["per_chapter"] as Dictionary).get("ev_corridor_steps", 0))
-	var second := await _await_true(Callable(self, "_finished_at_least")
-			.bind("ev_corridor_steps", 2), 40.0)
+	var second := await _await_finished_holding("ev_corridor_steps", 2, 40.0, 0.40)
 	var per_second := int((_dbg()["per_chapter"] as Dictionary).get("ev_corridor_steps", 0))
-	await _await_true(Callable(self, "_finished_at_least").bind("ev_corridor_steps", 3), 25.0)
+	await _await_finished_holding("ev_corridor_steps", 3, 25.0, 0.40)
 	var third := _finished_count("ev_corridor_steps")
 	_game.set_chapter("part2")
 	await _frames(4)
@@ -689,7 +694,10 @@ func _state_tests() -> void:
 			and (_dbg()["suppress_reasons"] as Array).has("tree_paused")
 	get_tree().paused = false
 	var resumed := await _await_finished("ev_window_living", 15.0)
-	_ck(reached and frozen and resumed and _outcome_of("ev_window_living") == "unseen"
+	# DORMANT наступает по completed (после fade_out 0.35 с), а не вместе с finished.
+	var settled8 := await _await_phase("DORMANT", 6.0)
+	_ck(reached and frozen and resumed and settled8 \
+			and _outcome_of("ev_window_living") == "unseen"
 			and _phase() == "DORMANT",
 			"enemy: EN-S8a tree pause freezes clock/hold/presence, resumes after unpause")
 	# Открытая панель осмотра: та же поперечная пауза (стадия не движется), причина
@@ -761,16 +769,21 @@ func _state_tests() -> void:
 	var had_flag: bool = _game.has_flag("enemy:ev_window_living")
 	_game.start_new_game()
 	_enemy.reset_for_new_playthrough()
-	await _frames(6)
+	# Снимок сразу после сброса (§8.2): _clock обнулён, а последующие кадры снова
+	# его двигают — часы директора идут всегда, пока он в дереве (§5.1).
 	var d := _dbg()
-	var clean: bool = is_equal_approx(float(_enemy.get_presence()), 0.0) \
+	var presence0 := float(_enemy.get_presence())
+	await _frames(6)
+	var hidden10: bool = not bool(_dbg()["figure_visible"]) \
+			and not bool(_dbg()["screen_visible"])
+	var clean: bool = is_equal_approx(presence0, 0.0) \
 			and is_equal_approx(float(d["clock"]), 0.0) \
 			and not _game.has_flag("enemy:ev_window_living") \
 			and not _enemy.is_event_fired("ev_window_living") \
 			and int((d["per_chapter"] as Dictionary).get("ev_window_living", -1)) == 0 \
 			and (d["outcome_history"] as Dictionary).is_empty() \
 			and (d["outcome_log"] as Array).is_empty() \
-			and not bool(d["figure_visible"]) and not bool(d["screen_visible"]) \
+			and hidden10 \
 			and String(d["phase"]) == "DORMANT" and String(d["armed_event"]) == ""
 	await _reset_play()
 	var again := await _arm("ev_window_living", "part2", POS_LIVING,

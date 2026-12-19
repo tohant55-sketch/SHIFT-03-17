@@ -388,6 +388,24 @@ func _await_phase(phase: String, budget: float) -> bool:
 	return await _await_true(Callable(self, "_phase_is").bind(phase), budget)
 
 
+## Ожидание N завершений проявления с удержанием присутствия (test-only хук §5.4).
+## Повторяемые проявления идут через cooldown >= 20 с (§4.2), а спад в покое
+## 0.045/с (§3.3) за это время уводит напряжение ниже порога пула: в партии его
+## поддерживает поведение игрока, в проверке ЛИМИТА ПОВТОРОВ уровень задаётся
+## явно, чтобы проверялся лимит, а не модель спада (её проверяют EN-S5/EN-S6).
+## Длительность ожиданий и ожидаемые исходы не меняются.
+func _await_finished_holding(event_id: String, count: int, budget: float,
+		presence: float) -> bool:
+	Engine.time_scale = 4.0
+	var waited := 0.0
+	while waited < budget and _finished_count(event_id) < count:
+		_set_presence(presence)
+		await _wait(0.5)
+		waited += 0.5
+	Engine.time_scale = 1.0
+	return _finished_count(event_id) >= count
+
+
 ## Последний исход события: сначала журнал локальных сигналов (точнее), затем
 ## get_outcome_history() директора (§5.4).
 func _outcome_of(event_id: String) -> String:

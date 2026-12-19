@@ -299,6 +299,12 @@ func _validate_event(d: Dictionary) -> Dictionary:
 		"once": once,
 		"pool": str(d.get("pool", "")),
 		"priority": int(d["priority"]),
+		# cooldown и max_per_chapter проверяет _validate_common(); в нормализованном
+		# событии они ОБЯЗАНЫ оставаться: рантайм читает их из event_by_id() —
+		# длительность COOLDOWN (§5.1) и лимит повторов на главу (§7.4). Без них
+		# фаза COOLDOWN не наступала, а повторяемые проявления шли без задержки.
+		"cooldown": num_or(d, "cooldown", 0.0),
+		"max_per_chapter": int(d.get("max_per_chapter", 1)),
 		"trigger": trigger,
 		"manifest": manifest,
 		"notice": _validate_notice(d.get("notice", null), eid, kind),
