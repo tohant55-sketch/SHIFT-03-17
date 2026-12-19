@@ -437,7 +437,7 @@ func _scene_tests() -> void:
 	var crouch19 := bool(_player.crouching)
 	Input.action_release("crouch")
 	await _frames(6)
-	var move19 := String(_player.get_move_state()) != ""
+	var move19 := int(_player.get_move_state()) == int(PlayerController.MoveState.IDLE)
 	_ck(idle19 and int(_game.state) == state19 and state19 == int(GameScript.State.PLAYING)
 			and Input.mouse_mode == mouse19 and bool(_player.active)
 			and not get_tree().paused and crouch19 and move19

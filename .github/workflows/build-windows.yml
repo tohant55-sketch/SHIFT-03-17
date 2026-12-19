@@ -93,6 +93,12 @@ jobs:
           FAILS=$(grep -cE "^FAIL: " tests.log || true)
           MARK=$(grep -E "^=== " tests.log | tail -1 || true)
           echo "::notice::TEST_COUNTS fail_lines=$FAILS last_mark=$MARK"
+          # W3.2: список проваленных проверок и хвост лога — без них известно
+          # только число провалов (run 50529614285: fail_lines=29 без имён).
+          FAILS_ALL=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_FAILS $FAILS_ALL"
+          TAIL60=$(tail -60 tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_TAIL60 $TAIL60"
           grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
             | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
           tail -15 tests.log \
