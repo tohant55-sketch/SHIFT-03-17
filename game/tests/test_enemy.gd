@@ -437,6 +437,14 @@ func _broken_data_tests(data: RefCounted, _rep: Dictionary) -> void:
 			and String(_phase()) == "INACTIVE" and _enemy.get_active_event() == "",
 			"enemy: EN-D14d broken data in a live world starts no manifestation")
 	# Production-путь возвращается тем же тест-хуком (§5.4): данные снова из файла.
+	# Изоляция сетапа: EN-D14d оставляет мир в триггерном состоянии (part2, жилая
+	# зона, присутствие 1.0, взгляд на точку окна), поэтому после возврата
+	# валидных данных директор за те же 4 кадра честно вооружает и стартует
+	# ev_window_living (§5.3 — оценка каждый кадр) и фаза DORMANT не наблюдалась.
+	# Присутствие снимается до floor[part2] = 0.22: это ниже порога пула ambient
+	# 0.30 (§7.2), то есть кандидатов нет ни у одного из восьми проявлений.
+	# Ожидание DORMANT (§5.1: валидные данные -> DORMANT) не ослабляется.
+	_set_presence(0.0)
 	_enemy.set_data_path_for_test(ENEMY_PATH)
 	await _frames(4)
 	var back := _dbg()
