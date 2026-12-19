@@ -16,6 +16,8 @@ const TestRadio := preload("res://tests/test_radio.gd")
 const TestQuest := preload("res://tests/test_quest.gd")
 const TestPower := preload("res://tests/test_power.gd")
 const TestNarrative := preload("res://tests/test_narrative.gd")
+const TestEvents := preload("res://tests/test_events.gd")
+const TestEventsCritical := preload("res://tests/test_events_critical.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -95,6 +97,28 @@ func _ready() -> void:
 	await nr.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_n, "runner: narrative data module executed")
 	nr.free()
+
+	# W3.1: модули событий идут последними — они создают собственные сцены
+	# (world/station, player, main) и в конце возвращают Game в меню, чтобы не
+	# влиять на остальные модули и на итоговый отчёт. Два модуля вместо одного —
+	# ограничение gdlint max-file-lines (1000) при общей базе
+	# tests/event_test_base.gd.
+	var ev: Node = TestEvents.new()
+	add_child(ev)
+	var before_e := _passed + _failed
+	await ev.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_e, "runner: events module executed")
+	ev.free()
+
+	# W3.1, второй модуль событий: последовательность 03:17 и сквозное
+	# прохождение на реальной main.tscn (docs/W3-1-PLAN.md §13, EV-I11..I21).
+	var ec: Node = TestEventsCritical.new()
+	add_child(ec)
+	var before_c := _passed + _failed
+	await ec.run(Callable(self, "_check"))
+	_check(_passed + _failed > before_c, "runner: events critical module executed")
+	ec.free()
+
 	_report()
 
 func _check(cond: bool, test_name: String) -> void:

@@ -6,11 +6,17 @@ extends Puzzle
 ## переключателей щита (data/puzzles.json). Успех: power_state_changed(true),
 ## puzzle_solved("power"), request_autosave (база Puzzle); переход part3→finale
 ## выполняет QuestSystem (W2.3) по puzzle_solved.
+## W3.1: головоломка доступна только ПОСЛЕ сюжетного отключения — источник
+## истины флаг blackout_part3 (его ставит EventSystem после естественного
+## завершения реплики 03:17), а не факт входа в part3.
 
 const DATA_PATH := "res://data/puzzles.json"
 const DEFAULT_SWITCHES := [false, true, true, false]
 const FUSE_DEFAULT := "spare_fuse"
 const PANEL_ID := "workshop_panel"
+## Флаг сюжетного отключения (W3.1). Совпадает с part3_sequence.blackout_flag
+## в data/story.json; расхождение ловит валидация EventSystem.
+const BLACKOUT_FLAG := "blackout_part3"
 
 var _target: Array = []
 var _fuse_id: String = FUSE_DEFAULT
@@ -63,6 +69,16 @@ func is_solved() -> bool:
 	return _solved
 
 
+## W3.1: блекаут активен — сюжетное отключение произошло и питание ещё не
+## восстановлено. Флаг означает «отключение произошло», а не «питания нет»:
+## после решения головоломки он остаётся в Game.story_flags как факт сюжета.
+func is_blackout_active() -> bool:
+	if _solved:
+		return false
+	var game := get_node_or_null("/root/Game")
+	return game != null and game.has_flag(BLACKOUT_FLAG)
+
+
 func get_switches() -> Array:
 	return _switches.duplicate()
 
@@ -99,15 +115,28 @@ func set_state(data: Dictionary) -> void:
 			bus.power_state_changed.emit(true)
 
 
-func try_solve(input: Dictionary) -> bool:
+## Все предусловия решения одним предикатом (порядок проверок сохранён):
+## ещё не решено, глава part3, сюжетное отключение активно (W3.1), комбинация
+## верна, предохранитель готов.
+func _solve_allowed(input: Dictionary) -> bool:
 	if _solved:
 		return false
 	var game := get_node_or_null("/root/Game")
 	if game == null or String(game.chapter) != "part3":
 		return false
+	if not is_blackout_active():
+		# W3.1, двойная защита (вторая линия): прямой вызов try_solve в обход
+		# SwitchboardUI до сюжетного отключения отклоняется — предохранитель не
+		# расходуется, power_state_changed/puzzle_solved не эмитятся, finale
+		# недостижима раньше критической сцены 03:17.
+		return false
 	if not _input_matches(input):
 		return false
-	if not _fuse_ready():
+	return _fuse_ready()
+
+
+func try_solve(input: Dictionary) -> bool:
+	if not _solve_allowed(input):
 		return false
 	var inv := _inventory()
 	if inv != null and inv.has_item(_fuse_id):

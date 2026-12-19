@@ -3,7 +3,10 @@ extends Node
 ## W1.3: единая локация метеостанции вместо песочницы.
 ## W1.4: система взаимодействия (луч из камеры, подсказка, E, осмотр предметов).
 ## W1.5: фонарь (SpotLight3D, заряд, батареи) на креплении камеры.
-## Автоload EventBus / Game / InputDefaults сохранены без изменений.
+## W3.1: сцен-локальный EventSystem (сюжетные вехи GDD §2.3) и режим
+## экспортной проверки данных STORY_PROBE.
+## Автоload EventBus / Game / InputDefaults сохранены без изменений;
+## порядок autoload не меняется (EventSystem — не autoload).
 
 const PlayerScene := preload("res://player/player_controller.tscn")
 const StationScene := preload("res://world/station.tscn")
@@ -12,6 +15,7 @@ const InspectScript := preload("res://ui/inspect_panel.gd")
 const SubtitleScript := preload("res://ui/subtitle_label.gd")
 const FlashlightScript := preload("res://systems/flashlight/flashlight_system.gd")
 const InventoryScript := preload("res://systems/inventory/inventory_system.gd")
+const EventScript := preload("res://systems/events/event_system.gd")
 
 var _station: Station
 var _player: PlayerController
@@ -20,16 +24,25 @@ var _flashlight: FlashlightSystem
 var _inventory: InventorySystem
 var _inspect: CanvasLayer
 var _hud: Hud
+var _events: EventSystem
 
 func _ready() -> void:
+	if _run_story_probe():
+		return
 	var game := get_node_or_null("/root/Game")
 	if game:
 		game.start_new_game()
+	var radio := get_node_or_null("/root/RadioSystem")
+	if radio and radio.has_method("reset_for_new_playthrough"):
+		# F16 (W3.1): состояние приёмника не должно переживать новую игру —
+		# иначе во втором прохождении нет ни авто-включения, ни реплики 03:17.
+		radio.call("reset_for_new_playthrough")
 	_load_station()
 	_spawn_player()
 	_setup_inventory()
 	_setup_interaction()
 	_setup_flashlight()
+	_setup_events()
 	_build_ui()
 
 func _load_station() -> void:
@@ -63,6 +76,59 @@ func _setup_flashlight() -> void:
 	_flashlight.name = "Flashlight"
 	_player.get_flashlight_mount().add_child(_flashlight)
 	_flashlight.setup(_player)
+
+## W3.1: EventSystem создаётся после игровых систем и до UI — к этому моменту
+## существуют Station, Player, Inventory и InteractionController, то есть все
+## источники наблюдаемых событий. Узел сцен-локальный: порядок autoload в
+## project.godot не меняется. Начальную синхронизацию EventSystem выполняет сам
+## (chapter_changed("intro") он не получает: start_new_game() уже отработал).
+func _setup_events() -> void:
+	_events = EventScript.new()
+	_events.name = "EventSystem"
+	add_child(_events)
+
+## STORY_PROBE (W3.1, docs/W3-1-PLAN.md §12.3): проверка production-данных в
+## собранном PCK. Режим не входит в обычную игру: станция, игрок и UI не
+## создаются, процесс завершается штатным get_tree().quit(code).
+## Аргументы после "--": --story-probe --story-probe-token=<token>
+## --story-probe-out=<путь>. Маркер "STORY_PROBE {json}" печатается в stdout,
+## пишется в user://story_probe.txt и в путь из --story-probe-out (stdout у
+## Windows-release EXE с export_console_wrapper=0 не гарантирован).
+func _run_story_probe() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		args = OS.get_cmdline_args()
+	if not args.has("--story-probe"):
+		return false
+	var token := _arg_value(args, "--story-probe-token=")
+	var out_path := _arg_value(args, "--story-probe-out=")
+	var probe: EventSystem = EventScript.new()
+	probe.name = "EventSystemProbe"
+	add_child(probe)
+	var report: Dictionary = probe.get_probe_report()
+	report["probe"] = "story"
+	report["token"] = token
+	var payload := JSON.stringify(report)
+	print("STORY_PROBE " + payload)
+	_write_probe(payload, "user://story_probe.txt")
+	if out_path != "":
+		_write_probe(payload, out_path)
+	get_tree().quit(0 if bool(report.get("ok", false)) else 1)
+	return true
+
+static func _write_probe(payload: String, path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_error("STORY_PROBE: не удалось записать '%s'" % path)
+		return
+	f.store_string(payload)
+	f.close()
+
+static func _arg_value(args: PackedStringArray, prefix: String) -> String:
+	for arg: String in args:
+		if arg.begins_with(prefix):
+			return arg.substr(prefix.length())
+	return ""
 
 func _build_ui() -> void:
 	# HUD (W1.7) создаётся до prompt/inspect: layer 2 ниже их 5 и 6.

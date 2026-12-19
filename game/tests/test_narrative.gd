@@ -359,6 +359,10 @@ func _scene_tests() -> void:
 		_game.set_flag("beat_part3")
 		await _settle()
 	var part3: String = _game.chapter
+	# W3.1: решение доступно только после сюжетного отключения (флаг ставит
+	# EventSystem по естественному завершении реплики 03:17; событийный слой
+	# проверяет test_events.gd, здесь — только регресс цепочки W2.4).
+	_game.set_flag(PuzzleScript.BLACKOUT_FLAG, true)
 	_inv.add_item("spare_fuse")
 	var s0: int = _solved.size()
 	var solved: bool = _puzzle.try_solve({"switches": TARGET})

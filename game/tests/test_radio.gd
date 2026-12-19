@@ -329,14 +329,39 @@ func _scene_tests() -> void:
 	_check.call(_hud.get_clock_text() == "03:17"
 		and _hud.get_objective_text().contains("восстановить питание"),
 		"scene: hud follows chapter, radio independent")
-	# [SC6] Новая игра и повторный part3: канон не воспроизводится повторно.
+	# [SC6] W3.1 (F16) — изменение ожидаемого поведения:
+	# старое: после start_new_game() канон part3 НЕ воспроизводился повторно
+	# («scene: canon not replayed after new game (once)»).
+	# почему неверно: ожидание фиксировало дефект F16 — состояние приёмника
+	# (_played, _auto_on_fired, питание, частота) переживало новую игру, поэтому
+	# во втором прохождении не было ни авто-включения в 03:17, ни ключевой
+	# реплики, ни блекаута: сюжетная последовательность GDD §2.3 становилась
+	# недостижимой. Однократность once относится к ОДНОМУ прохождению.
+	# новая проверка: новая игра сбрасывает приёмник, авто-включение и канон
+	# работают повторно; однократность внутри прохождения сохранена ([SC7]).
 	_game.start_new_game()
 	await _frames(3)
+	_check.call(not _radio.is_on() and _radio.get_finish_reason() == ""
+			and is_equal_approx(_radio.get_frequency(), 148.5)
+			and not _radio.is_played("r_part3_maxim"),
+			"scene: W3.1 F16 — new game resets receiver, played registry, frequency")
 	var cbase := _started.size()
 	_game.set_chapter("part3")
 	await _frames(4)
-	_check.call(_started.size() == cbase,
-		"scene: canon not replayed after new game (once)")
+	_check.call(_started.size() == cbase + 1 and _radio.is_on()
+			and _subs.is_subtitle_visible()
+			and _subs.get_subtitle_text().contains(CANON_PART3),
+			"scene: W3.1 F16 — canon replayed in second playthrough (auto-on restored)")
+	# [SC7] once внутри одного прохождения: повторный вход в part3 канон не
+	# дублирует (реестр played жив, пока игра не сброшена).
+	var obase := _started.size()
+	_game.set_chapter("part2")
+	await _frames(2)
+	_game.set_chapter("part3")
+	await _frames(4)
+	_check.call(_started.size() == obase
+			and _count_id("r_part3_maxim") == cbase + 1 and _radio.is_on(),
+			"scene: once intact within a playthrough — no canon duplicate on re-entry")
 
 func _find_receiver(node: Node) -> Node:
 	if node.name == "RadioControl":

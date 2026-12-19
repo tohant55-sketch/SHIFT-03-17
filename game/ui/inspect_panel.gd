@@ -19,6 +19,9 @@ var _restore_active: bool = false
 
 func _ready() -> void:
 	layer = 6
+	# W3.1: группа для RadioSystem — старт реплики 03:17 откладывается, пока
+	# панель открыта (layer 6 перекрывает SubtitleLabel layer 3).
+	add_to_group("inspect_panel")
 	_build()
 	var bus := get_node_or_null("/root/EventBus")
 	if bus:

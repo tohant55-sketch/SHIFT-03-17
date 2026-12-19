@@ -1,9 +1,12 @@
 class_name SwitchboardPanel
 extends Interactable
 ## SwitchboardPanel — электрощит головоломки питания (W2.4, GDD §5.1).
-## part3 и не решено: открывает SwitchboardUI (тумблеры + применить).
-## До part3 и после решения: статус через существующий InspectPanel
-## (inspection_requested), без новых слоёв UI. main_breaker (W1.4) не трогает.
+## part3, сюжетное отключение произошло и не решено: открывает SwitchboardUI
+## (тумблеры + применить). До part3, до блекаута и после решения: статус через
+## существующий InspectPanel (inspection_requested), без новых слоёв UI.
+## main_breaker (W1.4) не трогает.
+## W3.1: гейт блекаута — первая линия двойной защиты (вторая в PuzzlePower
+## .try_solve): UI щита не открывается раньше критической сцены 03:17.
 
 const GameScript := preload("res://autoload/game.gd")
 const UiScript := preload("res://ui/switchboard_ui.gd")
@@ -53,7 +56,10 @@ func _perform(_actor: Node3D) -> bool:
 			bus.inspection_requested.emit("Электрощит",
 					"Питание станции восстановлено.")
 		return true
-	if not playing or String(game.chapter) != "part3":
+	if not playing or String(game.chapter) != "part3" \
+			or not puzzle.is_blackout_active():
+		# W3.1: до сюжетного отключения щит штатный — UI не открывается,
+		# попытка решения невозможна (двойная защита с PuzzlePower.try_solve).
 		if bus:
 			bus.inspection_requested.emit("Электрощит", "Питание штатное.")
 		return true

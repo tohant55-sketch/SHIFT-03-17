@@ -356,22 +356,51 @@ func _scene_tests() -> void:
 			and _hud.get_objective_text() == CANON["finale"]
 			and _radio_started.size() == 1,
 			"scene: puzzle power transitions finale, HUD canon, radio canon once")
-	# [30] Эмуляция сохранения: completed пережит, канон радио не повторен.
-	var st: Dictionary = _quest.get_state()
-	var js := JSON.stringify(st)
-	_game.start_new_game()
-	await _frames(1)
+	# [30] Эмуляция сохранения (контракт W4.2): completed пережит, канон радио
+	# не повторен.
+	# W3.1 — изменение ожидаемого поведения:
+	# старое: эмуляция выполнялась как start_new_game() + QuestSystem.set_state().
+	# почему неверно: start_new_game() — это НОВАЯ игра, а не восстановление;
+	#   после фикса F16 она обязана сбрасывать приёмник (иначе во втором
+	#   прохождении нет реплики 03:17), поэтому «канон не повторен» через
+	#   start_new_game() больше не достижим и не является сценарием сохранения.
+	# новая проверка: состояние трёх владельцев (Game, QuestSystem, RadioSystem)
+	#   сериализуется и применяется через set_state БЕЗ start_new_game() — ровно
+	#   тот порядок, который зафиксирован для SaveSystem W4.2 (план §10).
+	#   Покрытие строже: дополнительно проверяется, что восстановление не
+	#   эмитит chapter_changed и не запускает канон повторно.
+	var snap := {
+		"game": _game.get_state(),
+		"quest": _quest.get_state(),
+	}
+	var rs: Node = get_node_or_null("/root/RadioSystem")
+	if rs:
+		snap["radio"] = rs.get_state()
+	var js := JSON.stringify(snap)
+	var ch_before: String = _game.chapter
 	var back: Dictionary = {}
 	var pv: Variant = JSON.parse_string(js)
 	if typeof(pv) == TYPE_DICTIONARY:
 		back = pv as Dictionary
-	_quest.set_state(back)
+	# Имитация перезапуска процесса: меню, пустой прогресс, приёмник сброшен.
+	_game.return_to_menu()
+	_quest.reset_for_new_playthrough()
+	if rs:
+		rs.set_state({})
+	await _frames(1)
+	# Порядок восстановления W4.2: Game → QuestSystem → RadioSystem.
+	_game.set_state(back.get("game", {}) as Dictionary)
+	_quest.set_state(back.get("quest", {}) as Dictionary)
+	if rs:
+		rs.set_state(back.get("radio", {}) as Dictionary)
 	var kept: bool = _quest.is_completed("q_part3_power")
+	var restored_chapter: String = _game.chapter
 	_game.set_chapter("part3")
 	await _frames(2)
 	_ck(kept and _radio_started.size() == 1
+			and restored_chapter == ch_before
 			and _hud.get_objective_text() == CANON["part3"],
-			"scene: save emulation — completed survives, canon once, objective")
+			"scene: save emulation via set_state (W4.2 order) — completed survives, canon once")
 
 
 func _cleanup() -> void:

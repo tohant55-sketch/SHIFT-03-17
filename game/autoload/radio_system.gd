@@ -8,12 +8,29 @@ extends Node
 ## Состояние — собственные get_state()/set_state() (паттерн W1.5/W1.6):
 ## владелец файла сохранений (SaveSystem W4.2) вызывает их напрямую;
 ## в Game.get_state() радио не включается (контракт W1.1 не меняется).
+##
+## W3.1 (docs/W3-1-PLAN.md §6, §8):
+## - причина завершения передачи фиксируется до эмиссии radio_message_finished и
+##   читается через read-only get_finish_reason(); контракт EventBus не меняется
+##   (сигнал остаётся одноаргументным). Блекаут 03:17 даёт только FINISH_NATURAL.
+## - guard_message()/rearm_message(): временная защита канонической реплики от
+##   ручного выключения и детерминированное доигрывание незавершённой сцены.
+## - старт реплики откладывается, пока открыт InspectPanel (layer 6 > layer 3).
+## - reset_for_new_playthrough(): дефект F16 — состояние приёмника переживало
+##   новую игру, поэтому во втором прохождении не было ни авто-включения, ни
+##   ключевой реплики.
 
 const GameScript := preload("res://autoload/game.gd")
 
 const DATA_PATH := "res://data/radio.json"
 const DEFAULT_FREQUENCIES: Array[float] = [148.5, 121.3, 87.9]
 const DEFAULT_DURATION := 6.0
+
+## Причины завершения передачи (W3.1): natural — истекло время в _process;
+## interrupted — ручное power_off(); state_reset — программный set_state().
+const FINISH_NATURAL := "natural"
+const FINISH_INTERRUPTED := "interrupted"
+const FINISH_STATE_RESET := "state_reset"
 
 var _is_on: bool = false
 var _frequencies: Array[float] = []
@@ -24,6 +41,11 @@ var _auto_on_fired: bool = false
 var _chapter: String = ""
 var _current: Dictionary = {}
 var _current_left: float = 0.0
+## Причина последнего завершения; пустая строка — завершений ещё не было.
+var _finish_reason: String = ""
+## Защищённое сообщение (W3.1): пока защита стоит, power_off()/toggle()
+## отклоняются. Пустая строка — защиты нет.
+var _guard_id: String = ""
 
 func _ready() -> void:
 	_load_data()
@@ -35,7 +57,7 @@ func _process(delta: float) -> void:
 	if _current.size() > 0:
 		_current_left -= delta
 		if _current_left <= 0.0:
-			_finish_current()
+			_finish_current(FINISH_NATURAL)
 		return
 	if not _is_on or not _active_play():
 		return
@@ -102,9 +124,13 @@ func power_on() -> bool:
 func power_off() -> bool:
 	if not _is_on:
 		return false
+	if _guard_id != "":
+		# W3.1 §6: критическая реплика не может быть прервана вручную —
+		# выключение отклоняется до её естественного завершения.
+		return false
 	_is_on = false
 	if _current.size() > 0:
-		_finish_current()
+		_finish_current(FINISH_INTERRUPTED)
 	return true
 
 func toggle() -> bool:
@@ -133,7 +159,19 @@ func queue_message(entry: Dictionary) -> bool:
 	return true
 
 func _on_chapter(chapter_id: String, _clock: String) -> void:
+	# F16: истинно новая игра распознаётся по тому же предикату, что принят в
+	# QuestSystem._on_chapter (прогресс есть + Game.story_flags пусты).
+	# start_new_game() чистит флаги до эмиссии, загрузка сохранения
+	# chapter_changed не эмитит → состояние сейва не сбрасывается.
+	if chapter_id == "intro" and _has_progress():
+		var game: Node = get_node_or_null("/root/Game")
+		if game != null and (game.story_flags as Dictionary).is_empty():
+			reset_for_new_playthrough()
 	_chapter = chapter_id
+	if chapter_id != "part3":
+		# Защита критической передачи не переживает уход из 03:17: вечная
+		# блокировка приёмника недопустима.
+		_guard_id = ""
 	# GDD §2.3: в 03:17 приёмник включается самостоятельно; однократно
 	# (повторные события главы не дублируют авто-включение).
 	if chapter_id == "part3" and not _auto_on_fired:
@@ -177,6 +215,12 @@ func _try_start_next() -> void:
 			continue
 		if not _trigger_done(msg) or not _freq_matches(msg):
 			continue
+		if mid == _guard_id and _inspect_blocking():
+			# InspectPanel (layer 6) перекрывает SubtitleLabel (layer 3):
+			# реплика не должна пройти за панелью осмотра. Старт откладывается
+			# до закрытия панели; состояние читается из узла, поэтому
+			# пересоздание сцены не оставляет «залипшей» блокировки.
+			return
 		_start(msg)
 		return
 
@@ -200,13 +244,36 @@ func _start(msg: Dictionary) -> void:
 		# Субтитры не зависят от аудио: audio:"" = тишина (уточнение 5).
 		bus.subtitle_requested.emit(speaker, text, duration)
 
-func _finish_current() -> void:
+func _finish_current(reason: String) -> void:
 	var mid := str(_current.get("id", ""))
 	_current = {}
 	_current_left = 0.0
+	# Причина фиксируется ДО эмиссии: сигнал Godot синхронен, поэтому подписчик
+	# (EventSystem) читает значение, относящееся именно к этому завершению.
+	_finish_reason = reason
+	if reason == FINISH_NATURAL and mid != "" and mid == _guard_id:
+		# Естественное завершение снимает защиту штатно.
+		_guard_id = ""
 	var bus := get_node_or_null("/root/EventBus")
 	if bus:
 		bus.radio_message_finished.emit(mid)
+
+
+## InspectPanel открыт — реплика была бы не видна (layer 6 против layer 3).
+func _inspect_blocking() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var panel := tree.get_first_node_in_group("inspect_panel")
+	if panel == null or not panel.has_method("is_open"):
+		return false
+	return bool(panel.call("is_open"))
+
+
+## Прогресс приёмника для предиката новой игры (F16).
+func _has_progress() -> bool:
+	return not _played.is_empty() or _auto_on_fired or _is_on \
+			or not _current.is_empty() or _freq_index != 0
 
 ## Безопасное приведение Variant→bool: конструктор bool() в GDScript 4.7
 ## принимает не всё (bool(String) — ошибка рантайма).
@@ -249,5 +316,80 @@ func set_state(data: Dictionary) -> void:
 			if sid != "" and not _played.has(sid):
 				_played.append(sid)
 	_auto_on_fired = _to_bool(data.get("auto_on_fired", false))
+	# Восстановление состояния снимает защиту (план W3.1 §10, шаг 3): сейв не
+	# может оставить приёмник заблокированным и не даёт «естественного»
+	# завершения — причина state_reset блекаут не вызывает.
+	_guard_id = ""
 	if not _is_on and _current.size() > 0:
-		_finish_current()
+		_finish_current(FINISH_STATE_RESET)
+
+
+# --- W3.1: причина завершения, защита критической передачи, сброс новой игры ---
+
+## Причина последнего radio_message_finished: FINISH_NATURAL /
+## FINISH_INTERRUPTED / FINISH_STATE_RESET; "" — завершений ещё не было.
+## Read-only: контракт EventBus (одноаргументный сигнал) не меняется.
+func get_finish_reason() -> String:
+	return _finish_reason
+
+
+## Read-only: сообщение уже проигрывалось (реестр once). ВНИМАНИЕ: попадание в
+## played означает старт, а не завершение — для ключевой сцены 03:17 источник
+## истины о завершении только FINISH_NATURAL (план W3.1 §10).
+func is_played(message_id: String) -> bool:
+	return _played.has(String(message_id))
+
+
+## Read-only для зонда экспорта: передача фактически загружена в приёмник,
+## а не подменена fallback-данными.
+func has_message(message_id: String) -> bool:
+	for msg: Dictionary in _messages:
+		if str(msg.get("id", "")) == String(message_id):
+			return true
+	return false
+
+
+## Временная защита передачи: пока она стоит, power_off()/toggle() отклоняются.
+## Пустой id снимает защиту. Защита не вечная: её снимают естественное
+## завершение передачи, уход из part3, новая игра и восстановление состояния.
+## tune_next() не блокируется (r_part3_maxim: any_frequency = true).
+func guard_message(message_id: String) -> void:
+	_guard_id = String(message_id)
+
+
+func is_guarded(message_id: String = "") -> bool:
+	if _guard_id == "":
+		return false
+	return message_id == "" or _guard_id == message_id
+
+
+## Детерминированное восстановление незавершённой ключевой сцены (план §10):
+## played содержит id, но блекаута нет → сообщение выводится из played и
+## получает защиту, то есть доигрывается полностью и штатно завершает сцену.
+## Если передача идёт прямо сейчас, из played она не убирается: иначе возможен
+## повторный старт той же реплики.
+func rearm_message(message_id: String) -> bool:
+	var mid := String(message_id)
+	if mid == "":
+		return false
+	_guard_id = mid
+	if is_playing() and str(_current.get("id", "")) == mid:
+		return true
+	return _played.erase(mid)
+
+
+## F16: сброс приёмника при истинно новой игре. Текущая передача снимается БЕЗ
+## эмиссии radio_message_finished — ложное завершение вызвало бы блекаут и
+## сорвало критическую последовательность следующего прохождения. Синтетические
+## queue_message новой игрой не переживают: реестр перечитывается из файла.
+func reset_for_new_playthrough() -> void:
+	_current = {}
+	_current_left = 0.0
+	_played.clear()
+	_auto_on_fired = false
+	_is_on = false
+	_freq_index = 0
+	_chapter = ""
+	_finish_reason = ""
+	_guard_id = ""
+	_load_data()

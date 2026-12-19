@@ -76,7 +76,10 @@ jobs:
       - name: Run headless tests
         run: |
           set -o pipefail
-          timeout -k 10 600 godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
+          # W3.1: модуль test_events.gd играет два полных прохождения (23:00 → 04:00)
+          # реальными механиками и выжидает полный проигрыш радиореплики, поэтому
+          # запас времени увеличен с 600 до 900 секунд. Проверки не ослаблены.
+          timeout -k 10 900 godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
 
       - name: Test diagnostics
         if: always()
@@ -92,6 +95,31 @@ jobs:
           mkdir -p build/out
           godot --headless --path game --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/out/SHIFT_03-17.exe"
           ls -la build/out/
+
+      # W3.1 (docs/W3-1-PLAN.md §12.4): метаданные EXE публикуются аннотацией
+      # ::notice:: — сырые логи и ZIP-артефакт из песочницы недоступны, а Check
+      # Runs API читает аннотации. Размер архива фиксируется отдельно через API.
+      - name: Publish EXE metadata
+        if: always()
+        run: |
+          set -euo pipefail
+          EXE="build/out/SHIFT_03-17.exe"
+          PCK="build/out/SHIFT_03-17.pck"
+          EMBED=$(grep -E '^embed_pck=' game/export_presets.cfg | cut -d'"' -f2)
+          SIZE=0
+          SHA="unavailable"
+          PCK_PRESENT=false
+          PCK_SIZE=0
+          if [ -f "$EXE" ]; then
+            SIZE=$(stat -c%s "$EXE")
+            SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
+          fi
+          if [ -f "$PCK" ]; then
+            PCK_PRESENT=true
+            PCK_SIZE=$(stat -c%s "$PCK")
+          fi
+          DIR_SIZE=$(du -sb build/out 2>/dev/null | cut -f1 || echo 0)
+          echo "::notice::EXE_META {\"name\":\"SHIFT_03-17.exe\",\"size_bytes\":$SIZE,\"sha256\":\"$SHA\",\"embed_pck\":\"$EMBED\",\"external_pck\":$PCK_PRESENT,\"external_pck_bytes\":$PCK_SIZE,\"out_dir_bytes\":$DIR_SIZE}"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
@@ -553,3 +581,53 @@ jobs:
           Write-Host "EXE exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { Write-Error "Windows boot smoke failed (exit $($p.ExitCode))"; exit 1 }
           Write-Host "Windows boot smoke OK — game boots and runs without crash"
+
+      # W3.1 (docs/W3-1-PLAN.md §12.3): зонд production-данных внутри собранного
+      # EXE. Маркер читается из файла --story-probe-out (stdout у release-EXE с
+      # export_console_wrapper=0 не гарантирован), токен исключает принятие
+      # устаревшего результата. Полезная нагрузка публикуется аннотацией, так как
+      # сырые логи недоступны из песочницы. Любое отклонение — провал smoke.
+      - name: Story data probe (headless)
+        shell: pwsh
+        run: |
+          $exe = "dist/SHIFT_03-17.exe"
+          $out = Join-Path (Get-Location).Path "story_probe.json"
+          $token = [guid]::NewGuid().ToString("N")
+          if (Test-Path $out) { Remove-Item $out -Force }
+          $exeArgs = @("--headless","--quit-after","180","--","--story-probe",
+            "--story-probe-token=$token","--story-probe-out=$out")
+          $p = Start-Process -FilePath $exe -ArgumentList $exeArgs -PassThru -Wait `
+            -NoNewWindow -RedirectStandardOutput probe_stdout.txt `
+            -RedirectStandardError probe_stderr.txt
+          Write-Host "probe exit code: $($p.ExitCode)"
+          if (Select-String -Path probe_stdout.txt -Pattern "STORY_PROBE" -Quiet) {
+            Write-Host "STORY_PROBE marker present in stdout"
+          } else {
+            Write-Host "STORY_PROBE marker absent in stdout (release build) — file used"
+          }
+          if (-not (Test-Path $out)) { Write-Error "STORY_PROBE output file missing"; exit 1 }
+          $raw = (Get-Content -Raw $out).Trim()
+          Write-Host "::notice::STORY_PROBE $raw"
+          $j = $raw | ConvertFrom-Json
+          if ($j.token -ne $token) { Write-Error "STORY_PROBE token mismatch (stale result)"; exit 1 }
+          if ($p.ExitCode -ne 0) { Write-Error "STORY_PROBE exit code $($p.ExitCode)"; exit 1 }
+          if ($j.fallback_used) { Write-Error "fallback data used — story.json not in PCK"; exit 1 }
+          if (-not $j.story_json_found) { Write-Error "story.json missing from PCK"; exit 1 }
+          if ($j.data_error) { Write-Error "story data error: $($j.data_error)"; exit 1 }
+          if ($j.schema -ne 1) { Write-Error "unexpected schema $($j.schema)"; exit 1 }
+          if ($j.beats -ne 3) { Write-Error "unexpected beat count $($j.beats)"; exit 1 }
+          if (-not $j.beats_valid) { Write-Error "beats not valid"; exit 1 }
+          if (@($j.missing_required).Count -ne 0) { Write-Error "missing required beats: $($j.missing_required -join ',')"; exit 1 }
+          if ($j.sequence.radio_id -ne "r_part3_maxim") { Write-Error "unexpected radio_id $($j.sequence.radio_id)"; exit 1 }
+          if ($j.sequence.blackout_flag -ne "blackout_part3") { Write-Error "unexpected blackout_flag $($j.sequence.blackout_flag)"; exit 1 }
+          if (-not $j.quests_json.found) { Write-Error "quests.json missing from PCK"; exit 1 }
+          if ($j.quests_json.source -ne "file") { Write-Error "quests.json not read from file"; exit 1 }
+          if (-not $j.quests_json.beats_compatible) { Write-Error "story beats incompatible with quests.json"; exit 1 }
+          if ($j.quests_json.quest_system_count -ne $j.quests_json.file_quest_count) { Write-Error "QuestSystem count $($j.quests_json.quest_system_count) != file count $($j.quests_json.file_quest_count)"; exit 1 }
+          if ($j.quests_json.file_quest_count -lt 5) { Write-Error "unexpected quest count $($j.quests_json.file_quest_count)"; exit 1 }
+          if (-not $j.radio_json.found) { Write-Error "radio.json missing from PCK"; exit 1 }
+          if ($j.radio_json.source -ne "file") { Write-Error "radio.json not read from file"; exit 1 }
+          if (-not $j.radio_json.required_message_in_file) { Write-Error "r_part3_maxim absent in radio.json"; exit 1 }
+          if (-not $j.radio_json.required_message_loaded) { Write-Error "r_part3_maxim not loaded by RadioSystem"; exit 1 }
+          if (-not $j.ok) { Write-Error "STORY_PROBE report not ok"; exit 1 }
+          Write-Host "STORY_PROBE OK — production story data present in the exported EXE"

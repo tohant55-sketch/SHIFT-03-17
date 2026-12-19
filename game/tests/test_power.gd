@@ -7,6 +7,19 @@ extends Node
 ##           подбор неверной комбинации, решение через UI → переход finale
 ##           (QuestSystem), лампы зоны, контракт workshop_panel W1.6,
 ##           main_breaker W1.4, MAIN_MENU-гейт, save-эмуляция.
+##
+## W3.1 (docs/W3-1-PLAN.md §13) — изменение ожидаемого поведения:
+## старое: вход в part3 сам гасил лампы зоны и открывал SwitchboardUI, поэтому
+##   головоломку можно было решить до сюжетного отключения и попасть в finale
+##   раньше критической сцены 03:17 (реплика Максима проходила «в фоне»).
+## почему неверно: GDD §2.3 — «После этого отключается электричество», то есть
+##   блекаут следствие реплики, а не смены главы; источник истины — флаг
+##   blackout_part3, который ставит EventSystem по ЕСТЕСТВЕННОМУ завершению.
+## новая проверка: [2b] прямой try_solve в part3 до блекаута отклоняется
+##   (предохранитель цел, эмиссий нет), [13] part3 без блекаута — лампы
+##   включены и UI не открывается, [13b] после флага blackout_part3 — лампы
+##   гаснут и E открывает UI. Покрытие строже прежнего: проверяются оба уровня
+##   двойной защиты и прежнее поведение после блекаута сохранено полностью.
 
 const StationScene := preload("res://world/station.tscn")
 const PlayerScene := preload("res://player/player_controller.tscn")
@@ -93,9 +106,26 @@ func _unit_tests() -> void:
 	_check.call(not _puzzle.try_solve({"switches": TARGET})
 			and _power.size() == pb and _solved_ids.size() == sb,
 			"unit: solve refused before part3, no emissions")
-	# [3] part3 + неверная комбинация: false, без эмиссий, предохранитель цел.
+	# [2b] W3.1: part3 БЕЗ сюжетного отключения — вторая линия двойной защиты.
+	# Прямой вызов try_solve (в обход SwitchboardUI) отклоняется: нет
+	# power_state_changed/puzzle_solved, предохранитель не расходуется,
+	# перехода в finale нет.
 	_inv.add_item("spare_fuse")
 	_game.set_chapter("part3")
+	pb = _power.size()
+	sb = _solved_ids.size()
+	_check.call(not _puzzle.is_blackout_active()
+			and not _puzzle.try_solve({"switches": TARGET})
+			and _power.size() == pb and _solved_ids.size() == sb
+			and _inv.has_item("spare_fuse") and _game.chapter == "part3",
+			"unit: W3.1 solve refused in part3 before blackout, fuse kept")
+	# [3] part3 + блекаут + неверная комбинация: false, без эмиссий,
+	# предохранитель цел. Флаг blackout_part3 в живой игре ставит EventSystem
+	# после реплики 03:17; здесь он выставляется явно — модуль проверяет
+	# механику питания, а не событийный слой (его покрывает test_events.gd).
+	_game.set_flag(PuzzleScript.BLACKOUT_FLAG, true)
+	_check.call(_puzzle.is_blackout_active(),
+			"unit: W3.1 blackout active from blackout_part3 flag")
 	pb = _power.size()
 	sb = _solved_ids.size()
 	_check.call(not _puzzle.try_solve({"switches": [false, false, false, false]})
@@ -232,10 +262,26 @@ func _scene_tests() -> void:
 	await _aim(Vector3(7.60, 0.0, 5.40), Vector3(8.70, 1.16, 7.10))
 	_check.call(_controller.try_interact() and not _inv.has_item("spare_fuse"),
 			"scene: workshop_panel consumes fuse (W1.6 contract intact)")
-	# [13] part3: блекаут ламп, E по щиту открывает SwitchboardUI.
+	# [13] W3.1: вход в part3 сам по себе свет не гасит и UI щита не открывает
+	# (первая линия двойной защиты — SwitchboardPanel._perform).
 	_game.set_chapter("part3")
 	await _settle()
 	var gr := _station.get_node("GeneratorRoom")
+	var lit := true
+	for light: Variant in gr.get("_lights"):
+		if not bool((light as Node).get("visible")):
+			lit = false
+	ib = _insp.size()
+	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
+	_check.call(lit and _controller.try_interact()
+			and not _board().is_ui_open() and _insp.size() == ib + 1
+			and _insp[-1][1] == "Питание штатное." and _player.active,
+			"scene: W3.1 part3 without blackout — lamps on, status only, no UI")
+	# [13b] После blackout_part3 (в живой игре его ставит EventSystem по
+	# естественному завершению реплики 03:17): лампы зоны гаснут, E открывает
+	# SwitchboardUI, ввод игрока перехватывает UI.
+	_game.set_flag(PuzzleScript.BLACKOUT_FLAG, true)
+	await _settle()
 	var dark := true
 	for light: Variant in gr.get("_lights"):
 		if bool((light as Node).get("visible")):
@@ -243,7 +289,7 @@ func _scene_tests() -> void:
 	await _aim(Vector3(2.40, 0.0, -5.60), Vector3(2.40, 1.80, -7.00))
 	_check.call(_controller.try_interact() and _board().is_ui_open()
 			and not _player.active and dark,
-			"scene: part3 blackout lamps off, E opens SwitchboardUI")
+			"scene: blackout lamps off, E opens SwitchboardUI")
 	# [19] Вне PLAYING UI не открывается.
 	var ui: Node = _board().get_node_or_null("SwitchboardUI")
 	if ui != null:
@@ -278,13 +324,13 @@ func _scene_tests() -> void:
 		ui.set_lever(i, TARGET[i])
 	var good: bool = ui.confirm()
 	await _settle()
-	var lit := true
+	var lit_after := true
 	for light: Variant in gr.get("_lights"):
 		if not bool((light as Node).get("visible")):
-			lit = false
+			lit_after = false
 	_check.call(good and ui.get_status() == "Питание восстановлено."
 			and not ui.is_open() and _game.chapter == "finale"
-			and lit and _radio_started.size() == rb,
+			and lit_after and _radio_started.size() == rb,
 			"scene: solve via UI — finale transition, lamps on, canon once")
 	# [17] После решения: статус восстановления, UI не переоткрывается.
 	ib = _insp.size()

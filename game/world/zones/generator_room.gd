@@ -37,7 +37,15 @@ func _genset() -> void:
 		_mats.get_mat("floor_concrete"))
 	Kit.box(self, _body, Vector3(3.40, 1.60, 2.00), p + Vector3(0, 1.05, 0),
 		_mats.get_mat("metal_painted"))
-	Factory.examinable(self, p + Vector3(0, 1.95, 0), Vector3(1.20, 0.22, 0.90),
+	# Табличка агрегата — на южной грани корпуса, со стороны прохода (W3.1).
+	# Прежняя позиция на крыше (y 1.95) была физически недостижима лучом
+	# взаимодействия: корпус (y до 1.85, z -6.20…-4.20) перекрывал луч с любой
+	# точки пола в пределах дальности 2.5 м (interaction_controller.gd:112-116),
+	# а встать на основание высотой 0.25 м игрок не может — прыжка и step-up в
+	# player_controller.gd нет. Следствие: examined:doc_genset недостижим →
+	# beat_part1 не подтверждается → вся прогрессия 23:00 → 04:00 блокировалась.
+	# id, заголовок, канонический текст и doc_id сохранены без изменений.
+	Factory.examinable(self, p + Vector3(0, 1.35, 1.04), Vector3(1.20, 0.30, 0.08),
 		Color(0.30, 0.33, 0.34), "genset_plate", "Табличка агрегата",
 		"Дизель-генератор АД-30. Последний запуск — 02:14.\n"
 		+ "Ниже нацарапано: «топлива до утра».", "doc_genset")
@@ -107,7 +115,8 @@ func _workshop() -> void:
 		_mats.get_mat("wood"))
 
 ## Головоломка питания (W2.4): PuzzlePower + панель щита; лампы зоны
-## включаются по power_state_changed(true) (глобальное освещение — W3.6).
+## синхронизируются по флагу сюжетного блекаута (W3.1) и по
+## power_state_changed(true) (глобальное освещение — W3.6).
 func _power_puzzle() -> void:
 	var pz := PuzzleScript.new()
 	pz.name = "PuzzlePower"
@@ -122,23 +131,52 @@ func _power_puzzle() -> void:
 	if bus:
 		bus.power_state_changed.connect(_on_power)
 		bus.chapter_changed.connect(_on_chapter)
+		bus.story_flag_set.connect(_on_story_flag)
+	_sync_lights()
 
 
-## Блекаут part3 (GDD §2.3: «После этого отключается электричество»):
-## лампы зоны гаснут; восстановление питания (W2.4) снова включает их.
-func _on_chapter(chapter_id: String, _clock: String) -> void:
-	var on := chapter_id != "part3"
+## Освещение генераторной (W3.1). Источник истины — PuzzlePower
+## .is_blackout_active() (флаг blackout_part3, который ставит EventSystem после
+## ЕСТЕСТВЕННОГО завершения реплики 03:17). Преждевременного отключения по
+## входу в part3 больше нет: GDD §2.3 «После этого отключается электричество»
+## идёт за репликой, а не за сменой главы.
+## Охват честный: только лампы этой зоны; глобальное освещение станции — W3.6.
+func _sync_lights() -> void:
+	var on := not _blackout_active()
 	for light: Variant in _lights:
 		if is_instance_valid(light):
 			(light as Node).set("visible", on)
 
 
+func _blackout_active() -> bool:
+	var pz := get_node_or_null("PuzzlePower")
+	if pz == null or not pz.has_method("is_blackout_active"):
+		return false
+	return bool(pz.call("is_blackout_active"))
+
+
+## Смена главы сама по себе свет не гасит: состояние перечитывается из флага.
+func _on_chapter(_chapter_id: String, _clock: String) -> void:
+	_sync_lights()
+
+
+## Блекаут приходит как story_flag (blackout_part3) — гасим по факту флага.
+## Прочие флаги игнорируются намеренно: Switch._apply() сам управляет светом
+## (контракт W1.4 main_breaker), и полная пересинхронизация по любому флагу
+## отменила бы физическое выключение рубильника.
+func _on_story_flag(flag: String, _value: bool) -> void:
+	if String(flag) != PuzzleScript.BLACKOUT_FLAG:
+		return
+	_sync_lights()
+
+
 func _on_power(is_on: bool) -> void:
 	if not is_on:
 		return
-	for light: Variant in _lights:
-		if is_instance_valid(light):
-			(light as Node).set("visible", true)
+	# Рубильник не может «отменить» сюжетное отключение: при активном блекауте
+	# _sync_lights() гасит лампы, которые Switch._apply() только что включил;
+	# после решения головоломки (блекаут не активен) лампы включаются.
+	_sync_lights()
 
 
 ## Источники света, которыми управляет рубильник.
