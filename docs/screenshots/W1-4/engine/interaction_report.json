@@ -13,7 +13,7 @@
 	"shots": [
 		{
 			"h": 720,
-			"ms": 4134,
+			"ms": 3975,
 			"panel_open": false,
 			"prompt": "Открыть дверь",
 			"prompt_shown": true,
@@ -23,7 +23,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 6872,
+			"ms": 6134,
 			"panel_open": false,
 			"prompt": "Закрыть дверь",
 			"prompt_shown": true,
@@ -33,7 +33,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 11113,
+			"ms": 10120,
 			"panel_open": false,
 			"prompt": "Заперто. Не раньше 04:00.",
 			"prompt_shown": true,
@@ -43,7 +43,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 11759,
+			"ms": 10753,
 			"panel_open": false,
 			"prompt": "Заперто. Не раньше 04:00.",
 			"prompt_shown": true,
@@ -53,7 +53,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 13661,
+			"ms": 12638,
 			"panel_open": false,
 			"prompt": "Осмотреть: Журнал наблюдений",
 			"prompt_shown": true,
@@ -63,7 +63,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 14781,
+			"ms": 13781,
 			"panel_open": true,
 			"prompt": "Осмотреть: Журнал наблюдений",
 			"prompt_shown": true,
@@ -73,7 +73,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 17111,
+			"ms": 16151,
 			"panel_open": false,
 			"prompt": "Выключить: Главный рубильник",
 			"prompt_shown": true,
@@ -83,7 +83,7 @@
 		},
 		{
 			"h": 720,
-			"ms": 18122,
+			"ms": 17161,
 			"panel_open": false,
 			"prompt": "Включить: Главный рубильник",
 			"prompt_shown": true,
