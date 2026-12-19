@@ -354,13 +354,20 @@ func _scene_tests() -> void:
 			"scene: W3.1 F16 — canon replayed in second playthrough (auto-on restored)")
 	# [SC7] once внутри одного прохождения: повторный вход в part3 канон не
 	# дублирует (реестр played жив, пока игра не сброшена).
+	# W3.1 — исправление самой проверки (run 50497991080, FAIL):
+	# старое: `_count_id("r_part3_maxim") == cbase + 1`, где cbase — ОБЩЕЕ число
+	# стартов передач в `_started` (включая t_part1/t_flag/t_q1/t_q2/t_freq/t_any
+	# из unit-части), а `_count_id` — число стартов ОДНОГО канона. Величины
+	# несопоставимы, проверка не могла пройти. Продукт не виноват: однократность
+	# обеспечивает `_played` (once), что и проверяется ниже корректной базой.
 	var obase := _started.size()
+	var canon_base := _count_id("r_part3_maxim")
 	_game.set_chapter("part2")
 	await _frames(2)
 	_game.set_chapter("part3")
 	await _frames(4)
 	_check.call(_started.size() == obase
-			and _count_id("r_part3_maxim") == cbase + 1 and _radio.is_on(),
+			and _count_id("r_part3_maxim") == canon_base and _radio.is_on(),
 			"scene: once intact within a playthrough — no canon duplicate on re-entry")
 
 func _find_receiver(node: Node) -> Node:

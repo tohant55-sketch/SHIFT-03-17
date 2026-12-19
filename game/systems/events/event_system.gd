@@ -44,6 +44,11 @@ var _sequence: Dictionary = {}
 var _schema_version: int = 0
 var _data_error: bool = false
 var _data_errors: Array[String] = []
+## Обязательные биты, которых нет в проверяемых данных. Ведётся отдельно от
+## `_beats`: при любой ошибке данных реестр битов очищается целиком (политика
+## «без fallback»), и тогда «чего именно не хватает» было бы не отличить от
+## «не загружено ничего». Зонд (§12.3) и EV-D5/EV-D7 требуют точного id.
+var _missing_required: Array[String] = []
 ## "file" — production-загрузка; "test" — подмена тестом; "none" — файл не прочитан.
 var _source: String = "none"
 ## Подтверждения текущей главы: beat_id -> true. Рабочий кэш (§3.3), не
@@ -118,6 +123,9 @@ func _reset_data() -> void:
 	_data_error = false
 	_data_errors.clear()
 	_source = "none"
+	_missing_required.clear()
+	for required: String in REQUIRED_BEATS:
+		_missing_required.append(required)
 
 
 ## Test-only (§13 EV-D*): подмена источника данных без изменения production.
@@ -202,8 +210,10 @@ func _validate(data: Dictionary) -> void:
 
 
 func _check_required(seen: Dictionary) -> void:
+	_missing_required.clear()
 	for required: String in REQUIRED_BEATS:
 		if not seen.has(required):
+			_missing_required.append(required)
 			_fail("обязательный beat '%s' отсутствует" % required)
 	for got: Variant in seen.keys():
 		if not REQUIRED_BEATS.has(String(got)):
@@ -666,10 +676,7 @@ func _apply_blackout() -> void:
 ## обязательной передачи в самом RadioSystem (не только в файле).
 func get_probe_report() -> Dictionary:
 	var ids := get_beat_ids()
-	var missing: Array = []
-	for required: String in REQUIRED_BEATS:
-		if not ids.has(required):
-			missing.append(required)
+	var missing: Array = _missing_required.duplicate()
 	var radio_id := String(_sequence.get("radio_message_id", ""))
 	var blackout_flag := String(_sequence.get("blackout_flag", ""))
 	var quests := _probe_quests()
