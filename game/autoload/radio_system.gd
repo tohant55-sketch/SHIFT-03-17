@@ -375,7 +375,13 @@ func rearm_message(message_id: String) -> bool:
 	_guard_id = mid
 	if is_playing() and str(_current.get("id", "")) == mid:
 		return true
-	return _played.erase(mid)
+	# Array.erase() в Godot 4 возвращает void: удаление явное, признак успеха —
+	# факт нахождения id в реестре played.
+	var idx := _played.find(mid)
+	if idx < 0:
+		return false
+	_played.remove_at(idx)
+	return true
 
 
 ## F16: сброс приёмника при истинно новой игре. Текущая передача снимается БЕЗ

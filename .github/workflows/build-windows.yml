@@ -102,10 +102,13 @@ jobs:
       - name: Publish EXE metadata
         if: always()
         run: |
-          set -euo pipefail
+          # Диагностика без set -e: шаг обязан публиковать то, что есть, даже если
+          # экспорт не состоялся (ключ preset'а в Godot 4.7 — binary_format/embed_pck).
+          set -uo pipefail
           EXE="build/out/SHIFT_03-17.exe"
           PCK="build/out/SHIFT_03-17.pck"
-          EMBED=$(grep -E '^embed_pck=' game/export_presets.cfg | cut -d'"' -f2)
+          EMBED=$(grep -E '^(binary_format/)?embed_pck=' game/export_presets.cfg 2>/dev/null | head -1 | cut -d'=' -f2)
+          [ -n "$EMBED" ] || EMBED="unknown"
           SIZE=0
           SHA="unavailable"
           PCK_PRESENT=false
@@ -118,8 +121,10 @@ jobs:
             PCK_PRESENT=true
             PCK_SIZE=$(stat -c%s "$PCK")
           fi
-          DIR_SIZE=$(du -sb build/out 2>/dev/null | cut -f1 || echo 0)
+          DIR_SIZE=$(du -sb build/out 2>/dev/null | cut -f1)
+          [ -n "$DIR_SIZE" ] || DIR_SIZE=0
           echo "::notice::EXE_META {\"name\":\"SHIFT_03-17.exe\",\"size_bytes\":$SIZE,\"sha256\":\"$SHA\",\"embed_pck\":\"$EMBED\",\"external_pck\":$PCK_PRESENT,\"external_pck_bytes\":$PCK_SIZE,\"out_dir_bytes\":$DIR_SIZE}"
+          exit 0
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
@@ -590,6 +595,11 @@ jobs:
       - name: Story data probe (headless)
         shell: pwsh
         run: |
+          # W3.1 (docs/W3-1-PLAN.md §12.3): зонд production-данных внутри
+          # собранного EXE. Маркер читается из файла --story-probe-out (stdout у
+          # release-EXE не гарантирован), токен исключает принятие устаревшего
+          # результата. Полезная нагрузка публикуется аннотацией ::notice::, так
+          # как сырые логи из песочницы недоступны. Любое отклонение — провал.
           $exe = "dist/SHIFT_03-17.exe"
           $out = Join-Path (Get-Location).Path "story_probe.json"
           $token = [guid]::NewGuid().ToString("N")
@@ -600,12 +610,21 @@ jobs:
             -NoNewWindow -RedirectStandardOutput probe_stdout.txt `
             -RedirectStandardError probe_stderr.txt
           Write-Host "probe exit code: $($p.ExitCode)"
-          if (Select-String -Path probe_stdout.txt -Pattern "STORY_PROBE" -Quiet) {
+          if ((Test-Path probe_stdout.txt) -and (Select-String -Path probe_stdout.txt -Pattern "STORY_PROBE" -Quiet)) {
             Write-Host "STORY_PROBE marker present in stdout"
           } else {
-            Write-Host "STORY_PROBE marker absent in stdout (release build) — file used"
+            Write-Host "STORY_PROBE marker absent in stdout (release build) — file is the source"
           }
-          if (-not (Test-Path $out)) { Write-Error "STORY_PROBE output file missing"; exit 1 }
+          if (-not (Test-Path $out)) {
+            if (Test-Path probe_stdout.txt) {
+              Get-Content probe_stdout.txt -Tail 20 | ForEach-Object { Write-Host "::warning::PROBE_OUT $_" }
+            }
+            if (Test-Path probe_stderr.txt) {
+              Get-Content probe_stderr.txt -Tail 20 | ForEach-Object { Write-Host "::warning::PROBE_ERR $_" }
+            }
+            Write-Error "STORY_PROBE output file missing"
+            exit 1
+          }
           $raw = (Get-Content -Raw $out).Trim()
           Write-Host "::notice::STORY_PROBE $raw"
           $j = $raw | ConvertFrom-Json
@@ -618,6 +637,7 @@ jobs:
           if ($j.beats -ne 3) { Write-Error "unexpected beat count $($j.beats)"; exit 1 }
           if (-not $j.beats_valid) { Write-Error "beats not valid"; exit 1 }
           if (@($j.missing_required).Count -ne 0) { Write-Error "missing required beats: $($j.missing_required -join ',')"; exit 1 }
+          if (@($j.errors).Count -ne 0) { Write-Error "data errors: $($j.errors -join ' | ')"; exit 1 }
           if ($j.sequence.radio_id -ne "r_part3_maxim") { Write-Error "unexpected radio_id $($j.sequence.radio_id)"; exit 1 }
           if ($j.sequence.blackout_flag -ne "blackout_part3") { Write-Error "unexpected blackout_flag $($j.sequence.blackout_flag)"; exit 1 }
           if (-not $j.quests_json.found) { Write-Error "quests.json missing from PCK"; exit 1 }

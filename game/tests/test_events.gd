@@ -260,7 +260,7 @@ func _progression_tests() -> void:
 	await _frames(4)
 	_ck(_freqs.size() == f1 and _game.chapter == "part1"
 			and not _events.is_fired("beat_part2")
-			and not is_equal_approx(_radio.get_frequency(), 148.5),
+			and not is_equal_approx(float(_radio.get_frequency()), 148.5),
 			"scene: EV-I8 RadioSystem.set_state frequency is not a player action")
 	# [EV-I10a] Вне игрового режима (MAIN_MENU) реальная настройка не считается.
 	var f2: int = _freqs.size()
