@@ -63,6 +63,7 @@ var _game: Node
 var _quest: Node
 var _radio: Node
 var _events: Node
+var _enemy: Node
 var _station: Node
 var _player: PlayerController
 var _controller: InteractionController
@@ -417,6 +418,12 @@ func _bind_main() -> void:
 	_inspect = _main.get_node_or_null("InspectPanel")
 	_hud = _main.get_node_or_null("Hud")
 	_events = _main.get_node_or_null("EventSystem")
+	# W3.2 (§9.2, барьер 2): директор проявлений изолируется в существующих
+	# сквозных тестах — ни одна из принятых проверок не меняется и не ослабляется.
+	# Модули W3.2 (enemy_test_base.gd) включают его обратно сами.
+	_enemy = _main.get_node_or_null("EnemyDirector")
+	if _enemy != null and _enemy.has_method("set_enabled_for_test"):
+		_enemy.call("set_enabled_for_test", false)
 
 
 ## Узлы принадлежат main.tscn: обнуляем ссылки без освобождения.
@@ -429,6 +436,7 @@ func _unbind_main() -> void:
 	_inspect = null
 	_hud = null
 	_events = null
+	_enemy = null
 
 
 ## Пересоздание сцены (EV-I17): новый EventSystem, новая станция, тот же Game.

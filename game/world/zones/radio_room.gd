@@ -46,8 +46,12 @@ func _operator_desk() -> void:
 	# Монитор компьютера и клавиатура.
 	Kit.box(self, _body, Vector3(0.56, 0.38, 0.06), Vector3(-7.20, 1.02, -7.10),
 		_mats.get_mat("metal_dark"))
+	# W3.2 (D-4/F18): экран монитора становится доступен EnemyDirector по группе.
+	# Геометрия, материал и положение мира не меняются — только регистрация;
+	# шкала приёмника выше намеренно НЕ входит в группу (иначе «03:17» appeared бы
+	# на приёмнике.
 	Kit.decor(self, Vector3(0.50, 0.32, 0.02), Vector3(-7.20, 1.02, -7.06),
-		_mats.get_mat("screen"))
+		_mats.get_mat("screen")).add_to_group("computer_screen")
 	Kit.box(self, _body, Vector3(0.44, 0.03, 0.16), Vector3(-7.20, 0.80, -6.70),
 		_mats.get_mat("trim_dark"))
 	# Журнал наблюдений — ключевой документ, и телефон.

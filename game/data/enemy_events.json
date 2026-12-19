@@ -1,0 +1,341 @@
+{
+	"schema_version": 1,
+	"canon": "GDD §6 (противник и система событий), §1.2 (напряжение без сражений), §1.3 (один противник с заранее подготовленными сценариями), §9.2 (звуки передвижения за стенами). Проявления заскриптованы: навигации, погони, урона и блокировки проходов нет (docs/W3-2-PLAN.md §1.3, §7.5).",
+	"presence": {
+		"floor": {
+			"intro": 0.0,
+			"part1": 0.1,
+			"part2": 0.22,
+			"part3": 0.38,
+			"finale": 0.5
+		},
+		"gain_run": 0.055,
+		"decay_idle": 0.045,
+		"decay_walk": 0.022,
+		"decay_unseen": 0.09,
+		"gain_seen": 0.12,
+		"gain_blackout": 0.15,
+		"gain_exit_opened": 0.1,
+		"threshold_ambient": 0.3,
+		"threshold_close": 0.55,
+		"threshold_climax": 0.62,
+		"cap": 1.0
+	},
+	"policy": {
+		"max_concurrent": 1,
+		"min_spawn_distance": 4.0,
+		"max_view_distance": 12.0,
+		"suppress_during_guarded_radio": true,
+		"suppress_during_inspection": true,
+		"suppress_during_subtitle": true,
+		"suppress_states": [
+			"DECISION",
+			"ENDING"
+		],
+		"door_guard_distance": 1.1,
+		"door_guard_timeout": 3.0,
+		"retry_delay": 8.0,
+		"figure_height": 1.85
+	},
+	"required_events": [
+		"ev_window_living",
+		"ev_corridor_steps",
+		"ev_door_slam",
+		"ev_computer_message",
+		"ev_radio_self_on",
+		"ev_finale_figure"
+	],
+	"events": [
+		{
+			"id": "ev_window_living",
+			"gdd": "6.2.1",
+			"kind": "figure",
+			"once": true,
+			"priority": 2,
+			"pool": "ambient",
+			"canon": "GDD §6.2 п.1 «Фигура появляется за окном» + §3.2 п.4 (необычные события в спальной комнате) + §2.3 ч.2 (в последнюю ночь было четыре человека).",
+			"trigger": {
+				"chapters": [
+					"part2",
+					"part3",
+					"finale"
+				],
+				"player_zone": "living",
+				"min_presence": 0.3
+			},
+			"manifest": {
+				"window": {
+					"wall": "west",
+					"index": 1,
+					"offset": 1.2
+				},
+				"stance": "window",
+				"fade_in": 0.9,
+				"hold": 2.6,
+				"fade_out": 0.35
+			},
+			"notice": {
+				"frustum": true,
+				"raycast": true,
+				"needs_light": true
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_presence_outside",
+			"story_flag": "enemy:ev_window_living"
+		},
+		{
+			"id": "ev_door_slam",
+			"gdd": "6.2.3",
+			"kind": "door",
+			"once": true,
+			"priority": 1,
+			"pool": "ambient",
+			"canon": "GDD §6.2 п.3 «Дверь самостоятельно закрывается» + §2.3 ч.1 (неизвестный просит не открывать входную дверь). Закрывается существующим Door.close(); guard проёма исключает защемление игрока.",
+			"trigger": {
+				"chapters": [
+					"part1",
+					"part2",
+					"part3",
+					"finale"
+				],
+				"player_zone_not": "exterior",
+				"min_presence": 0.22,
+				"observed_door": {
+					"id": "d_main_exit",
+					"state": "open"
+				}
+			},
+			"manifest": {
+				"door_id": "d_main_exit",
+				"action": "close",
+				"delay": 1.6,
+				"hold": 0.8
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_door_slam",
+			"story_flag": "enemy:ev_door_slam"
+		},
+		{
+			"id": "ev_computer_message",
+			"gdd": "6.2.4",
+			"kind": "computer",
+			"once": true,
+			"priority": 3,
+			"pool": "close",
+			"canon": "GDD §6.2 п.4 «На экране компьютера появляется неизвестное сообщение» + §3.2 п.1 (компьютер в главной комнате). Текст принят пользователем (B-7 time_0317): только каноническое время смены из §2.3 ч.3 и §8.3. Новых документов, находок и записей журнала не создаёт.",
+			"trigger": {
+				"chapters": [
+					"part2",
+					"part3",
+					"finale"
+				],
+				"player_zone": "radio",
+				"min_presence": 0.34
+			},
+			"manifest": {
+				"screen_group": "computer_screen",
+				"lines": [
+					"03:17"
+				],
+				"fade_in": 0.8,
+				"hold": 4.0,
+				"fade_out": 0.6
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_monitor_hum",
+			"story_flag": "enemy:ev_computer_message"
+		},
+		{
+			"id": "ev_radio_self_on",
+			"gdd": "6.2.5",
+			"kind": "observe",
+			"once": true,
+			"priority": 0,
+			"pool": "ambient",
+			"canon": "GDD §6.2 п.5 «Радиоприёмник включается без участия игрока» + §2.3 ч.3. Поведение реализовано RadioSystem в W3.1 (авто-включение в part3, guard_message, естественное завершение): EnemyDirector только наблюдает и НЕ вызывает power_on/toggle (docs/W3-1-PLAN.md §15).",
+			"handled_by": "RadioSystem (W3.1): _on_chapter(part3) -> power_on -> guard_message(r_part3_maxim)",
+			"trigger": {
+				"chapters": [
+					"part3",
+					"finale"
+				],
+				"min_presence": 0.0
+			},
+			"manifest": {
+				"observed_signal": "radio_message_started",
+				"observed_id": "r_part3_maxim"
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "",
+			"story_flag": "enemy:ev_radio_self_on"
+		},
+		{
+			"id": "ev_finale_figure",
+			"gdd": "6.2.6",
+			"kind": "figure",
+			"once": true,
+			"priority": 1,
+			"pool": "climax",
+			"canon": "GDD §6.2 п.6 «В конце игры противник появляется в определённой точке уровня» + §7 (Неизвестный появляется только в определённых сюжетных моментах). Точка принята пользователем (B-8 corridor_end): конец коридора на пути к архиву; placement intercept — давление без погони (D-3, docs/W3-2-PLAN.md §7.5).",
+			"trigger": {
+				"chapters": [
+					"finale"
+				],
+				"min_presence": 0.5,
+				"requires": {
+					"blackout": false
+				}
+			},
+			"manifest": {
+				"placement": "intercept",
+				"intercept": {
+					"goal_door": "d_archive",
+					"standoff": 3.2,
+					"min_player_goal_distance": 7.2
+				},
+				"fallback_point": [
+					-10.6,
+					0.0,
+					0.0
+				],
+				"stance": "stand",
+				"fade_in": 1.0,
+				"hold": 6.0,
+				"fade_out": 1.2,
+				"hold_while_seen": true
+			},
+			"notice": {
+				"frustum": true,
+				"raycast": true,
+				"needs_light": true
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_finale_presence",
+			"story_flag": "enemy:ev_finale_figure"
+		},
+		{
+			"id": "ev_corridor_steps",
+			"gdd": "6.2.2",
+			"kind": "figure",
+			"once": false,
+			"priority": 4,
+			"pool": "ambient",
+			"canon": "GDD §6.2 п.2 «В коридоре слышны шаги» + §9.2 (звуки передвижения за стенами). Точка — StationLayout.VIEWPOINTS[corridor].pos, проверенная линия взгляда вдоль оси коридора. Звук шагов — W2.8 (audio_cue объявлен, аудиофайлов в проекте нет).",
+			"trigger": {
+				"chapters": [
+					"part1",
+					"part2",
+					"part3",
+					"finale"
+				],
+				"player_zone": "corridor",
+				"min_presence": 0.3
+			},
+			"manifest": {
+				"point": [
+					-10.6,
+					0.0,
+					0.0
+				],
+				"stance": "stand",
+				"fade_in": 0.8,
+				"hold": 1.8,
+				"fade_out": 0.4,
+				"zone": "corridor"
+			},
+			"notice": {
+				"frustum": true,
+				"raycast": true,
+				"needs_light": true
+			},
+			"cooldown": 55.0,
+			"max_per_chapter": 2,
+			"audio_cue": "sfx_steps_corridor",
+			"story_flag": ""
+		},
+		{
+			"id": "ev_corridor_whisper_wall",
+			"gdd": "9.2",
+			"kind": "figure",
+			"once": false,
+			"priority": 5,
+			"pool": "close",
+			"canon": "GDD §9.2 «Звуки передвижения за стенами» + §2.3 ч.3 (во время исследования станции начинают происходить необычные события) + §3.2 п.4 (спальная комната). Производное проявление, утверждено D-7.",
+			"trigger": {
+				"chapters": [
+					"part2",
+					"part3"
+				],
+				"player_zone": "living",
+				"min_presence": 0.42,
+				"requires": {
+					"blackout": true
+				}
+			},
+			"manifest": {
+				"doorway": "d_living",
+				"stance": "doorway",
+				"fade_in": 0.7,
+				"hold": 1.2,
+				"fade_out": 0.25
+			},
+			"notice": {
+				"frustum": true,
+				"raycast": true,
+				"needs_light": true
+			},
+			"cooldown": 70.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_movement_behind_wall",
+			"story_flag": ""
+		},
+		{
+			"id": "ev_blackout_witness",
+			"gdd": "2.3.3",
+			"kind": "figure",
+			"once": true,
+			"priority": 2,
+			"pool": "close",
+			"canon": "GDD §2.3 ч.3 (после реплики 03:17 отключается электричество; во время исследования станции начинают происходить необычные события) + §4.3 (во время некоторых событий освещение становится особенно важным). Производное проявление, утверждено D-7. Точка в восточном конце генераторной: видна от проёма d_generator, в 9.3 м от switchboard_panel, без коллизии — решению головоломки не мешает.",
+			"trigger": {
+				"chapters": [
+					"part3"
+				],
+				"player_zone": "generator",
+				"min_presence": 0.38,
+				"flags_all": [
+					"blackout_part3"
+				],
+				"requires": {
+					"flashlight": "on"
+				}
+			},
+			"manifest": {
+				"point": [
+					10.6,
+					0.0,
+					-2.6
+				],
+				"stance": "stand",
+				"fade_in": 0.7,
+				"hold": 1.5,
+				"fade_out": 0.3,
+				"zone": "generator"
+			},
+			"notice": {
+				"frustum": true,
+				"raycast": true,
+				"needs_light": true
+			},
+			"cooldown": 0.0,
+			"max_per_chapter": 1,
+			"audio_cue": "sfx_generator_room_presence",
+			"story_flag": "enemy:ev_blackout_witness"
+		}
+	]
+}

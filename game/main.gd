@@ -5,6 +5,8 @@ extends Node
 ## W1.5: фонарь (SpotLight3D, заряд, батареи) на креплении камеры.
 ## W3.1: сцен-локальный EventSystem (сюжетные вехи GDD §2.3) и режим
 ## экспортной проверки данных STORY_PROBE.
+## W3.2: сцен-локальный EnemyDirector (проявления «Неизвестного», GDD §6) и режим
+## экспортной проверки данных ENEMY_PROBE.
 ## Автоload EventBus / Game / InputDefaults сохранены без изменений;
 ## порядок autoload не меняется (EventSystem — не autoload).
 
@@ -16,6 +18,7 @@ const SubtitleScript := preload("res://ui/subtitle_label.gd")
 const FlashlightScript := preload("res://systems/flashlight/flashlight_system.gd")
 const InventoryScript := preload("res://systems/inventory/inventory_system.gd")
 const EventScript := preload("res://systems/events/event_system.gd")
+const EnemyScript := preload("res://enemy/enemy_director.gd")
 
 var _station: Station
 var _player: PlayerController
@@ -25,9 +28,12 @@ var _inventory: InventorySystem
 var _inspect: CanvasLayer
 var _hud: Hud
 var _events: EventSystem
+var _enemy: EnemyDirector
 
 func _ready() -> void:
 	if _run_story_probe():
+		return
+	if _run_enemy_probe():
 		return
 	var game := get_node_or_null("/root/Game")
 	if game:
@@ -43,6 +49,7 @@ func _ready() -> void:
 	_setup_interaction()
 	_setup_flashlight()
 	_setup_events()
+	_setup_enemy()
 	_build_ui()
 
 func _load_station() -> void:
@@ -87,6 +94,23 @@ func _setup_events() -> void:
 	_events.name = "EventSystem"
 	add_child(_events)
 
+
+## W3.2: EnemyDirector создаётся после EventSystem и до UI — к этому моменту
+## существуют Station, Player и все источники наблюдаемых сигналов. Узел
+## сцен-локальный: новый autoload НЕ добавляется (docs/ARCHITECTURE.md §3,
+## docs/W3-2-PLAN.md §1.3, решение D-1). Порядок восстановления сохранения:
+## … → EventSystem → EnemyDirector.resync_after_restore() (§8.3).
+func _setup_enemy() -> void:
+	_enemy = EnemyScript.new()
+	_enemy.name = "EnemyDirector"
+	add_child(_enemy)
+	_enemy.setup(_player)
+	if _enemy.has_method("reset_for_new_playthrough"):
+		# Симметрия с RadioSystem (F16): состояние проявлений не должно переживать
+		# новую игру. Main пересоздаётся на каждую партию, поэтому вызов —
+		# страховка, а не необходимость (§8.2).
+		_enemy.call("reset_for_new_playthrough")
+
 ## STORY_PROBE (W3.1, docs/W3-1-PLAN.md §12.3): проверка production-данных в
 ## собранном PCK. Режим не входит в обычную игру: станция, игрок и UI не
 ## создаются, процесс завершается штатным get_tree().quit(code).
@@ -115,6 +139,35 @@ func _run_story_probe() -> bool:
 		_write_probe(payload, out_path)
 	get_tree().quit(0 if bool(report.get("ok", false)) else 1)
 	return true
+
+## ENEMY_PROBE (W3.2, docs/W3-2-PLAN.md §12.2): проверка production-данных
+## противника в собранном PCK. Режим не входит в обычную игру: станция, игрок и
+## UI не создаются, процесс завершается штатным get_tree().quit(code).
+## Аргументы после "--": --enemy-probe --enemy-probe-token=<token>
+## --enemy-probe-out=<путь>. Маркер "ENEMY_PROBE {json}" печатается в stdout,
+## пишется в user://enemy_probe.txt и в путь из --enemy-probe-out.
+func _run_enemy_probe() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		args = OS.get_cmdline_args()
+	if not args.has("--enemy-probe"):
+		return false
+	var token := _arg_value(args, "--enemy-probe-token=")
+	var out_path := _arg_value(args, "--enemy-probe-out=")
+	var probe: EnemyDirector = EnemyScript.new()
+	probe.name = "EnemyDirectorProbe"
+	add_child(probe)
+	var report: Dictionary = probe.get_probe_report()
+	report["probe"] = "enemy"
+	report["token"] = token
+	var payload := JSON.stringify(report)
+	print("ENEMY_PROBE " + payload)
+	_write_probe(payload, "user://enemy_probe.txt")
+	if out_path != "":
+		_write_probe(payload, out_path)
+	get_tree().quit(0 if bool(report.get("ok", false)) else 1)
+	return true
+
 
 static func _write_probe(payload: String, path: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
