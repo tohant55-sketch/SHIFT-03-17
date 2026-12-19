@@ -238,9 +238,12 @@ func _scene_tests() -> void:
 	await _reset_play()
 	_game.set_chapter("part1")
 	await _place(POS_VESTIBULE, DOOR_EXIT + Vector3(0.0, 1.2, 0.0))
-	_set_presence(0.30)
 	var door := _find("d_main_exit")
 	var opened := await _interact("d_main_exit")
+	# Вариант А: присутствие задаётся ПОСЛЕ открытия двери, с запасом на
+	# manifest.delay 1.6 с (§6.4) при спаде 0.045/с (§3.3) и ниже порога close
+	# 0.55 (§7.2), чтобы не открывать другие пулы.
+	_set_presence(0.45)
 	# Отходим из проёма: guard 1.10 м (§6.4) иначе откладывает закрытие.
 	await _place(POS_VESTIBULE, Vector3.ZERO)
 	var slammed := await _await_finished("ev_door_slam", 20.0)
@@ -258,8 +261,11 @@ func _scene_tests() -> void:
 	await _reset_play()
 	_game.set_chapter("part1")
 	await _place(POS_VESTIBULE, DOOR_EXIT + Vector3(0.0, 1.2, 0.0))
-	_set_presence(0.30)
 	var opened9 := await _interact("d_main_exit")
+	# Вариант А: запас на всё окно guard'а 3.0 с (§6.4) — иначе кандидат
+	# снимается тихо (§7.3) раньше door_guard_timeout и blocked_door_guard
+	# не фиксируется. Правила guard'а не меняются.
+	_set_presence(0.52)
 	await _place(Vector3(0.50, 0.15, 6.80), Vector3.ZERO)
 	var armed9 := await _await_phase("ARMED", 10.0)
 	var blocked9 := await _await_finished("ev_door_slam", 12.0)
@@ -281,8 +287,9 @@ func _scene_tests() -> void:
 	await _reset_play()
 	_game.set_chapter("part1")
 	await _place(POS_VESTIBULE, DOOR_EXIT + Vector3(0.0, 1.2, 0.0))
-	_set_presence(0.30)
 	var opened10 := await _interact("d_main_exit")
+	# Вариант А: запас на manifest.delay 1.6 с (§6.4), как в EN-I8.
+	_set_presence(0.45)
 	await _place(POS_VESTIBULE, Vector3.ZERO)
 	var slammed10 := await _await_finished("ev_door_slam", 20.0)
 	var door10 := _find("d_main_exit")

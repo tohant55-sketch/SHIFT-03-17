@@ -486,8 +486,16 @@ func _state_tests() -> void:
 	await _reset_play()
 	_game.set_chapter("part1")
 	await _place(Vector3(0.50, 0.15, 7.30), Vector3.ZERO)
-	_set_presence(0.30)
 	_bus.door_state_changed.emit("d_main_exit", "open")
+	# Вариант А (семантика §7.3 сохранена): запас присутствия на ВСЁ окно guard'а.
+	# door_guard_timeout 3.0 с (§6.4), спад в покое 0.045/с (§3.3), порог пула
+	# ambient 0.30: при 0.30 (плюс разовый +0.10 за открытую входную дверь)
+	# кандидат не доживал до таймаута и снимался ТИХО (§7.3), поэтому исход
+	# blocked_door_guard не фиксировался. Правила guard'а и фиксации исхода не
+	# меняются, присутствие в production-коде не продлевается. Уровень задан после
+	# сигнала шины (чтобы разовый прирост не смещал расчёт) и ниже порога close
+	# 0.55, чтобы не открывать пул «он рядом» (§7.2).
+	_set_presence(0.52)
 	var armed_seen := await _await_phase("ARMED", 10.0)
 	var blocked := await _await_finished("ev_door_slam", 12.0)
 	_ck(armed_seen and blocked and _outcome_of("ev_door_slam") == "blocked_door_guard"

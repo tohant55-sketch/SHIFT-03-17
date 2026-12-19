@@ -131,8 +131,7 @@ func _enemy_world() -> void:
 	_enemy.name = "EnemyDirector"
 	add_child(_enemy)
 	_enemy.setup(_player)
-	_enemy.event_started.connect(_on_enemy_started)
-	_enemy.event_finished.connect(_on_enemy_finished)
+	_enemy_bind_signals()
 	await _settle()
 
 
@@ -158,12 +157,38 @@ func _main_world(enable_enemy: bool) -> void:
 	_main = MainScene.instantiate()
 	add_child(_main)
 	_bind_main()
+	_enemy_bind_signals()
 	if enable_enemy and _enemy != null:
 		_enemy.set_enabled_for_test(true)
 	await _settle()
 
 
+## Локальные сигналы директора (§5.2) подключаются в ОБА стенда. _bind_main()
+## только подменяет ссылку _enemy на узел из main.tscn, поэтому в сквозных тестах
+## _en_started/_en_finished оставались пустыми: _await_finished() всегда уходил в
+## таймаут (10–20 с на проверку, ~150 с бюджета шага CI), _started_count() был
+## недостижим, а исход читался лишь через fallback get_outcome_history().
+## Наблюдение исходов — часть стенда, а не ожидание теста: ничего не ослабляется.
+func _enemy_bind_signals() -> void:
+	if _enemy == null or not is_instance_valid(_enemy):
+		return
+	if not _enemy.event_started.is_connected(_on_enemy_started):
+		_enemy.event_started.connect(_on_enemy_started)
+	if not _enemy.event_finished.is_connected(_on_enemy_finished):
+		_enemy.event_finished.connect(_on_enemy_finished)
+
+
+func _enemy_unbind_signals() -> void:
+	if _enemy == null or not is_instance_valid(_enemy):
+		return
+	if _enemy.event_started.is_connected(_on_enemy_started):
+		_enemy.event_started.disconnect(_on_enemy_started)
+	if _enemy.event_finished.is_connected(_on_enemy_finished):
+		_enemy.event_finished.disconnect(_on_enemy_finished)
+
+
 func _main_free() -> void:
+	_enemy_unbind_signals()
 	_unbind_main()
 	if _main != null and is_instance_valid(_main):
 		_main.free()
