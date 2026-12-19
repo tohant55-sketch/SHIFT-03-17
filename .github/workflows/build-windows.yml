@@ -98,6 +98,26 @@ jobs:
           tail -15 tests.log \
             | while IFS= read -r l; do echo "::warning::TEST_TAIL $l"; done || true
 
+      # W3.2: бут реальной партии (main.tscn) в headless — тот же сценарий, что
+      # Windows Boot smoke, но на Linux и до экспорта. В W3.2 в партии впервые
+      # работает включённый EnemyDirector, поэтому сценарий проверяется отдельно
+      # от тестов: в tests/event_test_base.gd директор изолирован (выключен).
+      - name: Enemy boot smoke (headless, Linux)
+        run: |
+          set -o pipefail
+          RC=0
+          timeout -k 10 180 godot --headless --path game --quit-after 180 \
+            > boot_smoke.log 2>&1 || RC=$?
+          echo "linux boot smoke rc=$RC bytes=$(wc -c < boot_smoke.log)"
+          BOOT_HEAD=$(head -40 boot_smoke.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_HEAD $BOOT_HEAD"
+          BOOT_ERR=$(grep -nEi "error|failed|cannot|invalid|could not|nonexistent|script" boot_smoke.log \
+            | head -40 | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_ERR $BOOT_ERR"
+          BOOT_TAIL=$(tail -25 boot_smoke.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_TAIL $BOOT_TAIL"
+          test "$RC" -eq 0
+
       - name: Export Windows EXE
         run: |
           set -euo pipefail
@@ -576,6 +596,78 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      # W3.2 (docs/W3-2-PLAN.md §12.3): четыре кадра проявлений в реальном
+      # main.tscn — силуэт за окном спальной, фигура в конце коридора, «03:17» на
+      # экране радиорубки и финальная фигура на пути к архиву. Съёмка доказывает
+      # читаемость силуэта и текста в software GL (R-W32-5), функциональные факты
+      # проверяют tests/test_enemy.gd и tests/test_enemy_scenes.gd.
+      - name: Capture enemy screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/enemy_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_enemy.tscn" \
+            /dev/null > capture_enemy.log 2>&1 || RC=$?
+          echo "capture_enemy rc=$RC log_bytes=$(wc -c < capture_enemy.log)"
+          tail -40 capture_enemy.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in window_figure corridor_steps computer_message finale_intercept; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/enemy_report.json"
+
+      - name: Enemy capture diagnostics
+        if: always()
+        run: |
+          if [ -f enemy_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::ENEMY_PROG $l"; done < enemy_shots/progress.txt
+          fi
+          if [ -f capture_enemy.log ]; then
+            echo "::warning::CAPTURE_ENEMY_LOG log_bytes=$(wc -c < capture_enemy.log)"
+            head -25 capture_enemy.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_HEAD $l"; done || true
+            grep -E "ENEMY_DIAG|ENEMY_PROG|FAIL|ERROR|error|Cannot|Unable" capture_enemy.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_LOG $l"; done || true
+          else
+            echo "::warning::CAPTURE_ENEMY_LOG no capture_enemy.log"
+          fi
+
+      - name: Publish enemy screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e +u +o pipefail
+          if [ ! -d enemy_shots ] || [ -z "$(ls -A enemy_shots 2>/dev/null)" ]; then
+            echo "No enemy screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W3-2/engine
+          cp enemy_shots/*.png docs/screenshots/W3-2/engine/ 2>/dev/null || true
+          cp enemy_shots/enemy_report.json docs/screenshots/W3-2/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W3-2/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W3.2: скриншоты проявлений из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload enemy screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-enemy
+          path: enemy_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
   smoke-windows:
     name: Windows runtime smoke
     needs: build
@@ -588,13 +680,95 @@ jobs:
           name: SHIFT_03-17-windows
           path: dist
 
+      # W3.2 (docs/W3-2-PLAN.md §12.2, D-12): зонд данных противника внутри
+      # собранного EXE. Проверяет, что data/enemy_events.json попал в PCK, прошёл
+      # валидатор EnemyData (§4), покрытие §6.2 полное, геометрия точек согласована с
+      # StationLayout, а политика и присутствие соответствуют §3/§6.4. Маркер
+      # читается из файла --enemy-probe-out, токен исключает устаревший результат.
+      - name: Enemy data probe (headless)
+        shell: pwsh
+        run: |
+          set +e +u +o pipefail
+          $exe = "dist/SHIFT_03-17.exe"
+          $out = Join-Path (Get-Location).Path "enemy_probe.json"
+          $token = [guid]::NewGuid().ToString("N")
+          if (Test-Path $out) { Remove-Item $out -Force }
+          $exeArgs = @("--headless","--quit-after","180","--","--enemy-probe",
+            "--enemy-probe-token=$token","--enemy-probe-out=$out")
+          $p = Start-Process -FilePath $exe -ArgumentList $exeArgs -PassThru -Wait `
+            -NoNewWindow -RedirectStandardOutput enemy_probe_stdout.txt `
+            -RedirectStandardError enemy_probe_stderr.txt
+          Write-Host "enemy probe exit code: $($p.ExitCode)"
+          if (-not (Test-Path $out)) {
+            if (Test-Path enemy_probe_stdout.txt) {
+              Get-Content enemy_probe_stdout.txt -Tail 20 | ForEach-Object { Write-Host "::warning::ENEMY_PROBE_OUT $_" }
+            }
+            if (Test-Path enemy_probe_stderr.txt) {
+              Get-Content enemy_probe_stderr.txt -Tail 20 | ForEach-Object { Write-Host "::warning::ENEMY_PROBE_ERR $_" }
+            }
+            Write-Error "ENEMY_PROBE output file missing"
+            exit 1
+          }
+          $raw = (Get-Content -Raw $out).Trim()
+          Write-Host "::notice::ENEMY_PROBE $($raw.Substring(0, [Math]::Min(6000, $raw.Length)))"
+          $j = $raw | ConvertFrom-Json
+          if ($j.token -ne $token) { Write-Error "ENEMY_PROBE token mismatch (stale result)"; exit 1 }
+          if ($p.ExitCode -ne 0) { Write-Error "ENEMY_PROBE exit code $($p.ExitCode)"; exit 1 }
+          if (-not $j.enemy_json_found) { Write-Error "enemy_events.json missing from PCK"; exit 1 }
+          if ($j.fallback_used) { Write-Error "fallback data used — enemy_events.json not in PCK"; exit 1 }
+          if ($j.data_error) { Write-Error "enemy data error"; exit 1 }
+          if ($j.schema -ne 1) { Write-Error "unexpected schema $($j.schema)"; exit 1 }
+          if ($j.events -ne 8) { Write-Error "unexpected event count $($j.events)"; exit 1 }
+          if (-not $j.events_valid) { Write-Error "enemy events not valid"; exit 1 }
+          if (@($j.missing_required).Count -ne 0) { Write-Error "missing required events: $($j.missing_required -join ',')"; exit 1 }
+          if (@($j.errors).Count -ne 0) { Write-Error "enemy data errors: $($j.errors -join ' | ')"; exit 1 }
+          if ($j.kinds.figure -ne 5) { Write-Error "unexpected figure kind count $($j.kinds.figure)"; exit 1 }
+          if ($j.kinds.door -ne 1) { Write-Error "unexpected door kind count $($j.kinds.door)"; exit 1 }
+          if ($j.kinds.computer -ne 1) { Write-Error "unexpected computer kind count $($j.kinds.computer)"; exit 1 }
+          if ($j.kinds.observe -ne 1) { Write-Error "unexpected observe kind count $($j.kinds.observe)"; exit 1 }
+          foreach ($point in @("6.2.1","6.2.2","6.2.3","6.2.4","6.2.5","6.2.6")) {
+            if ([string]::IsNullOrEmpty($j.gdd_coverage.$point)) { Write-Error "GDD $point not covered"; exit 1 }
+          }
+          if (-not $j.layout_ok) { Write-Error "layout references not ok"; exit 1 }
+          if (-not $j.windows_valid) { Write-Error "window anchors not valid"; exit 1 }
+          if (-not $j.doors_valid) { Write-Error "door references not valid"; exit 1 }
+          if (-not $j.zones_valid) { Write-Error "zone references not valid"; exit 1 }
+          if (-not $j.geometry_valid) { Write-Error "manifestation geometry not valid"; exit 1 }
+          if (-not $j.presence.thresholds_ok) { Write-Error "presence thresholds not ordered"; exit 1 }
+          if ($j.presence.floor_chapters -ne 5) { Write-Error "presence floor chapters $($j.presence.floor_chapters) != 5"; exit 1 }
+          if (-not $j.policy_ok) { Write-Error "policy not valid"; exit 1 }
+          if ($j.figure_height -ne 1.85) { Write-Error "unexpected figure height $($j.figure_height)"; exit 1 }
+          if ($j.audio_pending -ne 8) { Write-Error "unexpected audio_pending $($j.audio_pending)"; exit 1 }
+          if (-not $j.ok) { Write-Error "ENEMY_PROBE report not ok"; exit 1 }
+          Write-Host "ENEMY_PROBE OK — production enemy data present in the exported EXE"
+
       - name: Boot smoke test (headless, 180 frames)
         shell: pwsh
         run: |
+          # W3.2: stdout/stderr EXE перехватываются и публикуются аннотациями —
+          # сырые логи job из песочницы недоступны, а код завершения сам по себе
+          # причину не называет (run 50522998997: exit 1 без объяснения).
           $exe = "dist/SHIFT_03-17.exe"
           if (-not (Test-Path $exe)) { Write-Error "EXE not found"; exit 1 }
-          $p = Start-Process -FilePath $exe -ArgumentList "--headless","--quit-after","180" -PassThru -Wait -NoNewWindow
+          $p = Start-Process -FilePath $exe -ArgumentList "--headless","--quit-after","180" `
+            -PassThru -Wait -NoNewWindow -RedirectStandardOutput boot_out.txt `
+            -RedirectStandardError boot_err.txt
           Write-Host "EXE exit code: $($p.ExitCode)"
+          Write-Host "::notice::BOOT_EXE_EXIT exit=$($p.ExitCode)"
+          if (Test-Path boot_out.txt) {
+            $raw = (Get-Content -Raw boot_out.txt)
+            if ($raw) {
+              $flat = ($raw -replace "\r?\n", "|")
+              Write-Host "::notice::BOOT_EXE_OUT $($flat.Substring(0, [Math]::Min(6000, $flat.Length)))"
+            }
+          }
+          if (Test-Path boot_err.txt) {
+            $raw = (Get-Content -Raw boot_err.txt)
+            if ($raw) {
+              $flat = ($raw -replace "\r?\n", "|")
+              Write-Host "::notice::BOOT_EXE_ERR $($flat.Substring(0, [Math]::Min(6000, $flat.Length)))"
+            }
+          }
           if ($p.ExitCode -ne 0) { Write-Error "Windows boot smoke failed (exit $($p.ExitCode))"; exit 1 }
           Write-Host "Windows boot smoke OK — game boots and runs without crash"
 
@@ -662,3 +836,4 @@ jobs:
           if (-not $j.radio_json.required_message_loaded) { Write-Error "r_part3_maxim not loaded by RadioSystem"; exit 1 }
           if (-not $j.ok) { Write-Error "STORY_PROBE report not ok"; exit 1 }
           Write-Host "STORY_PROBE OK — production story data present in the exported EXE"
+

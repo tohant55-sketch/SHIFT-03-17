@@ -207,28 +207,41 @@ func abort(outcome: String) -> void:
 func _teardown() -> void:
 	# §7.4: возврат к исходному поведению — силуэт скрыт (alpha 0), экран погашен.
 	# Закрытая дверь остаётся закрытой: это наблюдаемый факт мира, а не проявления.
-	if _figure != null:
+	# is_instance_valid обязателен: экран при показе становится дочерним узлом меша
+	# мира (ComputerScreen.attach), поэтому станция может освободить его раньше
+	# директора — обращение к освобождённому узлу обрушило бы сцену (R-W32-9).
+	if _figure != null and is_instance_valid(_figure):
 		_figure.call("hide_now")
-	if _screen != null:
+	if _screen != null and is_instance_valid(_screen):
 		_screen.call("hide_now")
 
 
 func _apply_alpha(value: float) -> void:
 	var kind := String(_event.get("kind", ""))
 	if kind == "computer":
-		if _screen != null:
+		if _screen != null and is_instance_valid(_screen):
 			_screen.call("set_alpha", value)
 	elif kind == "figure":
-		if _figure != null:
+		if _figure != null and is_instance_valid(_figure):
 			_figure.call("set_alpha", value)
 
 
 ## §7.1: фигура замечена, если она в кадре, луч свободен, дистанция в пределе
 ## и условие света выполнено. Для экрана/двери свет не требуется: экран
 ## самоизлучающий (материал screen), хлопок двери виден и в темноте.
+## Узел-исполнитель жив: экран живёт в мире (attach), фигура — у директора.
+func _alive(node: Node3D) -> bool:
+	return node != null and is_instance_valid(node)
+
+
 func _notice_now() -> bool:
 	var cam := _ctx.camera()
 	if cam == null:
+		return false
+	var kind := String(_event.get("kind", ""))
+	if kind == "figure" and not _alive(_figure):
+		return false
+	if kind == "computer" and not _alive(_screen):
 		return false
 	var target := _notice_point()
 	if cam.global_position.distance_to(target) > _view_distance:
@@ -245,9 +258,9 @@ func _notice_now() -> bool:
 
 func _notice_point() -> Vector3:
 	var kind := String(_event.get("kind", ""))
-	if kind == "figure" and _figure != null:
+	if kind == "figure" and _alive(_figure):
 		return _figure.call("get_view_point") as Vector3
-	if kind == "computer" and _screen != null:
+	if kind == "computer" and _alive(_screen):
 		return _screen.global_position
 	# Дверь: центр проёма на высоте рукояти — точка, куда смотрит игрок.
 	return _point + Vector3(0.0, 1.2, 0.0)

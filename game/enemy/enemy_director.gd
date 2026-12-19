@@ -681,9 +681,11 @@ func _teardown_silent() -> void:
 	_active_data = {}
 	_armed_event = ""
 	_armed_point = Vector3.ZERO
-	if _figure != null:
+	# is_instance_valid: экран при показе становится дочерним узлом меша мира
+	# (ComputerScreen.attach), поэтому мир может освободить его раньше директора.
+	if _figure != null and is_instance_valid(_figure):
 		_figure.call("hide_now")
-	if _screen != null:
+	if _screen != null and is_instance_valid(_screen):
 		_screen.call("hide_now")
 
 
