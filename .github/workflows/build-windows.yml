@@ -84,6 +84,15 @@ jobs:
       - name: Test diagnostics
         if: always()
         run: |
+          # Единые notice (строки через "|"): построчные ::warning:: теряются —
+          # в run 50495083658 первая строка лога с корневой ошибкой не дошла.
+          HEAD40=$(head -40 tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_HEAD40 $HEAD40"
+          ERRALL=$(grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -40 | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_ERR_ALL $ERRALL"
+          FAILS=$(grep -cE "^FAIL: " tests.log || true)
+          MARK=$(grep -E "^=== " tests.log | tail -1 || true)
+          echo "::notice::TEST_COUNTS fail_lines=$FAILS last_mark=$MARK"
           grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
             | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
           tail -15 tests.log \
@@ -102,9 +111,11 @@ jobs:
       - name: Publish EXE metadata
         if: always()
         run: |
-          # Диагностика без set -e: шаг обязан публиковать то, что есть, даже если
-          # экспорт не состоялся (ключ preset'а в Godot 4.7 — binary_format/embed_pck).
-          set -uo pipefail
+          # Диагностика: шаг обязан публиковать то, что есть, даже если экспорт не
+          # состоялся (ключ preset'а в Godot 4.7 — binary_format/embed_pck).
+          # Раннер Actions вызывает bash с -e, а pipefail ронял шаг на du по
+          # отсутствующему build/out — поэтому флаги сняты явно.
+          set +e +u +o pipefail
           EXE="build/out/SHIFT_03-17.exe"
           PCK="build/out/SHIFT_03-17.pck"
           EMBED=$(grep -E '^(binary_format/)?embed_pck=' game/export_presets.cfg 2>/dev/null | head -1 | cut -d'=' -f2)

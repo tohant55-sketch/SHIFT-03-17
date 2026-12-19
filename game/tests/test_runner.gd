@@ -25,16 +25,22 @@ var _failures: Array[String] = []
 
 func _ready() -> void:
 	print("=== SHIFT 03:17 · headless tests ===")
+	_mark("test_event_bus")
 	_test_event_bus()
+	_mark("test_game_clock")
 	_test_game_clock()
+	_mark("test_game_endings")
 	_test_game_endings()
+	_mark("test_game_state")
 	_test_game_state()
+	_mark("module TestPlayer")
 	var pt: Node = TestPlayer.new()
 	add_child(pt)
 	var before_p := _passed + _failed
 	await pt.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_p, "runner: player module executed")
 	pt.free()
+	_mark("module TestStation")
 	var st: Node = TestStation.new()
 	add_child(st)
 	var before_s := _passed + _failed
@@ -43,54 +49,63 @@ func _ready() -> void:
 	# обрывала тесты станции, а раннер всё равно возвращал 0.
 	_check(_passed + _failed > before_s, "runner: station module executed")
 	st.free()
+	_mark("module TestInteraction")
 	var it: Node = TestInteraction.new()
 	add_child(it)
 	var before_i := _passed + _failed
 	await it.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_i, "runner: interaction module executed")
 	it.free()
+	_mark("module TestInteractionAudit")
 	var ia: Node = TestInteractionAudit.new()
 	add_child(ia)
 	var before_a := _passed + _failed
 	await ia.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_a, "runner: interaction audit module executed")
 	ia.free()
+	_mark("module TestFlashlight")
 	var fl: Node = TestFlashlight.new()
 	add_child(fl)
 	var before_f := _passed + _failed
 	await fl.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_f, "runner: flashlight module executed")
 	fl.free()
+	_mark("module TestInventory")
 	var iv: Node = TestInventory.new()
 	add_child(iv)
 	var before_v := _passed + _failed
 	await iv.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_v, "runner: inventory module executed")
 	iv.free()
+	_mark("module TestHud")
 	var hd: Node = TestHud.new()
 	add_child(hd)
 	var before_h := _passed + _failed
 	await hd.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_h, "runner: hud module executed")
 	hd.free()
+	_mark("module TestRadio")
 	var rd: Node = TestRadio.new()
 	add_child(rd)
 	var before_r := _passed + _failed
 	await rd.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_r, "runner: radio module executed")
 	rd.free()
+	_mark("module TestQuest")
 	var qs: Node = TestQuest.new()
 	add_child(qs)
 	var before_q := _passed + _failed
 	await qs.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_q, "runner: quest module executed")
 	qs.free()
+	_mark("module TestPower")
 	var pw: Node = TestPower.new()
 	add_child(pw)
 	var before_w := _passed + _failed
 	await pw.run(Callable(self, "_check"))
 	_check(_passed + _failed > before_w, "runner: power puzzle module executed")
 	pw.free()
+	_mark("module TestNarrative")
 	var nr: Node = TestNarrative.new()
 	add_child(nr)
 	var before_n := _passed + _failed
@@ -103,6 +118,7 @@ func _ready() -> void:
 	# влиять на остальные модули и на итоговый отчёт. Два модуля вместо одного —
 	# ограничение gdlint max-file-lines (1000) при общей базе
 	# tests/event_test_base.gd.
+	_mark("module TestEvents")
 	var ev: Node = TestEvents.new()
 	add_child(ev)
 	var before_e := _passed + _failed
@@ -112,6 +128,7 @@ func _ready() -> void:
 
 	# W3.1, второй модуль событий: последовательность 03:17 и сквозное
 	# прохождение на реальной main.tscn (docs/W3-1-PLAN.md §13, EV-I11..I21).
+	_mark("module TestEventsCritical")
 	var ec: Node = TestEventsCritical.new()
 	add_child(ec)
 	var before_c := _passed + _failed
@@ -119,7 +136,14 @@ func _ready() -> void:
 	_check(_passed + _failed > before_c, "runner: events critical module executed")
 	ec.free()
 
+	_mark("report")
 	_report()
+
+func _mark(label: String) -> void:
+	# Маркер прогресса в логе CI: при зависании (timeout 124) последняя строка
+	# tests.log называет модуль, который не завершился.
+	print("=== %s ===" % label)
+
 
 func _check(cond: bool, test_name: String) -> void:
 	if cond:

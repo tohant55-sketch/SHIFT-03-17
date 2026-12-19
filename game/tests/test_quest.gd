@@ -373,7 +373,8 @@ func _scene_tests() -> void:
 		"game": _game.get_state(),
 		"quest": _quest.get_state(),
 	}
-	var rs: Node = get_node_or_null("/root/RadioSystem")
+	# rs объявлена выше ([27]) в той же области — повторное объявление было бы
+	# ошибкой парсера Godot (дублирующееся имя локальной переменной).
 	if rs:
 		snap["radio"] = rs.get_state()
 	var js := JSON.stringify(snap)
