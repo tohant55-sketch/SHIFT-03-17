@@ -283,7 +283,7 @@ func _validate_event(d: Dictionary) -> Dictionary:
 	if not POOLS.has(str(d.get("pool", ""))):
 		_err("'%s': неизвестный pool '%s'" % [eid, str(d.get("pool", ""))])
 		return {}
-	if typeof(d.get("priority", null)) != TYPE_INT or int(d["priority"]) < 0:
+	if not _is_int(d.get("priority", null)) or int(d["priority"]) < 0:
 		_err("'%s': priority должен быть целым >= 0" % eid)
 		return {}
 	var trigger := _validate_trigger(d.get("trigger", null), eid)
@@ -315,7 +315,7 @@ func _validate_common(d: Dictionary, eid: String, once: bool) -> void:
 	if not once and cd < 20.0:
 		_err("'%s': cooldown %f < 20.0 для повторяемого проявления" % [eid, cd])
 	var mpc: Variant = d.get("max_per_chapter", null)
-	if typeof(mpc) != TYPE_INT or int(mpc) < 1:
+	if not _is_int(mpc) or int(mpc) < 1:
 		_err("'%s': max_per_chapter должен быть целым >= 1" % eid)
 	elif once and int(mpc) != 1:
 		_err("'%s': у однократного проявления max_per_chapter обязан быть 1" % eid)
@@ -647,7 +647,7 @@ func _resolve_window(raw: Variant, m: Dictionary, eid: String) -> Dictionary:
 		_err("'%s': manifest.window.wall '%s' вне %s" % [eid, wall, str(WINDOW_WALLS)])
 		return {"ok": false}
 	var idx: Variant = w.get("index", null)
-	if typeof(idx) != TYPE_INT or int(idx) < 0 or int(idx) >= _window_count(wall):
+	if not _is_int(idx) or int(idx) < 0 or int(idx) >= _window_count(wall):
 		_err("'%s': manifest.window.index вне диапазона стены '%s' (0..%d)"
 				% [eid, wall, _window_count(wall) - 1])
 		return {"ok": false}
@@ -719,6 +719,19 @@ func _point_from_array(raw: Variant, eid: String, field: String,
 
 func _is_num(value: Variant) -> bool:
 	return typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT
+
+
+## Целое значение схемы. JSON.parse_string в Godot 4 приводит ЛЮБОЕ число к float,
+## поэтому требование typeof == TYPE_INT делало production-данные невалидными сразу
+## после чтения из файла (run 50531594637: events = [], 47 провалов в тестах и
+## неработающий директор в EXE). Целость проверяется по значению, а не по типу.
+func _is_int(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) != TYPE_FLOAT:
+		return false
+	var f := float(value)
+	return is_finite(f) and fmod(f, 1.0) == 0.0
 
 
 func _in_range(value: float, lo: float, hi: float) -> bool:
