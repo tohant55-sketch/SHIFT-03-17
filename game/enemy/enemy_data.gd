@@ -823,7 +823,7 @@ func trigger_ok(ev: Dictionary, ctx: RefCounted, rt: Dictionary, pres: RefCounte
 	var blocked := String(t.get("not_during_flag", ""))
 	if blocked != "" and ctx.has_flag(blocked):
 		return false
-	var zone := ctx.player_zone()
+	var zone: String = ctx.player_zone()
 	if t.has("player_zone") and zone != String(t["player_zone"]):
 		return false
 	# §6.4: проявление не должно происходить во дворе — там игрок и так видит дверь.

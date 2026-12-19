@@ -50,7 +50,7 @@ func _build_label() -> void:
 	_label.no_depth_test = false
 	_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	_label.fixed_size = false
-	_label.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	_label.position = LABEL_OFFSET
 	_label.text = ""
 	add_child(_label)

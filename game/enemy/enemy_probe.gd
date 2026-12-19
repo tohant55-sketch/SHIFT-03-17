@@ -52,7 +52,7 @@ static func build(data: RefCounted, ctx: RefCounted) -> Dictionary:
 			if String((entry as Dictionary).get("audio_cue", "")) == "":
 				pending += 1
 	var missing: Array = data.missing_required.duplicate()
-	var events_valid := not data.data_error and bool(data.valid) and missing.is_empty() \
+	var events_valid: bool = not data.data_error and bool(data.valid) and missing.is_empty() \
 			and events.size() >= data.REQUIRED_EVENTS.size()
 	var found := FileAccess.file_exists(String(data.path))
 	var report := {
@@ -104,7 +104,7 @@ static func _windows_valid(data: RefCounted, events: Array) -> bool:
 		if not m.has("window"):
 			continue
 		var w := m["window"] as Dictionary
-		var point := data.window_anchor(String(w.get("wall", "")), int(w.get("index", 0)),
+		var point: Vector3 = data.window_anchor(String(w.get("wall", "")), int(w.get("index", 0)),
 				float(w.get("offset", 0.0)))
 		if LayoutScript.zone_at(point) != LayoutScript.ZONE_EXTERIOR:
 			return false
@@ -120,7 +120,7 @@ static func _doors_valid(data: RefCounted, events: Array) -> bool:
 		var door_id := String(m.get("door_id", ""))
 		if door_id == "":
 			continue
-		var dw := data.doorway_dict(door_id)
+		var dw: Dictionary = data.doorway_dict(door_id)
 		if dw.is_empty() or bool(dw.get("locked", false)):
 			return false
 	return true
@@ -169,10 +169,10 @@ static func _presence_report(data: RefCounted) -> Dictionary:
 		for chapter: Variant in GameScript.CHAPTER_ORDER:
 			if (fl as Dictionary).has(String(chapter)):
 				chapters += 1
-	var a := data.num_or(cfg, "threshold_ambient", -1.0)
-	var c := data.num_or(cfg, "threshold_close", -1.0)
-	var x := data.num_or(cfg, "threshold_climax", -1.0)
-	var cap := data.num_or(cfg, "cap", -1.0)
+	var a: float = data.num_or(cfg, "threshold_ambient", -1.0)
+	var c: float = data.num_or(cfg, "threshold_close", -1.0)
+	var x: float = data.num_or(cfg, "threshold_climax", -1.0)
+	var cap: float = data.num_or(cfg, "cap", -1.0)
 	return {
 		"floor_chapters": chapters,
 		"thresholds_ok": a > 0.0 and a < c and c < x and x <= cap and cap <= 1.0,

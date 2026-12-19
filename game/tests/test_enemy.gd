@@ -206,9 +206,9 @@ func _data_tests() -> void:
 			"enemy: EN-D8 fixed points inside the yard and match canon 6.2/9.2/2.3")
 	# [EN-D9] Дверь: id существует в DOORWAYS, не заперта, действие close, delay
 	# положителен; канон §6.2.3 — входная дверь (d_main_exit).
-	var door_ev := data.event_by_id("ev_door_slam")
+	var door_ev: Dictionary = data.event_by_id("ev_door_slam")
 	var dm := door_ev.get("manifest", {}) as Dictionary
-	var dw := data.doorway_dict(String(dm.get("door_id", "")))
+	var dw: Dictionary = data.doorway_dict(String(dm.get("door_id", "")))
 	_ck(not dw.is_empty() and not bool(dw.get("locked", false))
 			and String(dm.get("action", "")) == "close" and float(dm.get("delay", 0.0)) > 0.0
 			and String(dm.get("door_id", "")) == "d_main_exit"
@@ -218,7 +218,7 @@ func _data_tests() -> void:
 	# radio_message_started; статический контроль исходников (§9.3, §9.4) —
 	# запрещённых вызовов (радио, питание, глава, навигация, урон, ввод, свет,
 	# звук) в коде проявлений нет.
-	var obs := data.event_by_id("ev_radio_self_on")
+	var obs: Dictionary = data.event_by_id("ev_radio_self_on")
 	var om := obs.get("manifest", {}) as Dictionary
 	var radio_ids := _radio_ids()
 	_ck(String(om.get("observed_signal", "")) == "radio_message_started"
@@ -644,10 +644,10 @@ func _state_tests() -> void:
 	await _place(POS_LIVING, LOOK_AWAY_LIVING)
 	_set_presence(0.45)
 	var once_fired := await _await_finished("ev_window_living", 15.0)
-	var once_flag := _game.has_flag("enemy:ev_window_living")
+	var once_flag: bool = _game.has_flag("enemy:ev_window_living")
 	_set_presence(0.95)
 	await _frames(40)
-	var no_again := _emit_count("ev_window_living") == 1 \
+	var no_again: bool = _emit_count("ev_window_living") == 1 \
 			and _enemy.is_event_fired("ev_window_living")
 	_ck(once_fired and once_flag and no_again,
 			"enemy: EN-S7a once event fires exactly one time per playthrough")
@@ -676,13 +676,13 @@ func _state_tests() -> void:
 	await _arm("ev_window_living", "part2", POS_LIVING,
 			{"presence": 0.45, "look": LOOK_AWAY_LIVING})
 	var reached := await _await_phase("ACTIVE", 8.0)
-	var manifest := _enemy.get_node_or_null("Manifestation")
+	var manifest: Node = _enemy.get_node_or_null("Manifestation")
 	var clock0 := float(_dbg()["clock"])
 	var stage0 := float(manifest.call("get_stage_time"))
 	var pres0 := float(_enemy.get_presence())
 	get_tree().paused = true
 	await _wait(1.0)
-	var frozen := is_equal_approx(float(_dbg()["clock"]), clock0) \
+	var frozen: bool = is_equal_approx(float(_dbg()["clock"]), clock0) \
 			and is_equal_approx(float(manifest.call("get_stage_time")), stage0) \
 			and is_equal_approx(float(_enemy.get_presence()), pres0) \
 			and _enemy.is_suppressed() \
@@ -701,7 +701,7 @@ func _state_tests() -> void:
 	var stage_i0 := float(manifest.call("get_stage_time"))
 	_inspect.show_inspection("Журнал", "Проверка подавления")
 	await _frames(6)
-	var inspect_hold := _enemy.is_suppressed() \
+	var inspect_hold: bool = _enemy.is_suppressed() \
 			and (_dbg()["suppress_reasons"] as Array).has("inspection_open") \
 			and is_equal_approx(float(manifest.call("get_stage_time")), stage_i0)
 	_inspect.close_inspection()
@@ -737,15 +737,15 @@ func _state_tests() -> void:
 	_set_presence(0.95)
 	_game.enter_decision()
 	await _frames(12)
-	var dec := _enemy.is_suppressed() and _en_started.is_empty() \
+	var dec: bool = _enemy.is_suppressed() and _en_started.is_empty() \
 			and (_dbg()["suppress_reasons"] as Array).has("suppress_state_DECISION")
 	_game.resolve_decision("leave")
 	await _frames(8)
-	var ending := _enemy.is_suppressed() and _en_started.is_empty() \
+	var ending: bool = _enemy.is_suppressed() and _en_started.is_empty() \
 			and (_dbg()["suppress_reasons"] as Array).has("suppress_state_ENDING")
 	_game.return_to_menu()
 	await _frames(8)
-	var menu := _enemy.is_suppressed() and _en_started.is_empty() \
+	var menu: bool = _enemy.is_suppressed() and _en_started.is_empty() \
 			and not bool(_dbg()["figure_visible"]) \
 			and (_dbg()["suppress_reasons"] as Array).has("state_MAIN_MENU")
 	_ck(dec and ending and menu,
@@ -758,12 +758,12 @@ func _state_tests() -> void:
 	await _place(POS_LIVING, LOOK_WINDOW)
 	_set_presence(0.45)
 	var fired := await _await_finished("ev_window_living", 15.0)
-	var had_flag := _game.has_flag("enemy:ev_window_living")
+	var had_flag: bool = _game.has_flag("enemy:ev_window_living")
 	_game.start_new_game()
 	_enemy.reset_for_new_playthrough()
 	await _frames(6)
 	var d := _dbg()
-	var clean := is_equal_approx(float(_enemy.get_presence()), 0.0) \
+	var clean: bool = is_equal_approx(float(_enemy.get_presence()), 0.0) \
 			and is_equal_approx(float(d["clock"]), 0.0) \
 			and not _game.has_flag("enemy:ev_window_living") \
 			and not _enemy.is_event_fired("ev_window_living") \
@@ -825,7 +825,7 @@ func _state_tests() -> void:
 	await _place(POS_LIVING_CLOSE, LOOK_AWAY_LIVING)
 	await _frames(2)
 	var r := _dbg()
-	var resync_ok := String(r["phase"]) == "DORMANT" \
+	var resync_ok: bool = String(r["phase"]) == "DORMANT" \
 			and float(_enemy.get_presence()) >= 0.38 - 0.001 \
 			and int((r["per_chapter"] as Dictionary).get("ev_window_living", 0)) == 1 \
 			and _enemy.is_event_fired("ev_window_living") \

@@ -143,20 +143,30 @@ func _ready() -> void:
 	# (данные и автомат состояний, docs/W3-2-PLAN.md §13.2/§13.3), второй — на
 	# реальной main.tscn (§13.4). Два файла вместо одного — ограничение gdlint
 	# max-file-lines (1000) при общей базе tests/enemy_test_base.gd.
+	# W3.2: у новых модулей перед await проверяется, что скрипт скомпилировался
+	# (has_method("run")). Parse-ошибка в модуле иначе выглядит как зависание:
+	# await не возвращается, раннер упирается в timeout CI (run 50527039867,
+	# exit 124 при last_mark="=== module TestEnemy ===").
 	_mark("module TestEnemy")
 	var en: Node = TestEnemy.new()
 	add_child(en)
 	var before_n2 := _passed + _failed
-	await en.run(Callable(self, "_check"))
-	_check(_passed + _failed > before_n2, "runner: enemy module executed")
+	if en.has_method("run"):
+		await en.run(Callable(self, "_check"))
+		_check(_passed + _failed > before_n2, "runner: enemy module executed")
+	else:
+		_check(false, "runner: enemy module script compiled")
 	en.free()
 
 	_mark("module TestEnemyScenes")
 	var es: Node = TestEnemyScenes.new()
 	add_child(es)
 	var before_s2 := _passed + _failed
-	await es.run(Callable(self, "_check"))
-	_check(_passed + _failed > before_s2, "runner: enemy scenes module executed")
+	if es.has_method("run"):
+		await es.run(Callable(self, "_check"))
+		_check(_passed + _failed > before_s2, "runner: enemy scenes module executed")
+	else:
+		_check(false, "runner: enemy scenes module script compiled")
 	es.free()
 
 	_mark("report")

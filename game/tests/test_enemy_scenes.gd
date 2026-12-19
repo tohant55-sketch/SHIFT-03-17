@@ -118,7 +118,7 @@ func _scene_tests() -> void:
 	# (позицию задаёт Manifestation.begin, §5.1), а координаты не меняются до
 	# снятия проявления, поэтому raycast и frustum измеряются по факту.
 	var started2 := await _await_event("ev_window_living", 10.0)
-	var figure := _enemy.get_figure()
+	var figure: Node3D = _enemy.get_figure()
 	var view_point: Vector3 = figure.call("get_view_point")
 	var cam: Camera3D = _player.get_camera()
 	var in_frustum := cam.is_position_in_frustum(view_point)
@@ -180,7 +180,7 @@ func _scene_tests() -> void:
 	await _place(POS_CORRIDOR, LOOK_AWAY_CORRIDOR)
 	_set_presence(0.40)
 	var started6 := await _await_event("ev_corridor_steps", 10.0)
-	var figure6 := _enemy.get_figure()
+	var figure6: Node3D = _enemy.get_figure()
 	var at_steps := figure6.global_position.distance_to(FIG_STEPS) < 0.001
 	# Фигура не может попасть в луч взаимодействия: она не в группе interactables и
 	# не имеет коллизии (InteractionController работает маской 2, §9.3).
@@ -213,7 +213,7 @@ func _scene_tests() -> void:
 		if _got_event("ev_corridor_whisper_wall"):
 			started7 = true
 			break
-	var figure7 := _enemy.get_figure()
+	var figure7: Node3D = _enemy.get_figure()
 	var at_door := figure7.global_position.distance_to(FIG_WHISPER) < 0.001
 	var stance7 := String(figure7.call("get_stance"))
 	var no_col := not bool(figure7.call("has_any_collision"))
@@ -309,11 +309,11 @@ func _scene_tests() -> void:
 	var interactables0 := get_tree().get_nodes_in_group("interactables").size()
 	var armed11 := await _arm("ev_computer_message", "part2", POS_RADIO,
 			{"presence": 0.60, "look": SCREEN_POS})
-	var screen := _enemy.get_screen()
+	var screen: Node3D = _enemy.get_screen()
 	var hosts := get_tree().get_nodes_in_group("computer_screen")
 	var shown := await _await_true(Callable(self, "_screen_shown"), 10.0)
 	var text := _screen_text()
-	var attached := bool(screen.call("is_attached")) and screen.call("get_host") == hosts[0]
+	var attached: bool = bool(screen.call("is_attached")) and screen.call("get_host") == hosts[0]
 	var done11 := await _await_finished("ev_computer_message", 20.0)
 	var hidden := not bool(_dbg()["screen_visible"])
 	_ck(armed11 and shown and text == "03:17" and hosts.size() == 1 and attached
@@ -339,8 +339,8 @@ func _scene_tests() -> void:
 	_bus.radio_message_started.emit(CRITICAL_ID, "Максим", CANON_PART3, "")
 	await _frames(6)
 	var fired := _emit_count("ev_radio_self_on") == 1
-	var flag := _game.has_flag("enemy:ev_radio_self_on")
-	var untouched := bool(_radio.is_on()) == on_before \
+	var flag: bool = _game.has_flag("enemy:ev_radio_self_on")
+	var untouched: bool = bool(_radio.is_on()) == on_before \
 			and int(_radio.get_frequency()) == freq_before \
 			and not _radio.is_guarded()
 	_bus.radio_message_finished.emit(CRITICAL_ID)
@@ -365,10 +365,10 @@ func _scene_tests() -> void:
 	# [EN-I14] intercept (§7.5) как чистая функция и в живой партии: план строится от
 	# двери архива, при dist < min_player_goal_distance 7.2 м проявление отложено,
 	# после ухода игрока в дальний конец коридора — запускается.
-	var plan_far := _enemy.get_intercept_plan("ev_finale_figure", POS_CORRIDOR_E)
-	var plan_near := _enemy.get_intercept_plan("ev_finale_figure", POS_NEAR_ARCHIVE)
-	var plan_fixed := _enemy.get_intercept_plan("ev_window_living", POS_CORRIDOR_E)
-	var plan_unknown := _enemy.get_intercept_plan("ev_not_in_data", POS_CORRIDOR_E)
+	var plan_far: Dictionary = _enemy.get_intercept_plan("ev_finale_figure", POS_CORRIDOR_E)
+	var plan_near: Dictionary = _enemy.get_intercept_plan("ev_finale_figure", POS_NEAR_ARCHIVE)
+	var plan_fixed: Dictionary = _enemy.get_intercept_plan("ev_window_living", POS_CORRIDOR_E)
+	var plan_unknown: Dictionary = _enemy.get_intercept_plan("ev_not_in_data", POS_CORRIDOR_E)
 	await _reset_play()
 	await _place(POS_NEAR_ARCHIVE, GOAL_ARCHIVE + Vector3(0.0, 1.2, 0.0))
 	_set_presence(0.70)
@@ -388,7 +388,7 @@ func _scene_tests() -> void:
 	# [EN-I15] Финальная фигура стоит на отрезке «игрок → дверь архива» в 3.2 м от
 	# цели (B-8 corridor_end, D-3 escalation_plus_flee): точка совпадает с планом,
 	# коллинеарна направлению на игрока и ближе к игроку, чем к цели.
-	var figure15 := _enemy.get_figure()
+	var figure15: Node3D = _enemy.get_figure()
 	var flat15 := Vector3(_player.global_position.x - GOAL_ARCHIVE.x, 0.0,
 			_player.global_position.z - GOAL_ARCHIVE.z)
 	var expected15: Vector3 = GOAL_ARCHIVE + flat15.normalized() * 3.2
@@ -491,7 +491,7 @@ func _playthrough_tests() -> void:
 	var armed_a := await _arm("ev_window_living", "part2", POS_LIVING,
 			{"presence": 0.45, "look": LOOK_WINDOW, "flashlight": true})
 	var done_a := await _await_finished("ev_window_living", 15.0)
-	var fired_a := _enemy.is_event_fired("ev_window_living")
+	var fired_a: bool = _enemy.is_event_fired("ev_window_living")
 	var hist_a := (_enemy.get_outcome_history() as Dictionary).size()
 	var per_a := int((_dbg()["per_chapter"] as Dictionary).get("ev_window_living", -1))
 	# Явный сброс партии (без _reset_play: проверяется сам API директора).
@@ -502,11 +502,11 @@ func _playthrough_tests() -> void:
 	_en_finished.clear()
 	_door_log.clear()
 	await _frames(6)
-	var cleared := not _game.has_flag("enemy:ev_window_living") \
+	var cleared: bool = not _game.has_flag("enemy:ev_window_living") \
 			and not _game.has_flag("enemy:seen:ev_window_living") \
 			and not _enemy.is_event_fired("ev_window_living")
 	var debug_b := _dbg()
-	var dormant := String(debug_b["phase"]) == "DORMANT" \
+	var dormant: bool = String(debug_b["phase"]) == "DORMANT" \
 			and String(_enemy.get_active_event()) == "" \
 			and (_enemy.get_outcome_history() as Dictionary).is_empty() \
 			and int((debug_b["per_chapter"] as Dictionary).get("ev_window_living", -1)) == 0 \
@@ -532,7 +532,7 @@ func _playthrough_tests() -> void:
 	await _arm("ev_window_living", "part2", POS_LIVING,
 			{"presence": 0.45, "look": LOOK_AWAY_LIVING, "flashlight": true})
 	var active := await _await_phase("ACTIVE", 10.0)
-	var saved := _enemy.get_state()
+	var saved: Dictionary = _enemy.get_state()
 	var visible_before := bool(_dbg()["figure_visible"])
 	_enemy.set_state(saved)
 	await _frames(6)
@@ -553,7 +553,7 @@ func _playthrough_tests() -> void:
 	await _place(POS_LIVING, LOOK_WINDOW)
 	_set_presence(0.60)
 	await _frames(60)
-	var no_refire := _emit_count("ev_window_living") == 0 \
+	var no_refire: bool = _emit_count("ev_window_living") == 0 \
 			and not _is_armed("ev_window_living") \
 			and _enemy.get_active_event() == ""
 	_ck(active and String(saved["phase"]) == "ACTIVE" and visible_before
@@ -567,7 +567,7 @@ func _teardown_tests() -> void:
 	# [EN-I17] Пробный запуск (§12.2) отделён от партии: без аргумента --enemy-probe
 	# узел EnemyDirectorProbe не создаётся, директор в сцене ровно один, quit() не
 	# вызывается, а отчёт в живой сцене такой же, как в headless-шаге CI.
-	var report := _enemy.get_probe_report()
+	var report: Dictionary = _enemy.get_probe_report()
 	var ids: Array = report.get("event_ids", []) as Array
 	_ck(_named_left(["EnemyDirectorProbe"]) == 0 and _named_left(["EnemyDirector"]) == 1
 			and bool(report.get("ok", false)) and int(report.get("events", -1)) == 8
