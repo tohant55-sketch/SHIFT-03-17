@@ -29,6 +29,7 @@ game/
 ├── systems/                 # сцен-локальные системы
 │   ├── interaction/         # InteractionSystem + Interactable (базовый интерфейс)
 │   ├── flashlight/          # FlashlightSystem (SpotLight3D + заряд)
+│   ├── events/              # EventSystem: сюжетные вехи story.json (W3.1)
 │   └── inventory/           # InventorySystem: предметы (W1.6)
 │   └── dialogue/            # DialogueSystem (проигрывание реплик + субтитры)
 ├── player/                  # PlayerController (CharacterBody3D), камера, ввод
@@ -54,7 +55,10 @@ game/
 8. `InventorySystem` — предметы.
 9. `RadioSystem` — частоты/сообщения.
 
-> Сцен-локальные: Player, Interaction, Flashlight, Dialogue, EnemyDirector, World, UI.
+> Сцен-локальные: Player, Interaction, Flashlight, Dialogue, EnemyDirector, World, UI,
+> **EventSystem (W3.1)** — создаётся в `main.gd::_setup_events()` после станции/игрока/
+> инвентаря/взаимодействия и до UI; порядок autoload не менялся (решение D1 вариант B:
+> событийный слой не глобален, его жизненный цикл равен жизненному циклу игровой сцены).
 
 ## 4. Контракты сигналов (EventBus) — стабильный интерфейс
 
@@ -95,8 +99,16 @@ BOOT → MAIN_MENU → INTRO(23:00) → PART1(00:30) → PART2(02:00)
      → PART3(03:17, blackout) → FINALE(04:00, archive) → DECISION → ENDING → MAIN_MENU
 ```
 - Переходы — по сюжетным флагам/выполненным заданиям (не по реальному таймеру), часы отображаются в HUD.
-- `PART3` включает blackout → головоломка питания; `FINALE` открывает архив → головоломки 2/3 → решение.
-- Секретная концовка `0317` доступна только если `all_key_documents_found == true`.
+- **W3.1 (уточнение):** `PART3` сам по себе blackout **не** включает — отключение является
+  следствием ключевой радиореплики (GDD §2.3 «После этого отключается электричество»): флаг
+  `blackout_part3` ставит EventSystem только по **естественному** завершении `r_part3_maxim`
+  (не по старту, не по `chapter_changed`, не по счётчику кадров), ровно один раз. До блекаута
+  щит штатный («Питание штатное.») и `PuzzlePower.try_solve` отклоняется — двойная защита.
+  `FINALE` открывает архив (`d_archive.unlock_at_clock "04:00"`) → головоломки 2/3 → решение.
+- Beat-флаги `beat_part1/2/3` (§6 EventSystem) — источник истины `Game.story_flags`; переходы глав
+  выполняет единолично QuestSystem через `Game.set_chapter()` (forward-only, once).
+- Секретная концовка `0317` доступна только если `all_key_documents_found == true`
+  (**недостижима** до решения B-6: `Game.key_documents_total` намеренно не задан, RK-15 открыт).
 
 ## 6. Ключевые интерфейсы
 
@@ -178,6 +190,30 @@ W2.8/W3.3). Ручное вкл/выкл (R) + следующая частота
 `get_state()/set_state()` (JSON-примитивы; владелец слота SaveSystem W4.2, в `Game.get_state()` не
 входит). Часть сообщений запускает события, часть даёт подсказки (W2.3/W3.3).
 
+### EventSystem (реализован: этап W3.1)
+Сцен-локальный узел (`systems/events/event_system.gd`, `class_name EventSystem`), **не autoload**.
+Данные — `data/story.json` (`schema_version: 1`): биты `{id, chapter, canon, facts[], confirm.any_of[]}`
+и `part3_sequence {radio_message_id, blackout_flag}`. Валидация строгая и **без fallback**: любая
+ошибка (`_fail` → `push_error` + `_data_error` + диагностика в `_data_errors`) оставляет реестр битов
+пустым — сюжет не «придумывается» на лету. Типы условий: `flag` (только `examined:<известный doc_id>`),
+`interact` (обязателен `target_id`), `radio_tuned`; `_validate_quests` сверяет биты с `quests.json`.
+Двухуровневая модель (R-01): `facts` — постоянно накопленные факты (`Game.story_flags`), могут быть
+истинны заранее и перехода не дают; `confirm.any_of` — реальное действие игрока, засчитанное **только
+в активной главе бита и только в `State.PLAYING`** (рабочий кэш `_confirm_seen`, не сериализуется).
+Подписки — 5 сигналов EventBus (`chapter_changed`, `interaction_performed`, `radio_frequency_changed`,
+`radio_message_started`, `radio_message_finished`); своих сигналов нет. Бит устанавливается как
+`Game.set_flag(beat_id, true)` — дальше штатная цепочка QuestSystem → `Game.set_chapter()`;
+EventSystem **не вызывает** `set_chapter`/`advance_chapter` и не дублирует QuestSystem. Защита от
+каскадов: не более одного бита за проход оценки (`_processing` + `_resync_pending`, глубина рекурсии
+≤ `MAX_PASS_DEPTH = 4`), однократность — по `Game.story_flags` (собственный реестр `_fired` не заведён).
+Последовательность 03:17 (D10): при входе в part3 — `RadioSystem.guard_message(id)`; блекаут
+(`Game.set_flag("blackout_part3")` + снятие защиты) ставится **только** по естественному завершению
+реплики (`get_finish_reason() == FINISH_NATURAL`), один раз. Начальная синхронизация `_sync_initial()`
+(сцен-локальные узлы не получают прошедший `chapter_changed`); `resync_after_restore()` — контракт
+восстановления для SaveSystem W4.2 (§7). Read-only API: `get_beat_ids()`, `is_fired(id)`,
+`get_probe_report()` (STORY_PROBE в CI) + тест-хуки `load_data_for_test`/`set_data_path_for_test`.
+EventSystem не сериализуется: значимое состояние живёт в `Game.story_flags` и `RadioSystem.get_state()`.
+
 ### EnemyDirector (без сложного ИИ)
 Только заскриптованные триггеры (`data/enemy_events.json`): фигура за окном, шаги в коридоре,
 самозакрывающаяся дверь, сообщение на компьютере, само-включение радио, финальное появление.
@@ -193,12 +229,23 @@ W2.8/W3.3). Ручное вкл/выкл (R) + следующая частота
 - Безопасность: валидация схемы при загрузке, контроль целостности (checksum), атомарная запись
   (tmp→rename), защита от повреждения; никаких исполняемых данных/путей извне.
 - «Продолжить» в меню активно только при наличии валидного сохранения.
+- **Контракт восстановления (задокументирован в W3.1, реализация — W4.2):** порядок применения
+  состояний `Game.set_state()` → `QuestSystem.set_state()` → `RadioSystem.set_state()` →
+  `PuzzlePower.set_state()` → `EventSystem.resync_after_restore()`. Применение не эмитит
+  `chapter_changed` (иначе ложно срабатывают авто-включение приёмника и сброс нового прохождения),
+  поэтому перечитывание главы и синхронизация критической последовательности выполняются последним
+  шагом явно; beat-флаги при этом не выставляются. EventSystem не сериализуется: значимое состояние
+  живёт в `Game.story_flags` и `RadioSystem.get_state()`. Некорректная комбинация «`played` содержит
+  `r_part3_maxim`, но `blackout_part3` отсутствует» означает незавершённую ключевую сцену —
+  `RadioSystem.rearm_message(id)` убирает id из `played` и ставит защиту, реплика доигрывается
+  детерминированно (проверено EV-I18a/b/c). Эмуляция этого порядка уже покрыта тестом
+  (`test_quest.gd [30]`): три владельца сериализуются и применяются без `start_new_game()`.
 
 ## 8. Data-driven контент (`game/data/`)
 
 | Файл | Содержимое |
 |---|---|
-| `story.json` | главы, вехи таймлайна, переходы, флаги |
+| `story.json` | **создан (W3.1):** `schema_version: 1`, 3 бита (`beat_part1/2/3`) — id, chapter, canon (пункт GDD §2.3), facts (`examined:<doc_id>`), confirm.any_of (`interact:<target_id>` · `radio_tuned`); `part3_sequence` (radio_message_id, blackout_flag). Валидация строгая, без fallback; `beat_part4` нет (part3→finale — за `q_part3_power`) |
 | `radio.json` | частоты, сообщения (id, говорящий, текст, audio, триггер) |
 | `documents.json` | **создан (W2.7):** 7 документов — id, node_id, type, title, text (дословно из мира), room, key_document, canon, payload (пуст) |
 | `photos.json` | **создан (W2.7):** фото — id, document_id, node_id, title, description, room, canon |
@@ -260,6 +307,13 @@ Forward+ · ограниченное число динамических ист�
 - Покрытие: состояние Game, головоломки (валидные/невалидные входы), сохранения (round-trip),
   условия концовок, квесты, радио-очереди, инвентарь/фонарь.
 - Визуальный/runtime QA — CI Windows-раннер + playtest пользователя.
+- **Экспортная проверка данных (W3.1):** `include_filter="*.json"` в `export_presets.cfg` + режим
+  `--story-probe` в `main.gd` (запускается CI на самом EXE в job `smoke-windows`): отчёт
+  `EventSystem.get_probe_report()` публикуется аннотацией `::notice::STORY_PROBE`, шаг падает при
+  любом отклонении (нет файла в PCK, `fallback_used`, ошибка данных, неверная схема/состав битов,
+  несовместимость с `quests.json`, отсутствие обязательной реплики, расхождение токена).
+  Фактические имя/размер/SHA-256 EXE публикует шаг `Publish EXE metadata` (`::notice::EXE_META`).
+  Диагноз idle-hang: маркеры модулей `_mark()` в раннере + `TEST_HEAD40`/`TEST_ERR_ALL`/`TEST_COUNTS`.
 
 ## 13. Технические решения и обоснования
 

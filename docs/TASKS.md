@@ -11,9 +11,9 @@
 | Фундамент (T0) | 4 | 3 | 1 | 0 |
 | Неделя 1 (W1) | 7 | 7 | 0 | 0 |
 | Неделя 2 (W2) | 8 | 4 | 4 | 0 |
-| Неделя 3 (W3) | 6 | 0 | 6 | 0 |
+| Неделя 3 (W3) | 6 | 1 | 5 | 0 |
 | Неделя 4 (W4) | 7 | 0 | 7 | 0 |
-| **Итого** | **44** | **26** | **18** | **0** |
+| **Итого** | **44** | **27** | **17** | **0** |
 
 > REVIEW = код написан и прошёл объективное ревью (gdparse/gdlint), ожидается подтверждение прогоном CI.
 > DONE ставится только после подтверждённой проверки (CI-тесты/экспорт или локальный прогон).
@@ -77,7 +77,7 @@
 
 | ID | Задача | Агент | Файлы | DoD | Проверка | Статус |
 |---|---|---|---|---|---|---|
-| W3.1 | EventSystem (таймлайн/флаги) | Narrative/Gameplay | `game/autoload/game.gd`, `game/data/story.json` | Все вехи 23:00→04:00 достижимы | — | PLANNED |
+| W3.1 | EventSystem (таймлайн/флаги) | Narrative/Gameplay | `game/systems/events/event_system.gd` (сцен-локальный, не autoload), `game/data/story.json`, `game/main.gd`, `game/autoload/radio_system.gd`, `game/puzzles/puzzle_power.gd`, `game/interaction/switchboard_panel.gd`, `game/world/zones/generator_room.gd` | Все вехи 23:00→04:00 достижимы | CI run 50498814356: **694/694**, build+smoke SUCCESS; EXE 109 829 112 B, SHA-256 741cd547…6024, embed_pck=true; артефакт ZIP 39 120 890 B (id 17313804366); **STORY_PROBE ok:true** — story.json в PCK читается из файла (fallback_used:false), 3 бита, schema 1, missing_required:[], sequence r_part3_maxim/blackout_part3, quests 5/5 совместимы, реплика загружена. 91 новая проверка (84 в двух модулях событий + 2 guard + 3 test_power + 2 test_radio); пять фаз 23:00→00:30→02:00→03:17→04:00 пройдены реальными действиями (луч+E, R/T, инвентарь, UI щита) двумя маршрутами подряд; блекаут только после естественного завершения реплики и один раз; двойная защита головоломки; F16 (сброс приёмника новой игрой) закрыт; `genset_plate` перенесён на южную грань (был недостижим). **B-6 не решён:** `Game.key_documents_total` не задан → `documents_key` и концовка «03:17» недостижимы, RK-15 открыт; F10 (решение/концовки) — W3.5/W4.4. Отчёт `docs/W3-1-REPORT.md` | **DONE** |
 | W3.2 | EnemyDirector (заскриптованные появления) | Gameplay/Narrative | `game/enemy/*`, `game/data/enemy_events.json` | Все появления срабатывают по триггерам | — | PLANNED |
 | W3.3 | Радиопередачи + TTS-голоса | Narrative/Audio | `game/data/radio.json`, `game/assets/audio/voices/*` | Сюжетные+подсказки, 4 голоса | — | PLANNED |
 | W3.4 | DialogueSystem + субтитры | UI/Narrative | `game/systems/dialogue/*`, `game/ui/subtitles/*` | Диалоги/субтитры, размер из настроек | — | PLANNED |
