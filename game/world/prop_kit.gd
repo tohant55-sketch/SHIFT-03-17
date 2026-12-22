@@ -8,6 +8,13 @@ extends RefCounted
 
 const Kit := preload("res://world/blockout_kit.gd")
 
+## Публичная деталь с поворотом (раскосы, козырьки, наклонные панели).
+static func part(
+	host: Node3D, size: Vector3, pos: Vector3, mat: Material,
+	rot: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
+	return _part(host, size, pos, mat, rot)
+
 static func _part(
 	host: Node3D, size: Vector3, pos: Vector3, mat: Material,
 	rot: Vector3 = Vector3.ZERO

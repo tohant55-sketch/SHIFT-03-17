@@ -84,6 +84,12 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.roughness = 0.78
 		"asphalt":
 			m.albedo_color = Color(0.16, 0.17, 0.18)
+		"fence":
+			m.albedo_color = Color(0.34, 0.36, 0.38, 0.42)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.90
+			m.metallic = 0.60
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"glass":
 			m.albedo_color = Color(0.55, 0.66, 0.74, 0.28)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

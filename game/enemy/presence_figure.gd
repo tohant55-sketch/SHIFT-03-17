@@ -61,32 +61,46 @@ func _build_materials() -> void:
 
 
 func _build_body() -> void:
-	# Ботинки выглядывают из-под пальто — силуэт опирается на пол, а не парит.
+	# V5: полноценная фигура вместо капсульной заглушки: плащ-юбка конусом,
+	# торс, покатые плечи, руки-цилиндры, воротник-стойка, шапка с полями,
+	# ботинки, пояс и планка. Рост 1.85 м и опорные высоты §10.1 сохранены.
 	for side: float in [-1.0, 1.0]:
-		_box(Vector3(0.17, 0.08, 0.28), Vector3(side * 0.11, 0.04, 0.04), _mat)
-	# Пальто: капсула §10.1 (низ на y = 0, верх на y = 1.55).
-	_capsule(0.26, 1.55, Vector3(0.0, 0.775, 0.0), _mat)
-	# Планка застёжки и пояс — разбивают «капсульный» контур.
-	_box(Vector3(0.10, 0.72, 0.06), Vector3(0.0, 0.98, 0.245), _mat)
-	_box(Vector3(0.50, 0.07, 0.44), Vector3(0.0, 1.02, 0.0), _mat)
-	# Плечи §10.1 (0.62 × 0.30 × 0.26).
-	_box(Vector3(0.62, 0.30, 0.26), Vector3(0.0, 1.40, 0.0), _mat)
-	# Руки вдоль тела, вне радиуса капсулы.
+		_box(Vector3(0.16, 0.10, 0.30), Vector3(side * 0.12, 0.05, 0.05), _mat)
+	# Плащ: юбка-конус от пояса до щиколоток + торс.
+	_cyl(0.24, 0.36, 0.95, Vector3(0.0, 0.58, 0.0), _mat)
+	_cyl(0.235, 0.26, 0.50, Vector3(0.0, 1.28, 0.0), _mat)
+	# Покатые плечи §10.1 (габарит 0.62 по X).
 	for side: float in [-1.0, 1.0]:
-		_box(Vector3(0.115, 0.62, 0.13), Vector3(side * 0.335, 1.02, 0.0), _mat)
-	# Воротник, шея и голова §10.1 (сфера r 0.15, верх на y = 1.85).
-	_box(Vector3(0.30, 0.10, 0.24), Vector3(0.0, 1.565, 0.0), _mat)
-	_box(Vector3(0.11, 0.06, 0.11), Vector3(0.0, 1.62, 0.0), _mat)
+		_box(Vector3(0.20, 0.16, 0.26), Vector3(side * 0.24, 1.46, 0.0), _mat,
+			Vector3(0, 0, side * -14.0))
+	_box(Vector3(0.40, 0.22, 0.26), Vector3(0.0, 1.47, 0.0), _mat)
+	# Руки вдоль тела, слегка наружу; кисти ниже полы плаща.
+	for side: float in [-1.0, 1.0]:
+		_cyl(0.055, 0.065, 0.60, Vector3(side * 0.315, 1.10, 0.02), _mat,
+			Vector3(0, 0, side * 6.0))
+		_box(Vector3(0.09, 0.14, 0.11), Vector3(side * 0.345, 0.76, 0.03), _mat)
+	# Планка застёжки, пояс, полы плаща.
+	_box(Vector3(0.09, 0.66, 0.05), Vector3(0.0, 1.02, 0.245), _mat)
+	_box(Vector3(0.46, 0.07, 0.42), Vector3(0.0, 1.04, 0.0), _mat)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(0.14, 0.05, 0.10), Vector3(side * 0.16, 0.86, 0.27), _mat)
+	# Воротник-стойка конусом, шея, голова §10.1 (верх 1.85).
+	_cyl(0.13, 0.19, 0.12, Vector3(0.0, 1.585, 0.0), _mat)
+	_cyl(0.055, 0.055, 0.06, Vector3(0.0, 1.62, 0.0), _head_mat)
 	_sphere(0.15, Vector3(0.0, 1.70, 0.0), _head_mat)
+	# Шапка-ушанка: купол + поля.
+	_sphere(0.155, Vector3(0.0, 1.775, 0.0), _mat)
+	_cyl(0.16, 0.16, 0.05, Vector3(0.0, 1.72, 0.0), _mat)
 
-
-func _box(size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
+func _box(size: Vector3, pos: Vector3, mat: StandardMaterial3D,
+	rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = pos
+	mi.rotation_degrees = rot
 	# Тени силуэта выключены: меньше артефактов и нагрузки в программном GL (CI).
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -94,20 +108,23 @@ func _box(size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> MeshInstance3
 	return mi
 
 
-func _capsule(radius: float, height: float, pos: Vector3,
-	mat: StandardMaterial3D) -> MeshInstance3D:
+func _cyl(rt: float, rb: float, h: float, pos: Vector3, mat: StandardMaterial3D,
+	rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = radius
-	mesh.height = height
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = rt
+	mesh.bottom_radius = rb
+	mesh.height = h
+	mesh.radial_segments = 14
+	mesh.rings = 3
 	mi.mesh = mesh
 	mi.material_override = mat
 	mi.position = pos
+	mi.rotation_degrees = rot
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	_meshes.append(mi)
 	return mi
-
 
 func _sphere(radius: float, pos: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
