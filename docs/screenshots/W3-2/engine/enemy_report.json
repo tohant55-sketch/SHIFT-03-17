@@ -1,0 +1,148 @@
+{
+	"checks": {
+		"computer_message event started": true,
+		"computer_message shows exactly 03:17": true,
+		"computer_message text visible": true,
+		"corridor_steps event started": true,
+		"corridor_steps silhouette visible": true,
+		"corridor_steps stands at the data point": true,
+		"director loaded 8 production events": true,
+		"enemy probe report ok": true,
+		"finale_intercept event started": true,
+		"finale_intercept is 3.2 m from d_archive": true,
+		"finale_intercept plan ok at capture distance": true,
+		"finale_intercept point is inside the corridor": true,
+		"finale_intercept silhouette visible": true,
+		"finale_intercept stands at the planned point": true,
+		"no fallback data used": true,
+		"no key document added by the screen": true,
+		"probe counts 8 events": true,
+		"window_figure event started": true,
+		"window_figure in hold stage": true,
+		"window_figure silhouette visible": true,
+		"window_figure stance is window": true
+	},
+	"failed": [],
+	"missing": [],
+	"ok": true,
+	"probe": {
+		"audio_pending": 8,
+		"audio_system_present": false,
+		"data_error": false,
+		"doors_valid": true,
+		"enemy_json": "res://data/enemy_events.json",
+		"enemy_json_found": true,
+		"errors": [],
+		"event_ids": [
+			"ev_window_living",
+			"ev_door_slam",
+			"ev_computer_message",
+			"ev_radio_self_on",
+			"ev_finale_figure",
+			"ev_corridor_steps",
+			"ev_corridor_whisper_wall",
+			"ev_blackout_witness"
+		],
+		"events": 8,
+		"events_valid": true,
+		"extra_events": [
+			"ev_corridor_whisper_wall",
+			"ev_blackout_witness"
+		],
+		"fallback_used": false,
+		"figure_height": 1.85,
+		"gdd_coverage": {
+			"6.2.1": "ev_window_living",
+			"6.2.2": "ev_corridor_steps",
+			"6.2.3": "ev_door_slam",
+			"6.2.4": "ev_computer_message",
+			"6.2.5": "ev_radio_self_on",
+			"6.2.6": "ev_finale_figure"
+		},
+		"geometry_valid": true,
+		"kinds": {
+			"computer": 1,
+			"door": 1,
+			"figure": 5,
+			"observe": 1
+		},
+		"layout_ok": true,
+		"missing_required": [],
+		"ok": true,
+		"phase": "ACTIVE",
+		"policy_ok": true,
+		"presence": {
+			"floor_chapters": 5,
+			"thresholds": {
+				"ambient": 0.3,
+				"cap": 1.0,
+				"climax": 0.62,
+				"close": 0.55
+			},
+			"thresholds_ok": true
+		},
+		"presence_value": 0.55499638,
+		"probe": "enemy",
+		"required_events": [
+			"ev_window_living",
+			"ev_corridor_steps",
+			"ev_door_slam",
+			"ev_computer_message",
+			"ev_radio_self_on",
+			"ev_finale_figure"
+		],
+		"schema": 1,
+		"windows_valid": true,
+		"zones_valid": true
+	},
+	"shots": [
+		{
+			"active_event": "",
+			"active_stage": "",
+			"chapter": "part2",
+			"figure_point": "(-13.0, 0.0, 4.5)",
+			"figure_visible": false,
+			"mean": 0.168,
+			"phase": "DORMANT",
+			"presence": 0.43788699,
+			"screen_visible": false,
+			"tag": "window_figure"
+		},
+		{
+			"active_event": "",
+			"active_stage": "",
+			"chapter": "part1",
+			"figure_point": "(-10.6, 0.0, 0.0)",
+			"figure_visible": false,
+			"mean": 0.184,
+			"phase": "COOLDOWN",
+			"presence": 0.399378895,
+			"screen_visible": false,
+			"tag": "corridor_steps"
+		},
+		{
+			"active_event": "ev_computer_message",
+			"active_stage": "hold",
+			"chapter": "part2",
+			"figure_point": "(-10.6, 0.0, 0.0)",
+			"figure_visible": false,
+			"mean": 0.233,
+			"phase": "ACTIVE",
+			"presence": 0.467898856666667,
+			"screen_visible": true,
+			"tag": "computer_message"
+		},
+		{
+			"active_event": "ev_finale_figure",
+			"active_stage": "hold",
+			"chapter": "finale",
+			"figure_point": "(2.169094, 0.0, -0.956327)",
+			"figure_visible": true,
+			"mean": 0.167,
+			"phase": "ACTIVE",
+			"presence": 0.55499638,
+			"screen_visible": false,
+			"tag": "finale_intercept"
+		}
+	]
+}
