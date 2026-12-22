@@ -53,6 +53,10 @@ func build() -> void:
 	area.shape = ash
 	add_child(area)
 
+## Оставляем исходную область наведения для предметов с отдельной моделью.
+func use_custom_visual() -> void:
+	_mesh.hide()
+
 func get_interaction_point() -> Vector3:
 	return global_position
 

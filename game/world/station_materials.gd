@@ -95,16 +95,20 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.12
 			m.metallic = 0.10
+		"paper":
+			m.albedo_color = Color(0.80, 0.74, 0.60)
+		"sign":
+			m.albedo_color = Color(0.075, 0.145, 0.145)
 		"lamp":
 			m.albedo_color = Color(0.80, 0.84, 0.88)
 			m.emission_enabled = true
 			m.emission = Color(0.72, 0.80, 0.88)
-			m.emission_energy_multiplier = 1.6
+			m.emission_energy_multiplier = 0.64
 		"lamp_warm":
 			m.albedo_color = Color(0.85, 0.80, 0.68)
 			m.emission_enabled = true
 			m.emission = Color(0.85, 0.74, 0.52)
-			m.emission_energy_multiplier = 1.2
+			m.emission_energy_multiplier = 0.57
 		"screen":
 			m.albedo_color = Color(0.10, 0.16, 0.18)
 			m.emission_enabled = true
@@ -112,7 +116,9 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.9
 		_:
 			m.albedo_color = Color(0.32, 0.34, 0.37)
-	if SET_MAP.has(key):
+	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal"]:
+		_finish_surface(m, key)
+	elif SET_MAP.has(key):
 		_apply_set(m, SET_MAP[key])
 	_cache[key] = m
 	return m
@@ -165,3 +171,26 @@ func _apply_set(m: StandardMaterial3D, set_name: String) -> bool:
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(uv, uv, uv)
 	return true
+
+
+# Мировые координаты сохраняют рисунок на стыках сегментов над дверями.
+func _finish_surface(m: StandardMaterial3D, key: String) -> void:
+	var floor_mat := key.begins_with("floor_")
+	var base := "res://assets/station/" + ("stone" if floor_mat else "plaster")
+	m.albedo_texture = load(base + "_Diffuse.jpg")
+	m.normal_texture = load(base + "_nor_gl.jpg")
+	m.roughness_texture = load(base + "_Rough.jpg")
+	m.normal_enabled = true
+	m.normal_scale = 0.42 if floor_mat else 0.34
+	m.roughness = 0.96
+	m.metallic = 0.0
+	m.metallic_specular = 0.25
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * (0.32 if floor_mat else 0.24)
+	match key:
+		"wall_tile": m.albedo_color = Color(0.38, 0.54, 0.52)
+		"ceiling": m.albedo_color = Color(0.64, 0.66, 0.65)
+		"floor_concrete", "floor_metal": m.albedo_color = Color(0.69, 0.75, 0.79)
+		_: m.albedo_color = Color(0.82, 0.87, 0.85)

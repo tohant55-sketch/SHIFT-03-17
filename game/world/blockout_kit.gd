@@ -124,6 +124,7 @@ static func ceiling_lamp(
 	decor(host, Vector3(1.02, 0.02, 0.24), Vector3(pos.x, ceil_y - 0.115, pos.z),
 		mats.get_mat("metal"))
 	var key := "lamp_warm" if warm else "lamp"
+	var tubes: Array[MeshInstance3D] = []
 	for dz: float in [-0.06, 0.06]:
 		var tube := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -136,7 +137,9 @@ static func ceiling_lamp(
 		tube.basis = Basis(Quaternion(Vector3.UP, Vector3.RIGHT))
 		tube.position = Vector3(pos.x, ceil_y - 0.15, pos.z + dz)
 		tube.material_override = mats.get_mat(key)
+		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		host.add_child(tube)
+		tubes.append(tube)
 	var light := SpotLight3D.new()
 	light.position = Vector3(pos.x, ceil_y - 0.22, pos.z)
 	# V1: плафон светит вниз конусом (как реальная арматура) и даёт тени в рамках
@@ -146,10 +149,15 @@ static func ceiling_lamp(
 	light.spot_angle_attenuation = 0.85
 	light.light_color = Color(0.86, 0.80, 0.66) if warm else Color(0.74, 0.82, 0.92)
 	light.light_energy = energy
+	light.light_specular = 0.38
+	light.shadow_blur = 1.6
 	light.spot_range = 7.5
 	light.shadow_enabled = false
 	light.add_to_group(LightBudget.GROUP)
 	host.add_child(light)
+	# Скрываем светящиеся трубки вместе с выключенным светильником.
+	for tube in tubes:
+		tube.reparent(light, true)
 
 ## V2: труба/кабель-канал между двумя точками (CylinderMesh вместо бокса).
 static func pipe(

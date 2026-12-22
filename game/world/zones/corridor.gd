@@ -24,14 +24,51 @@ func build(mats: StationMaterials) -> void:
 	_lamps()
 	_furniture()
 
+const SIGNS := {
+	"d_radio": "01   РАДИОРУБКА", "d_archive": "02   АРХИВ",
+	"d_generator": "03   ГЕНЕРАТОРНАЯ", "d_living": "04   ЖИЛОЙ БЛОК",
+	"d_vestibule": "ВЫХОД", "d_workshop": "05   МАСТЕРСКАЯ",
+}
+
 func _skirting() -> void:
-	# Плинтус и подшивная панель — снимают «коробочность» голых стен.
-	var mat := _mats.get_mat("trim_dark")
-	for z: float in [L.COR_Z0 + 0.04, L.COR_Z1 - 0.04]:
-		Kit.decor(self, Vector3(23.3, 0.12, 0.06), Vector3(0, 0.06, z), mat)
-	var panel := _mats.get_mat("wall_tile")
-	for z: float in [L.COR_Z0 + 0.03, L.COR_Z1 - 0.03]:
-		Kit.decor(self, Vector3(23.3, 1.05, 0.04), Vector3(0, 0.62, z), panel)
+	# Делим обшивку по тем же проёмам, что и несущую стену.
+	for wall: float in [L.PART_N, L.PART_S]:
+		var inward := -signf(wall)
+		var z := wall + inward * L.WALL_INT * 0.5
+		var start := L.IN_X0
+		for door: Dictionary in L.DOORWAYS:
+			if door["axis"] != "x" or not is_equal_approx(door["at"], wall):
+				continue
+			var x := float(door["pos"])
+			var clear := float(door["w"]) * 0.5 + 0.06
+			_cladding(start, x - clear, z, inward)
+			start = x + clear
+			_sign(x, z, inward, SIGNS[door["id"]])
+		_cladding(start, L.IN_X1, z, inward)
+
+func _cladding(left: float, right: float, z: float, inward: float) -> void:
+	var width := right - left
+	var x := (right + left) * 0.5
+	Kit.decor(self, Vector3(width, 1.12, 0.024), Vector3(x, 0.56, z + inward * 0.012),
+		_mats.get_mat("wall_tile"))
+	for y: float in [0.055, 1.12]:
+		Kit.decor(self, Vector3(width, 0.10 if y < 1.0 else 0.034, 0.045),
+			Vector3(x, y, z + inward * 0.023), _mats.get_mat("trim_dark"))
+
+func _sign(x: float, z: float, inward: float, caption: String) -> void:
+	var center := Vector3(x, 2.45, z + inward * 0.026)
+	Kit.decor(self, Vector3(1.34, 0.24, 0.045), center, _mats.get_mat("sign"))
+	var label := Label3D.new()
+	label.text = caption
+	label.font_size = 60
+	label.pixel_size = 0.0019
+	label.outline_size = 0
+	label.modulate = Color(0.82, 0.80, 0.67)
+	label.position = center + Vector3.BACK * inward * 0.026
+	label.rotation.y = PI if inward < 0 else 0.0
+	label.double_sided = false
+	label.add_to_group("room_signs")
+	add_child(label)
 
 func _services() -> void:
 	# Кабельный лоток и трубы под потолком — промышленная архитектура.
@@ -46,11 +83,21 @@ func _furniture() -> void:
 	# Радиатор, стенд с картой территории и щиток — заготовки под интерактив W1.4.
 	PropKit.radiator(self, Vector3(-4.6, 0.0, 1.18), _mats)
 	PropKit.collide(_body, Vector3(1.20, 0.60, 0.18), Vector3(-4.6, 0.42, 1.18))
-	Factory.examinable(self, Vector3(2.6, 1.55, -1.22), Vector3(1.60, 1.00, 0.06),
+	var board := Factory.examinable(self, Vector3(2.6, 1.55, -1.22), Vector3(1.60, 1.00, 0.06),
 		Color(0.36, 0.33, 0.27), "duty_board", "Стенд дежурств",
 		"График смен на февраль 2016. После 17-го числа графа пустая.\n"
 		+ "Внизу приписка: «смена принята в 23:00, Соколов М.».", "doc_duty_board",
 		false, false)
+	PropKit.print_on(board, "ГРАФИК ДЕЖУРСТВ     /     ФЕВРАЛЬ  2016",
+		Vector3(0, 0.395, 0.036), Vector3.ZERO, 0.00115, Color(0.93, 0.87, 0.72))
+	for i in 3:
+		var sheet := Kit.decor(board, Vector3(0.41, 0.58, 0.005),
+			Vector3((i - 1) * 0.48, -0.05, 0.035), _mats.get_mat("paper"))
+		sheet.rotation_degrees.z = (i - 1) * 3.0
+		var dates := ["01 — 07", "08 — 14", "15 — 21"]
+		var lines := "ГРОМОВ\nВОЛКОВА\nСОКОЛОВ" if i < 2 else "СОКОЛОВ\n17   /   23:00\n_________"
+		PropKit.print_on(sheet, dates[i] + "\n\n" + lines, Vector3(0, 0, 0.005),
+			Vector3.ZERO, 0.0010)
 	Kit.box(self, _body, Vector3(0.70, 0.95, 0.22), Vector3(9.6, 1.35, 1.16),
 		_mats.get_mat("metal_dark"))
 	# Щиток коридора: отдельный переключатель, реально гасит свет коридора.
@@ -65,7 +112,7 @@ func _furniture() -> void:
 func _corridor_lights() -> Array:
 	var out: Array = []
 	for child in get_children():
-		if child is OmniLight3D:
+		if child is Light3D:
 			out.append(child)
 	return out
 

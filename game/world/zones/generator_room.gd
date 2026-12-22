@@ -48,6 +48,8 @@ func _genset() -> void:
 		Color(0.30, 0.33, 0.34), "genset_plate", "Табличка агрегата",
 		"Дизель-генератор АД-30. Последний запуск — 02:14.\n"
 		+ "Ниже нацарапано: «топлива до утра».", "doc_genset")
+	PropKit.print_on(self, "АД–30    /    ЖУРНАЛ ПУСКА", p + Vector3(0, 1.35, 1.082),
+		Vector3.ZERO, 0.00155, Color(0.93, 0.86, 0.66))
 	# Выхлоп и обвязка уже внутри PropKit.genset.
 	# Предупреждающая разметка вокруг агрегата.
 	for d: Vector3 in [Vector3(0, 0.02, 1.65), Vector3(0, 0.02, -1.65)]:
@@ -89,6 +91,10 @@ func _workshop() -> void:
 	add_child(panel)
 	# Мастерская (юго-восток) — часть зоны генераторной.
 	PropKit.workbench(self, _body, Vector3(7.60, 0.0, 7.10), _mats)
+	PropKit.furnish(self, "metal_toolbox", Vector3(7.86, 0.94, 7.07),
+		Vector3(0.51, 0.38, 0.35), 173.0)
+	PropKit.furnish(self, "portable_generator", Vector3(6.56, 0.33, 7.08),
+		Vector3(0.72, 0.50, 0.49), 180.0)
 	# Стеллажи вдоль восточной стены. Второй стеллаж отнесён от служебного
 	# выхода (проём z 3.9–5.1): прежняя позиция z=5.0 перекрывала проход.
 	for z: float in [2.60, 6.60]:
@@ -166,7 +172,7 @@ func _on_power(is_on: bool) -> void:
 func _room_lights() -> Array:
 	var out: Array = []
 	for child in get_children():
-		if child is OmniLight3D:
+		if child is Light3D:
 			out.append(child)
 	return out
 

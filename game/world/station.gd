@@ -63,14 +63,14 @@ func _environment() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.20, 0.24, 0.32)
-	env.ambient_light_energy = 0.35
+	env.ambient_light_color = Color(0.28, 0.32, 0.38)
+	env.ambient_light_energy = 0.42
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.25, 0.30, 0.38)
 	env.fog_density = 0.006
 	env.fog_sky_affect = 0.6
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.006
 	env.volumetric_fog_albedo = Color(0.55, 0.62, 0.72)
 	env.volumetric_fog_anisotropy = 0.35
 	# Высотный профиль тумана есть не во всех версиях движка — ставим через guard.
@@ -79,16 +79,16 @@ func _environment() -> void:
 	if "volumetric_fog_height_density" in env:
 		env.set("volumetric_fog_height_density", 0.6)
 	env.ssao_enabled = true
-	env.ssao_intensity = 2.5
+	env.ssao_intensity = 1.35
 	env.ssao_radius = 0.6
 	env.glow_enabled = true
-	env.glow_intensity = 0.40
+	env.glow_intensity = 0.19
 	env.glow_strength = 0.85
-	env.glow_bloom = 0.15
+	env.glow_bloom = 0.035
 	env.glow_hdr_threshold = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 0.975
 	env.adjustment_saturation = 0.90
 	var we := WorldEnvironment.new()
 	we.name = "StationEnvironment"

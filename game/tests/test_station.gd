@@ -15,6 +15,7 @@ func run(check: Callable) -> void:
 	_station = StationScene.instantiate()
 	add_child(_station)
 	_structure_tests()
+	_visual_tests()
 	await _physics_tests()
 	_station.free()
 
@@ -167,3 +168,28 @@ func _walk_path(p: PlayerController, points: Array) -> Dictionary:
 			arrived = false
 			break
 	return {"arrived": arrived, "min_y": min_y}
+
+func _visual_tests() -> void:
+	var models := {}
+	var valid := true
+	for prop: Node in get_tree().get_nodes_in_group("station_props"):
+		if not _station.is_ancestor_of(prop):
+			continue
+		models[prop.scene_file_path.get_file()] = true
+		var parts := prop.find_children("*", "MeshInstance3D", true, false)
+		valid = valid and not parts.is_empty()
+		for part: MeshInstance3D in parts:
+			valid = valid and part.mesh != null and part.get_active_material(0) != null
+	_check.call(valid and models.size() >= 14, "station: detailed props load with materials")
+	var signs := get_tree().get_nodes_in_group("room_signs")
+	_check.call(signs.size() == 6, "station: room signs cover six corridor doors")
+	var corridor := _station.get_zone_node(L.ZONE_CORRIDOR)
+	var sw := corridor.get_node("corridor_lights") as SwitchInteractable
+	var linked := sw.get_targets().size() == 6
+	for on: bool in [false, true]:
+		sw.set_state(on)
+		for lamp: Light3D in sw.get_targets():
+			linked = linked and lamp.is_visible_in_tree() == on and lamp.get_child_count() == 2
+			for tube: Node3D in lamp.get_children():
+				linked = linked and tube.is_visible_in_tree() == on
+	_check.call(linked, "station: switch controls corridor spots and luminous tubes")

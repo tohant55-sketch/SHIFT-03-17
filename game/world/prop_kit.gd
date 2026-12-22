@@ -1,12 +1,23 @@
 class_name PropKit
 extends RefCounted
-## PropKit — V3 visual overhaul: параметрический реквизит станции (мебель,
-## стойки, стеллажи, радиаторы). Сборка из BoxMesh/CylinderMesh с реальными
-## пропорциями и читаемыми деталями; коллизия — только основной массив
-## (один StaticBody3D на зону, как в W1.3). Канон ориентации: «фасад» по -Z,
-## если не указано иное; вызывающий поворачивает контейнер при необходимости.
-
+## Пропорции мебели задаются в метрах. Статические коллизии отделены от декора.
 const Kit := preload("res://world/blockout_kit.gd")
+
+## GLB подготовлены с центром на полу и фасадом по +Z.
+## Все экземпляры используют общие материалы и меши PackedScene.
+static func furnish(host: Node3D, model: String, p: Vector3, size: Vector3, yaw := 0.0) -> void:
+	var scene := load("res://assets/station/" + model + ".glb") as PackedScene
+	var prop := scene.instantiate() as Node3D
+	var mesh := prop as MeshInstance3D
+	if mesh == null:
+		mesh = prop.find_children("*", "MeshInstance3D", true, false).front() as MeshInstance3D
+	assert(mesh != null, "Ожидается объединённая модель " + model)
+	var bounds := mesh.get_aabb()
+	prop.scale = size / bounds.size
+	prop.rotation_degrees.y = yaw
+	prop.position = p - prop.basis * (bounds.get_center() - Vector3.UP * bounds.size.y * 0.5)
+	prop.add_to_group("station_props")
+	host.add_child(prop)
 
 ## Публичная деталь с поворотом (раскосы, козырьки, наклонные панели).
 static func part(
@@ -60,48 +71,18 @@ static func bunk_bed(host: Node3D, body: StaticBody3D, p: Vector3, mats: Station
 	_part(host, Vector3(0.04, 1.30, 0.04), p + Vector3(0.93, 0.95, -0.58), frame)
 	collide(body, Vector3(2.00, 1.70, 0.90), p + Vector3(0, 0.85, 0))
 
-## Металлический шкаф: корпус, две двери с ручками и жалюзи, ножки, крыша.
-static func wardrobe(host: Node3D, body: StaticBody3D, p: Vector3, mats: StationMaterials) -> void:
-	var shell := mats.get_mat("metal_painted")
-	_part(host, Vector3(1.56, 2.00, 0.56), p + Vector3(0, 1.10, 0), shell)
-	for sx: float in [-0.40, 0.40]:
-		_part(host, Vector3(0.74, 1.80, 0.03), p + Vector3(sx, 1.10, -0.30), shell)
-		_part(host, Vector3(0.03, 0.18, 0.05),
-			p + Vector3(sx - signf(sx) * 0.30, 1.10, -0.33), mats.get_mat("metal_dark"))
-		for vy: float in [1.72, 1.78]:
-			_part(host, Vector3(0.34, 0.02, 0.02), p + Vector3(sx, vy, -0.32),
-				mats.get_mat("metal_dark"))
-	for sx: float in [-0.72, 0.72]:
-		for sz: float in [-0.24, 0.24]:
-			_part(host, Vector3(0.06, 0.10, 0.06), p + Vector3(sx, 0.05, sz),
-				mats.get_mat("metal_dark"))
-	_part(host, Vector3(1.62, 0.04, 0.62), p + Vector3(0, 2.12, 0), mats.get_mat("metal"))
-	collide(body, Vector3(1.60, 2.10, 0.60), p + Vector3(0, 1.05, 0))
+## Шкаф в жилом блоке.
+static func wardrobe(host: Node3D, body: StaticBody3D, p: Vector3, _mats: StationMaterials) -> void:
+	furnish(host, "painted_wooden_cabinet", p, Vector3(1.58, 1.77, 0.60), 180.0)
+	collide(body, Vector3(1.60, 1.77, 0.60), p + Vector3(0, 0.885, 0))
 
-## Стул: сиденье, спинка, четыре ножки. Спинка по +Z канонически.
-static func chair(host: Node3D, p: Vector3, rot_y: float, mats: StationMaterials) -> void:
-	var seat := mats.get_mat("fabric")
-	var leg := mats.get_mat("metal_dark")
-	_part(host, Vector3(0.44, 0.06, 0.44), p + Vector3(0, 0.45, 0), seat,
-		Vector3(0, rot_y, 0))
-	_part(host, Vector3(0.44, 0.50, 0.06), p + Vector3(0, 0.72, 0.20), seat,
-		Vector3(0, rot_y, 0))
-	for sx: float in [-0.18, 0.18]:
-		for sz: float in [-0.18, 0.18]:
-			_part(host, Vector3(0.04, 0.44, 0.04), p + Vector3(sx, 0.22, sz), leg,
-				Vector3(0, rot_y, 0))
+static func chair(host: Node3D, p: Vector3, rot_y: float) -> void:
+	furnish(host, "SchoolChair_01", p, Vector3(0.48, 0.91, 0.56), rot_y)
 
-## Стол с двумя стульями и нижней полкой.
-static func table_set(host: Node3D, body: StaticBody3D, p: Vector3, mats: StationMaterials) -> void:
-	var top := mats.get_mat("wood")
-	var leg := mats.get_mat("metal_dark")
-	_part(host, Vector3(1.60, 0.06, 0.90), p + Vector3(0, 0.74, 0), top)
-	_part(host, Vector3(1.40, 0.04, 0.70), p + Vector3(0, 0.30, 0), top)
-	for sx: float in [-0.70, 0.70]:
-		for sz: float in [-0.35, 0.35]:
-			_part(host, Vector3(0.06, 0.72, 0.06), p + Vector3(sx, 0.36, sz), leg)
-	chair(host, p + Vector3(-0.75, 0, 0.62), 180.0, mats)
-	chair(host, p + Vector3(0.75, 0, 0.62), 180.0, mats)
+static func table_set(host: Node3D, body: StaticBody3D, p: Vector3, _mats: StationMaterials) -> void:
+	furnish(host, "painted_wooden_table", p, Vector3(1.60, 0.77, 0.90))
+	chair(host, p + Vector3(-0.54, 0, 0.65), 166.0)
+	chair(host, p + Vector3(0.55, 0, 0.69), 191.0)
 	collide(body, Vector3(1.60, 0.78, 0.90), p + Vector3(0, 0.39, 0))
 
 ## Кухонный блок: тумба, столешница, мойка с краном, фасады, верхний шкаф, чайник.
@@ -121,10 +102,8 @@ static func kitchenette(
 	Kit.pipe(host, p + Vector3(-0.70, 1.12, 0.14), p + Vector3(-0.70, 1.12, -0.02), 0.02,
 		mats.get_mat("metal"))
 	_part(host, Vector3(1.20, 0.70, 0.35), p + Vector3(0, 2.05, 0.15), mats.get_mat("wood"))
-	var kettle := p + Vector3(0.75, 0.98, 0.05)
-	Kit.pipe(host, kettle, kettle + Vector3(0, 0.18, 0), 0.09, mats.get_mat("metal"))
-	Kit.pipe(host, kettle + Vector3(0.09, 0.12, 0), kettle + Vector3(0.16, 0.16, 0), 0.02,
-		mats.get_mat("metal"))
+	furnish(host, "vintage_electric_kettle", p + Vector3(0.13, 0.905, -0.07),
+		Vector3(0.31, 0.30, 0.24), 168.0)
 	collide(body, Vector3(2.40, 0.90, 0.65), p + Vector3(0, 0.45, 0))
 
 ## ЭЛТ-монитор: корпус, экран (возвращается для групп), ножка. Фасад по -Z.
@@ -155,29 +134,19 @@ static func rack(host: Node3D, body: StaticBody3D, p: Vector3, mats: StationMate
 	_part(host, Vector3(0.70, 0.06, 1.60), p + Vector3(0, 2.02, 0), shell)
 	collide(body, Vector3(0.70, 2.00, 1.60), p + Vector3(0, 1.0, 0))
 
-## Стеллаж вдоль Z: стойки, полки, косые связи.
+## Модули стеллажей идут вдоль Z, проход ограничивает одна простая форма.
 static func shelving(
-	host: Node3D, body: StaticBody3D, p: Vector3, length: float, mats: StationMaterials
+	host: Node3D, body: StaticBody3D, p: Vector3, length: float, _mats: StationMaterials
 ) -> void:
-	var post := mats.get_mat("metal")
-	for sx: float in [-0.26, 0.26]:
-		for sz: float in [-length * 0.5 + 0.05, length * 0.5 - 0.05]:
-			_part(host, Vector3(0.05, 2.20, 0.05), p + Vector3(sx, 1.10, sz), post)
-	for i in range(4):
-		var y := 0.45 + float(i) * 0.55
-		_part(host, Vector3(0.58, 0.04, length), p + Vector3(0, y, 0),
-			mats.get_mat("metal_dark"))
-	_part(host, Vector3(0.04, 0.04, length), p + Vector3(0, 2.18, 0), post)
+	var count := maxi(1, roundi(length / 1.16))
+	var width := length / count
+	for i in count:
+		var at := p + Vector3.BACK * (width * (i + 0.5) - length * 0.5)
+		furnish(host, "steel_frame_shelves_01", at, Vector3(width - 0.01, 2.20, 0.55), 90.0)
 	collide(body, Vector3(0.55, 2.20, length), p + Vector3(0, 1.10, 0))
 
-## Архивный короб с крышкой и ярлыком.
-static func archive_box(host: Node3D, p: Vector3, rot_y: float, mats: StationMaterials) -> void:
-	_part(host, Vector3(0.40, 0.28, 0.58), p + Vector3(0, 0.14, 0), mats.get_mat("wood"),
-		Vector3(0, rot_y, 0))
-	_part(host, Vector3(0.42, 0.03, 0.60), p + Vector3(0, 0.29, 0), mats.get_mat("wood"),
-		Vector3(0, rot_y, 0))
-	_part(host, Vector3(0.12, 0.08, 0.01), p + Vector3(0, 0.18, -0.30),
-		mats.get_mat("snow"), Vector3(0, rot_y, 0))
+static func archive_box(host: Node3D, p: Vector3, rot_y: float, _mats: StationMaterials) -> void:
+	furnish(host, "cardboard_box_01", p, Vector3(0.40, 0.32, 0.52), rot_y)
 
 ## Радиатор: секции-пластины и две трубы обвязки.
 static func radiator(host: Node3D, p: Vector3, mats: StationMaterials) -> void:
@@ -190,13 +159,8 @@ static func radiator(host: Node3D, p: Vector3, mats: StationMaterials) -> void:
 		mats.get_mat("metal"))
 
 ## Скамья тамбура и вешалка.
-static func bench(host: Node3D, body: StaticBody3D, p: Vector3, mats: StationMaterials) -> void:
-	var wood := mats.get_mat("wood")
-	for sz: float in [-0.14, 0.0, 0.14]:
-		_part(host, Vector3(1.80, 0.04, 0.12), p + Vector3(0, 0.45, sz), wood)
-	for sx: float in [-0.80, 0.80]:
-		_part(host, Vector3(0.06, 0.44, 0.40), p + Vector3(sx, 0.22, 0),
-			mats.get_mat("metal_dark"))
+static func bench(host: Node3D, body: StaticBody3D, p: Vector3, _mats: StationMaterials) -> void:
+	furnish(host, "painted_wooden_bench", p, Vector3(1.80, 0.88, 0.48), 180.0)
 	collide(body, Vector3(1.80, 0.50, 0.45), p + Vector3(0, 0.25, 0))
 
 static func coat_rack(host: Node3D, p: Vector3, mats: StationMaterials) -> void:
@@ -277,3 +241,38 @@ static func workbench(
 		_part(host, Vector3(0.05, 0.30, 0.03),
 			p + Vector3(-1.20 + float(i) * 0.80, 1.40, 0.36), metal)
 	collide(body, Vector3(3.60, 0.94, 0.80), p + Vector3(0, 0.47, 0))
+
+## Печать на бумаге в мировых координатах, без подсветки сквозь стены.
+static func print_on(host: Node3D, words: String, p: Vector3, angles: Vector3,
+		pixel: float, ink := Color(0.16, 0.14, 0.12)) -> void:
+	var label := Label3D.new()
+	label.text = words
+	label.font_size = 48
+	label.outline_size = 0
+	label.modulate = ink
+	label.shaded = true
+	label.double_sided = false
+	label.pixel_size = pixel
+	label.position = p
+	label.rotation_degrees = angles
+	host.add_child(label)
+
+## Клавиши используют один меш на всю клавиатуру.
+static func keys(host: Node3D, p: Vector3, cols: int, rows: int, step: float) -> void:
+	var cap := BoxMesh.new()
+	cap.size = Vector3(step * 0.86, 0.008, step * 0.84)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.47, 0.44, 0.39)
+	cap.material = mat
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = cap
+	batch.instance_count = cols * rows
+	for i in batch.instance_count:
+		var x := (i % cols - (cols - 1) * 0.5) * step
+		var z := (floorf(float(i) / cols) - (rows - 1) * 0.5) * step
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 0, z)))
+	var keys_node := MultiMeshInstance3D.new()
+	keys_node.multimesh = batch
+	keys_node.position = p
+	host.add_child(keys_node)

@@ -38,13 +38,15 @@ func _build_dial() -> void:
 	# Крупный кегль без теней: читаемость в software GL (риск §9 плана).
 	_dial.font_size = 48
 	_dial.modulate = COLOR_CALM
-	_dial.pixel_size = 0.005
+	_dial.pixel_size = 0.00112
+	_dial.outline_size = 6
 
 func _place_dial() -> void:
 	if _dial == null or _target == null:
 		return
 	var point: Vector3 = _target.get_global_position()
-	_dial.global_position = point + Vector3(0.0, 0.45, 0.0)
+	_dial.global_position = point + Vector3(0.0, -0.123, 0.30)
+	_dial.rotation_degrees.x = -42.0
 
 func _update_dial() -> void:
 	if _dial == null or _radio == null:

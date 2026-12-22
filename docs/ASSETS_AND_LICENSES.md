@@ -79,3 +79,31 @@
 - `game/ui/main_menu.gd` — главное меню (только в обычном запуске).
 - Приёмочные снимки движка: `docs/screenshots/VO/engine/` (CI, Xvfb, gl_compatibility).
 Всё создано кодом проекта; лицензия — self-generated, CC0-эквивалент.
+
+
+## Интерьеры станции · 22 декабря 2026
+
+В этой итерации использованы [ассеты Poly Haven под CC0](https://polyhaven.com/license).
+В каталоге `game/assets/station/` находятся локальные GLB и два набора карт поверхности.
+Исходные модели glTF 1K объединены в Blender, у сложных деталей уменьшено число
+полигонов, карты моделей уменьшены до 512 или 768 пикселей. Стрелки остановлены
+на 03:17, у журнала оставлен раскрытый вариант. В игре сетевой доступ не нужен.
+
+| Исходник | Авторы | Файл |
+|---|---|---|
+| [SchoolChair_01](https://polyhaven.com/a/SchoolChair_01) | Ethan Place | `SchoolChair_01.glb` |
+| [binder_notebook](https://polyhaven.com/a/binder_notebook) | DaDrood | `binder_notebook.glb` |
+| [cardboard_box_01](https://polyhaven.com/a/cardboard_box_01) | Rahul Chaudhary | `cardboard_box_01.glb` |
+| [desk_lamp_arm_01](https://polyhaven.com/a/desk_lamp_arm_01) | Yann Kervran, Kuutti Siitonen | `desk_lamp_arm_01.glb` |
+| [grey_plaster_02](https://polyhaven.com/a/grey_plaster_02) | Rob Tuytel | `stone_*.jpg` |
+| [metal_office_desk](https://polyhaven.com/a/metal_office_desk) | Ulan Cabanilla | `metal_office_desk.glb` |
+| [metal_toolbox](https://polyhaven.com/a/metal_toolbox) | Mateusz Sadek | `metal_toolbox.glb` |
+| [painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall) | Amal Kumar | `plaster_*.jpg` |
+| [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench) | Kirill Sannikov | `painted_wooden_bench.glb` |
+| [painted_wooden_cabinet](https://polyhaven.com/a/painted_wooden_cabinet) | Kirill Sannikov | `painted_wooden_cabinet.glb` |
+| [painted_wooden_table](https://polyhaven.com/a/painted_wooden_table) | Kirill Sannikov | `painted_wooden_table.glb` |
+| [portable_generator](https://polyhaven.com/a/portable_generator) | James Ray Cock | `portable_generator.glb` |
+| [steel_frame_shelves_01](https://polyhaven.com/a/steel_frame_shelves_01) | James Ray Cock | `steel_frame_shelves_01.glb` |
+| [vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle) | SV Garip | `vintage_electric_kettle.glb` |
+| [vintage_radio_transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek | `vintage_radio_transceiver.glb` |
+| [wall_clock](https://polyhaven.com/a/wall_clock) | PierreB3D | `wall_clock.glb` |
