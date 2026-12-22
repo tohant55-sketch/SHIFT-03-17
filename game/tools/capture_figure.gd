@@ -9,7 +9,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var station := StationScene.instantiate()
 	add_child(station)
-	var figure := FigureScript.new()
+	var figure: PresenceFigure = FigureScript.new()
 	add_child(figure)
 	figure.show_at(Vector3(-2.0, 0.0, 0.0), "stand")
 	figure.set_alpha(1.0)

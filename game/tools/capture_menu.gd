@@ -5,7 +5,7 @@ extends Node
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var main := load("res://main.tscn").instantiate()
+	var main: Node = load("res://main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	for i in range(40):
 		await get_tree().process_frame
