@@ -77,6 +77,53 @@ func run(check: Callable) -> void:
 	case_ui._select("B")
 	check.call(Game.has_flag("archive_order_solved"), "comfort: ordered evidence unlocks finale")
 	case_ui._decide()
+	check.call(Game.state == Game.State.PLAYING, "weather: missing report blocks final decision")
+	case_ui._close()
+	for id: String in WeatherPost.READINGS:
+		var obj := _find(id)
+		check.call(obj != null, "weather: physical post " + id)
+		if obj == null:
+			continue
+		var found := false
+		for pos: Vector3 in _candidates(obj.global_position):
+			await _aim(pos, obj.global_position)
+			if _controller.get_current() == obj and _controller.try_interact():
+				found = true
+				break
+		check.call(found and Game.has_flag("read:" + id), "weather: real ray reads " + id)
+		if _inspect.is_open():
+			_inspect.close_inspection()
+	var terminal_weather := _find("weather_terminal")
+	var entered_weather := false
+	for pos: Vector3 in _candidates(terminal_weather.global_position):
+		await _aim(pos,terminal_weather.global_position)
+		if _controller.get_current() == terminal_weather and _controller.try_interact():
+			entered_weather = true
+			break
+	check.call(entered_weather and case_ui.is_open(), "weather: computer opens report")
+	if not case_ui.is_open():
+		case_ui._show_weather()
+	check.call(WeatherPost.collected() and not WeatherPost.validate(["wrong"]), "weather: inputs verified")
+	var fields: Array[OptionButton] = []
+	var submit_weather: Button
+	for control in case_ui._column.get_children():
+		if control is OptionButton:
+			fields.append(control)
+		elif control is Button and control.text == "Сохранить сводку":
+			submit_weather = control
+	check.call(fields.size() == 3 and submit_weather != null, "weather: three UI inputs")
+	for field in fields:
+		field.selected = 2
+	submit_weather.pressed.emit()
+	check.call(Game.has_flag("weather_report_sent") and Game.has_flag("weather_anomaly_seen"), "weather: correct UI report submitted and duplicate read")
+	case_ui._close()
+	var snow := _station.get_node("Exterior/SnowTerrain/SnowSurface") as MeshInstance3D
+	var normals: PackedVector3Array = snow.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+	check.call(normals[0].y > 0.9, "weather: snow front face points upwards")
+	var trees := _station.get_node("Exterior/WinterForest/ForestTrees") as MultiMeshInstance3D
+	check.call(trees.multimesh.instance_count >= 30, "weather: forest uses real instanced trees")
+	case_ui._show_case()
+	case_ui._decide()
 	check.call(Game.state == Game.State.DECISION, "comfort: actual decision UI")
 	case_ui._ending("leave")
 	check.call(Game.last_ending == "leave" and Game.state == Game.State.ENDING, "comfort: actual ending")

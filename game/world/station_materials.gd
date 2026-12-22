@@ -116,7 +116,7 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.9
 		_:
 			m.albedo_color = Color(0.32, 0.34, 0.37)
-	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal", "floor_wood", "door"]:
+	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal", "floor_wood", "door", "snow", "asphalt", "roof"]:
 		_finish_surface(m, key)
 	elif SET_MAP.has(key):
 		_apply_set(m, SET_MAP[key])
@@ -182,6 +182,9 @@ func _finish_surface(m: StandardMaterial3D, key: String) -> void:
 		"floor_metal": finish = "stone"
 		"floor_wood": finish = "planks"
 		"door": finish = "door"
+		"snow": finish = "snow"
+		"asphalt": finish = "icy_path"
+		"roof": finish = "roof"
 	var base := "res://assets/station/" + finish
 	m.albedo_texture = load(base + "_Diffuse.jpg")
 	m.normal_texture = load(base + "_nor_gl.jpg")
@@ -200,5 +203,15 @@ func _finish_surface(m: StandardMaterial3D, key: String) -> void:
 		"ceiling": m.albedo_color = Color(0.64, 0.66, 0.65)
 		"floor_concrete", "floor_metal": m.albedo_color = Color(0.58, 0.62, 0.64)
 		"floor_wood": m.albedo_color = Color(0.73, 0.71, 0.68)
+		"snow":
+			m.albedo_color = Color(0.86,0.91,0.96)
+			m.uv1_scale = Vector3.ONE * 0.48
+			m.normal_scale = 0.65
+		"asphalt":
+			m.albedo_color = Color(0.75,0.78,0.81)
+			m.uv1_scale = Vector3.ONE * 0.62
+		"roof":
+			m.albedo_color = Color(0.43,0.48,0.49)
+			m.uv1_scale = Vector3.ONE * 0.55
 		"door": m.albedo_color = Color(0.56, 0.66, 0.63)
 		_: m.albedo_color = Color(0.82, 0.87, 0.85)

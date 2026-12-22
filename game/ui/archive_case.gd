@@ -40,6 +40,13 @@ func bind(main: Node) -> void:
 func _on_interaction(id: String, _action: String) -> void:
 	if Game.state != Game.State.PLAYING:
 		return
+	if WeatherPost.READINGS.has(id):
+		Game.set_flag("read:" + id)
+		return
+	if id == "weather_terminal":
+		_main.get_node("InspectPanel").close_inspection()
+		_show_weather()
+		return
 	if NOTES.has(id):
 		Game.set_flag("read:" + id)
 		return
@@ -124,7 +131,10 @@ func _show_case(message := "") -> void:
 		_button("Начать заново", func(): _selection.clear(); _show_case())
 	else:
 		_label(_column, "В записи слышен ваш голос. Документы подтверждают, что в 2016 году на станции работали трое. Четвёртый голос появился до аварии. Сегодня запись изменилась: она заканчивается вашим именем.", 20)
-		_button("Перейти к финальному решению", _decide)
+		if Game.has_flag("weather_report_sent") and Game.has_flag("weather_anomaly_seen"):
+			_button("Перейти к финальному решению", _decide)
+		else:
+			_label(_column, "В записи обнаружен скрытый отчёт. Вернитесь к метеотерминалу в радиорубке, соберите показания трёх постов и восстановите сводку. Без неё невозможно отличить сегодняшний сигнал от записи 2016 года.", 20)
 	if message != "":
 		_label(_column, message, 17)
 	_button("Вернуться к расследованию", _close)
@@ -147,10 +157,55 @@ static func verify_code(value: String) -> bool:
 static func verify_sequence(items: Array) -> bool:
 	return items == ORDER
 
+
+func _show_weather(message := "") -> void:
+	_shell("МЕТЕОСТАНЦИЯ №17", "Локальный терминал • Сводка наблюдений")
+	if Game.has_flag("weather_report_sent"):
+		_label(_column, "Сводка сохранена. Дата: 17.02.2026. Оператор: Максим Соколов.", 24)
+		if Game.chapter in ["part3","finale"]:
+			Game.set_flag("weather_anomaly_seen")
+			_label(_column, "ОБНАРУЖЕН ДУБЛИКАТ — 17.02.2016, 03:17. Совпадение всех трёх показаний. В старом отчёте поле оператора пустое, а контрольная сумма совпадает с сегодняшней. Станция не предсказывает погоду. Она воспроизводит смену.", 20)
+		else:
+			_label(_column, "Сводка записана в локальный журнал. Канал передачи ожидает подтверждения. Следующая проверка — при восстановлении связи.", 20)
+		if Game.has_flag("archive_order_solved"):
+			_label(_column, "Вы восстановили последний разговор. Возвращайтесь к архивному шкафу, чтобы принять решение.", 19)
+	else:
+		_label(_column, "Осмотрите три прибора на улице. Введите фактические показания; они сохраняются в журнале (J).", 20)
+		var selectors: Array[OptionButton] = []
+		for id: String in WeatherPost.READINGS:
+			var reading: Array = WeatherPost.READINGS[id]
+			_label(_column, reading[0] + " · " + reading[1] + (" ✓" if Game.has_flag("read:" + id) else " · не проверен"), 19)
+			var option := OptionButton.new()
+			option.custom_minimum_size = Vector2(280, 42)
+			option.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			option.add_item("Выберите значение")
+			for value: String in reading[4]:
+				option.add_item(value)
+			_column.add_child(option)
+			selectors.append(option)
+		_button("Сохранить сводку", func():
+			var selected: Array = []
+			for option: OptionButton in selectors:
+				selected.append(option.get_item_text(option.selected))
+			if not WeatherPost.collected():
+				_show_weather("Не все приборы проверены. Местоположение указано в журнале.")
+			elif not WeatherPost.validate(selected):
+				_show_weather("Контрольная проверка не пройдена. Сверьте показания с журналом.")
+			else:
+				Game.set_flag("weather_report_sent")
+				EventBus.puzzle_solved.emit("weather_report")
+				_show_weather("Отчёт принят."))
+	if message != "":
+		_label(_column, message, 18)
+	_button("Выйти из терминала", _close)
+
 func _secret_available() -> bool:
 	return Game.all_key_documents_found() and Game.has_flag("read:archive_manifest") and Game.has_flag("read:case_letter")
 
 func _decide() -> void:
+	if not Game.has_flag("weather_report_sent") or not Game.has_flag("weather_anomaly_seen"):
+		_show_case("Сначала восстановите метеосводку на компьютере радиорубки.")
+		return
 	Game.key_documents_total = NarrativeDB.get_key_documents_total()
 	Game.enter_decision()
 	_shell("Последняя передача", "Радио ждёт ответа. За дверью — шаги.")
@@ -183,6 +238,12 @@ func show_journal() -> void:
 	_shell("Журнал наблюдений", "Найденные документы и записи текущей смены")
 	if Game.chapter == "finale":
 		_label(_column, "Архив открыт. Найдите служебный шифр, перехват радиорубки, журнал у вышки и три катушки. Сопоставьте улики у архивного шкафа.", 20)
+	_label(_column, "Метеосводка: " + ("восстановлена" if Game.has_flag("weather_report_sent") else "соберите показания трёх постов, отправьте отчёт на терминале радиорубки."), 19)
+	for id: String in WeatherPost.READINGS:
+		var reading: Array = WeatherPost.READINGS[id]
+		_label(_column, reading[0] + " · " + reading[1] + " — " + (reading[2] if Game.has_flag("read:" + id) else "нет данных"), 17)
+	if Game.has_flag("weather_anomaly_seen"):
+		_label(_column, "Аномалия: три показания 2026 года в точности повторяют сводку 2016 года, зафиксированную в 03:17. Дубликат найден на метеотерминале.", 18)
 	var found := 0
 	for item: NarrativeItem in NarrativeDB.get_documents():
 		if Game.has_flag("examined:" + item.id):

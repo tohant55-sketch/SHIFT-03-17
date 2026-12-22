@@ -21,6 +21,7 @@ func build(mats: StationMaterials) -> void:
 	_fence()
 	_radio_tower()
 	_signal_log()
+	WeatherPost.build(self, _body, _mats)
 	_fuel_tank()
 	_lighting()
 	add_child(Blizzard.new())
@@ -34,6 +35,10 @@ func _ground() -> void:
 	terrain.name = "SnowTerrain"
 	terrain.build(_mats)
 	add_child(terrain)
+	var forest := WinterForest.new()
+	forest.name = "WinterForest"
+	add_child(forest)
+	forest.build(terrain)
 
 func _path() -> void:
 	# Дорожка и крыльцо заподлицо с полом (порог ≤2 см) — без ступеней,
@@ -53,12 +58,17 @@ func _fence() -> void:
 		for p: Vector3 in [Vector3(t, 0, -half), Vector3(t, 0, half),
 			Vector3(-half, 0, t), Vector3(half, 0, t)]:
 			Kit.box(self, _body, Vector3(0.12, 2.4, 0.12), p + Vector3(0, 1.2, 0), mat)
-	# V4: полотно ограды (полупрозрачная сетка) + верхняя струна.
-	var mesh_mat := _mats.get_mat("fence")
-	Kit.decor(self, Vector3(half * 2.0, 1.70, 0.02), Vector3(0, 1.05, -half), mesh_mat)
-	Kit.decor(self, Vector3(half * 2.0, 1.70, 0.02), Vector3(0, 1.05, half), mesh_mat)
-	Kit.decor(self, Vector3(0.02, 1.70, half * 2.0), Vector3(-half, 1.05, 0), mesh_mat)
-	Kit.decor(self, Vector3(0.02, 1.70, half * 2.0), Vector3(half, 1.05, 0), mesh_mat)
+	# Real mesh with opaque wires, open gaps and complete physical boundary.
+	var shader := preload("res://world/shaders/chain_link.gdshader")
+	for across_x: bool in [true,false]:
+		var wire := ShaderMaterial.new()
+		wire.shader = shader
+		wire.set_shader_parameter("across_x",1.0 if across_x else 0.0)
+		var dims := Vector3(half*2.0,1.85,0.025) if across_x else Vector3(0.025,1.85,half*2.0)
+		for edge: float in [-half,half]:
+			var p := Vector3(0,1.02,edge) if across_x else Vector3(edge,1.02,0)
+			Kit.decor(self,dims,p,wire)
+			PropKit.collide(_body,Vector3(dims.x,2.65,dims.z),p+Vector3(0,0.3,0))
 	for y: float in [1.9]:
 		Kit.decor(self, Vector3(half * 2.0, 0.06, 0.06), Vector3(0, y, -half), mat)
 		Kit.decor(self, Vector3(half * 2.0, 0.06, 0.06), Vector3(0, y, half), mat)
@@ -142,13 +152,25 @@ func _lighting() -> void:
 	var lamp := SpotLight3D.new()
 	lamp.position = pole + Vector3(0, 4.0, -0.5)
 	lamp.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	lamp.spot_angle = 74.0
+	lamp.spot_angle = 58.0
 	lamp.spot_range = 14.0
 	lamp.light_color = Color(0.90, 0.78, 0.55)
-	lamp.light_energy = 3.0
+	lamp.light_energy = 1.65
 	lamp.shadow_enabled = false
 	lamp.add_to_group(LightBudget.GROUP)
 	add_child(lamp)
+	# Directed pool at the weather field so important instruments are discoverable.
+	var field := SpotLight3D.new()
+	field.position = Vector3(-15.5,3.6,8.5)
+	field.rotation_degrees = Vector3(-70,0,0)
+	field.spot_range = 9.0
+	field.spot_angle = 42.0
+	field.light_color = Color(0.77,0.84,0.85)
+	field.light_energy = 0.9
+	field.add_to_group(LightBudget.GROUP)
+	add_child(field)
+	Kit.pipe(self,Vector3(-15.5,0,8.5),Vector3(-15.5,3.65,8.5),0.06,_mats.get_mat("metal_dark"))
+	Kit.decor(self,Vector3(0.35,0.12,0.38),Vector3(-15.5,3.66,8.5),_mats.get_mat("metal_dark"))
 
 func _signal_log() -> void:
 	var p := L.TOWER_POS + Vector3(2.4,0,2.1)

@@ -101,6 +101,7 @@ func _build_shell() -> void:
 	Kit.wall(self, _body, ez0, ez1, h, t, e_ops, mat)
 	_glazing()
 	_roof()
+	_facade()
 
 func _glazing() -> void:
 	var glass := _mats.get_mat("glass")
@@ -122,10 +123,62 @@ func _roof() -> void:
 	var size := Vector3(24.6, 0.35, 16.6)
 	var slab := Kit.box(self, _body, size, Vector3(0, 4.07, 0), _mats.get_mat("metal_dark"))
 	slab.add_to_group("ceilings")
-	# Снеговой покров на крыше — читаемый зимний силуэт.
-	var snow := Kit.decor(self, Vector3(24.2, 0.14, 16.2), Vector3(0, 4.31, 0),
-		_mats.get_mat("snow"))
-	snow.add_to_group("ceilings")
+	# Двускатная кровля поверх несущей плиты. Наклон, фальцы, карнизы.
+	var pitch := 13.0
+	for side: float in [-1,1]:
+		var panel := PropKit.part(self, Vector3(24.9,0.12,8.65), Vector3(0,5.08,side*4.18), _mats.get_mat("roof"), Vector3(side*pitch,0,0))
+		panel.add_to_group("ceilings")
+		var crust := PropKit.part(self, Vector3(24.5,0.10,8.25), Vector3(0,5.20,side*4.11), _mats.get_mat("snow"), Vector3(side*pitch,0,0))
+		crust.add_to_group("ceilings")
+		for x in [-11.4,-5.7,0.0,5.7,11.4]:
+			var seam := PropKit.part(self,Vector3(0.06,0.09,8.4),Vector3(x,5.27,side*4.18),_mats.get_mat("metal_dark"), Vector3(side*pitch,0,0))
+			seam.add_to_group("ceilings")
+		var gutter := Kit.decor(self,Vector3(25.0,0.18,0.24),Vector3(0,4.14,side*8.46),_mats.get_mat("metal_dark"))
+		gutter.add_to_group("ceilings")
+	var ridge := Kit.decor(self,Vector3(24.9,0.16,0.33),Vector3(0,6.11,0),_mats.get_mat("roof"))
+	ridge.add_to_group("ceilings")
+	# Торцевые треугольники закрывают чердачное пространство.
+	for x: float in [-12.18,12.18]:
+		var mesh := SurfaceTool.new()
+		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p: Vector3 in [Vector3(x,4.22,-8.25),Vector3(x,6.03,0),Vector3(x,4.22,8.25),Vector3(x,4.22,8.25),Vector3(x,6.03,0),Vector3(x,4.22,-8.25)]:
+			mesh.set_uv(Vector2(p.z,p.y)*0.4)
+			mesh.add_vertex(p)
+		mesh.generate_normals()
+		var end := MeshInstance3D.new()
+		end.mesh = mesh.commit()
+		end.material_override = _mats.get_mat("roof")
+		end.add_to_group("ceilings")
+		add_child(end)
+
+func _facade() -> void:
+	var dark := _mats.get_mat("metal_dark")
+	var metal := _mats.get_mat("metal_painted")
+	# Верхние водостоки и оголовки по четырём углам, не пересекающие проёмы.
+	for x: float in [-11.35,11.35]:
+		for z: float in [-8.0,8.0]:
+			Kit.pipe(self,Vector3(x,0.26,z),Vector3(x,3.98,z),0.065,dark)
+			Kit.pipe(self,Vector3(x,3.98,z),Vector3(x,4.18,z+signf(z)*0.36),0.065,dark)
+			Kit.pipe(self,Vector3(x,0.26,z),Vector3(x,0.12,z+signf(z)*0.34),0.065,dark)
+			for y: float in [0.7,2.1,3.5]:
+				Kit.decor(self,Vector3(0.20,0.10,0.16),Vector3(x,y,z),metal)
+	# Наружные отливы под окнами.
+	for z: float in [-8.0,8.0]:
+		var offsets: Array = L.WINDOWS_NORTH if z < 0 else L.WINDOWS_SOUTH
+		for x: float in offsets:
+			PropKit.part(self,Vector3(1.82,0.06,0.34),Vector3(x,1.022,z),dark,Vector3(signf(z)*6,0,0))
+	for x: float in [-12.0,12.0]:
+		var offsets: Array = L.WINDOWS_WEST if x < 0 else L.WINDOWS_EAST
+		for z: float in offsets:
+			PropKit.part(self,Vector3(0.34,0.06,1.82),Vector3(x,1.022,z),dark,Vector3(0,0,-signf(x)*6))
+	# Несущий козырёк, табличка объекта, крепёж над дверью.
+	PropKit.part(self,Vector3(3.35,0.12,1.36),Vector3(0.5,2.88,8.46),_mats.get_mat("roof"),Vector3(7,0,0))
+	PropKit.part(self,Vector3(3.22,0.10,1.22),Vector3(0.5,3.00,8.44),_mats.get_mat("snow"),Vector3(7,0,0))
+	for x: float in [-0.95,1.95]:
+		Kit.pipe(self,Vector3(x,2.36,8.02),Vector3(x,2.83,8.92),0.035,dark)
+	Kit.decor(self,Vector3(2.40,0.42,0.09),Vector3(0.5,3.34,8.02),_mats.get_mat("sign"))
+	PropKit.print_on(self,"МЕТЕОСТАНЦИЯ № 17",Vector3(0.5,3.37,8.072),Vector3.ZERO,0.0027,Color(0.81,0.85,0.80))
+	PropKit.print_on(self,"2014   /   СЕВЕРНЫЙ УЧАСТОК",Vector3(0.5,3.23,8.072),Vector3.ZERO,0.0015,Color(0.68,0.74,0.70))
 
 func _build_partitions() -> void:
 	var t := L.WALL_INT

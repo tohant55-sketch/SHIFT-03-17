@@ -116,3 +116,12 @@
 - [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) — деревянные полы.
 
 Ветер, гул оборудования и радиошум — оригинальные процедурные записи проекта; воспроизводимый генератор `tools/assetgen/ambient_audio.py`.
+
+### Winter station update · материалы и модели
+
+Poly Haven, CC0:
+- [Fir Sapling](https://polyhaven.com/a/fir_sapling) — Rob Tuytel / Rico Cilliers; два варианта исходной модели, оптимизированные для использования в MultiMesh.
+- [Rock 07](https://polyhaven.com/a/rock_07) — Jenelle van Heerden.
+- [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) — Jenelle van Heerden / Rico Cilliers.
+- [Snow 02](https://polyhaven.com/a/snow_02), [Asphalt Snow](https://polyhaven.com/a/asphalt_snow), [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) — PBR diffuse / normal GL / roughness.
+- Шаги по снегу, линолеуму, дереву и металлу, замок, далёкие шаги и звук присутствия — авторский процедурный Foley, исходный генератор `tools/assetgen/footsteps.py`.

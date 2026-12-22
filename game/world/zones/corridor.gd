@@ -23,6 +23,7 @@ func build(mats: StationMaterials) -> void:
 	_services()
 	_lamps()
 	_furniture()
+	_observation_notice()
 
 const SIGNS := {
 	"d_radio": "01   РАДИОРУБКА", "d_archive": "02   АРХИВ",
@@ -120,3 +121,8 @@ func _lamps() -> void:
 	for x: float in [-9.5, -5.0, -0.5, 4.0, 8.5]:
 		Kit.ceiling_lamp(self, Vector3(x, 0, 0), 2.80, 1.5, false, _mats)
 	Kit.ceiling_lamp(self, Vector3(0.5, 0, 4.6), 2.80, 1.2, true, _mats)
+
+func _observation_notice() -> void:
+	var p := Vector3(2.86,1.6,5.25)
+	Kit.decor(self,Vector3(0.045,0.72,0.82),p,_mats.get_mat("sign"))
+	PropKit.print_on(self,"МЕТЕОСВОДКА\nТЕМПЕРАТУРА   /   БУДКА\nДАВЛЕНИЕ   /   СЛУЖ. ВЫХОД\nВЕТЕР   /   ВЫШКА\nОТЧЁТ   /   РАДИОРУБКА",p+Vector3(-0.027,0,0),Vector3(0,-90,0),0.00086,Color(0.81,0.86,0.78))

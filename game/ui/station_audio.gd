@@ -7,6 +7,12 @@ var _radio: AudioStreamPlayer
 var _station: Station
 var _player: PlayerController
 var _puzzle: PuzzlePower
+var _feet: AudioStreamPlayer
+var _spatial: AudioStreamPlayer3D
+var _hall: AudioStreamPlayer3D
+var _stride := 0.0
+var _step_samples: Dictionary = {}
+var _random := RandomNumberGenerator.new()
 
 func setup(station: Station, player: PlayerController) -> void:
 	_station = station
@@ -16,18 +22,32 @@ func setup(station: Station, player: PlayerController) -> void:
 	_wind.stream = _loop("wind")
 	_wind.volume_db = -22
 	add_child(_wind)
-	_wind.play()
 	_hum = AudioStreamPlayer3D.new()
 	_hum.stream = _loop("hum")
 	_hum.volume_db = -24
 	_hum.max_distance = 15
 	add_child(_hum)
 	_hum.position = Vector3(7.6,1,-5.2)
-	_hum.play()
 	_radio = AudioStreamPlayer.new()
 	_radio.stream = _loop("radio")
 	_radio.volume_db = -32
 	add_child(_radio)
+	_feet = AudioStreamPlayer.new()
+	_feet.volume_db = -14
+	add_child(_feet)
+	_spatial = AudioStreamPlayer3D.new()
+	_spatial.max_distance = 15
+	_spatial.volume_db = -17
+	add_child(_spatial)
+	_hall = AudioStreamPlayer3D.new()
+	_hall.max_distance = 18
+	_hall.volume_db = -17
+	add_child(_hall)
+	for clip in ["step_snow","step_lino","step_wood","step_metal","door_latch","distant_steps","presence"]:
+		_step_samples[clip] = _loop(clip)
+	_random.randomize()
+	EventBus.door_state_changed.connect(_door_noise)
+	EventBus.enemy_event.connect(_enemy_noise)
 	EventBus.radio_message_started.connect(func(_id: String, _speaker: String, _text: String, _audio: String): _radio.play())
 	EventBus.radio_message_finished.connect(func(_id: String): _radio.stop())
 
@@ -38,7 +58,56 @@ func _loop(id: String) -> AudioStreamWAV:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_player) or _wind == null:
 		return
+	if not _wind.playing:
+		_wind.play()
+	if not _hum.playing:
+		_hum.play()
 	var outside := _station.get_zone_at(_player.global_position) == "exterior"
 	_wind.volume_db = move_toward(_wind.volume_db, -15.0 if outside else -27.0, delta * 8)
 	var powered := _puzzle == null or not _puzzle.is_blackout_active()
 	_hum.volume_db = move_toward(_hum.volume_db, -23.0 if powered else -75.0, delta * 24)
+	if not _player.active or not _player.is_on_floor():
+		_stride = 0.0
+		return
+	var speed := Vector2(_player.velocity.x,_player.velocity.z).length()
+	if speed < 0.15:
+		_stride = 0.0
+		return
+	_stride += speed * delta
+	var interval := 0.83 if _player.sprinting else (0.50 if _player.crouching else 0.68)
+	if _stride < interval:
+		return
+	_stride = fmod(_stride,interval)
+	var zone := _station.get_zone_at(_player.global_position)
+	var clip := "step_snow" if outside else ("step_wood" if zone == "living" else ("step_metal" if zone == "generator" else "step_lino"))
+	_feet.stream = _step_samples[clip]
+	_feet.pitch_scale = _random.randf_range(0.91,1.12)
+	_feet.volume_db = -21 if _player.crouching else (-12 if _player.sprinting else -16)
+	_feet.play()
+
+func _door_noise(id: String, state: String) -> void:
+	if not _player.active or state not in ["open","closed","OPEN","CLOSED"]:
+		return
+	for door in get_tree().get_nodes_in_group("interactables"):
+		if door is Door and _station.is_ancestor_of(door) and door.interactable_id == id:
+			_spatial.global_position = door.global_position + Vector3.UP
+			_spatial.stream = _step_samples["door_latch"]
+			_spatial.pitch_scale = _random.randf_range(0.93,1.07)
+			_spatial.play()
+			return
+
+func _enemy_noise(id: String) -> void:
+	# Quiet diegetic sounds; no loud stingers and no additional events.
+	if id == "ev_radio_self_on" or id == "ev_door_slam":
+		return
+	var p := _player.global_position
+	if id.begins_with("ev_corridor"):
+		p = Vector3(clampf(p.x + (5.0 if p.x < 0 else -5.0),-10,10),1.2,0.0)
+		_hall.stream = _step_samples["distant_steps"]
+	else:
+		p += _player.global_basis.z * 4.5
+		p.y = 1.0
+		_hall.stream = _step_samples["presence"]
+	_hall.global_position = p
+	_hall.pitch_scale = _random.randf_range(0.94,1.05)
+	_hall.play()

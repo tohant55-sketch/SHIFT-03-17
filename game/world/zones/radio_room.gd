@@ -21,6 +21,7 @@ func build(mats: StationMaterials) -> void:
 	Battery.spawn(self, Vector3(-9.50, 0.87, -6.80), "battery_radio")
 	_operator_desk()
 	_signal_note()
+	_weather_terminal()
 	# Мировой узел приёмника (W1.8): R/T в радиусе Examinable radio_receiver.
 	var radio_ctl := RadioReceiverScript.new()
 	radio_ctl.name = "RadioControl"
@@ -121,3 +122,9 @@ func _signal_note() -> void:
 	var item := Factory.examinable(self, Vector3(-4.22, 1.14, -7.16), Vector3(0.36, 0.09, 0.24),
 		Color(0.68,0.56,0.38), "case_signal", note[0], note[1], "", false, false)
 	PropKit.print_on(item, "ПЕРЕХВАТ", Vector3(0,0.048,0), Vector3(-90,0,0), 0.001)
+
+func _weather_terminal() -> void:
+	var terminal := Factory.examinable(self, Vector3(-7.20,1.10,-6.76), Vector3(0.46,0.32,0.08),
+		Color(0.1,0.14,0.14), "weather_terminal", "Терминал метеонаблюдений", "Сводка №17. Заполните показания трёх наружных приборов.", "", false, false)
+	terminal.use_custom_visual()
+	PropKit.print_on(terminal, "МЕТЕО / СВОДКА", Vector3(0,-0.19,0.06), Vector3.ZERO, 0.0009, Color(0.7,0.8,0.72))

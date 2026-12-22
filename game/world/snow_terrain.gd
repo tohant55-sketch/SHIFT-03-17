@@ -7,12 +7,16 @@ extends Node3D
 
 const L := preload("res://world/station_layout.gd")
 
-const GRID := 64
-const HALF := 36.0
+const GRID := 128
+const HALF := 100.0
 
 var _seed := 7
+static var _cached_mesh: ArrayMesh
 
 func build(mats: StationMaterials) -> void:
+	if _cached_mesh != null:
+		_spawn_mesh(mats)
+		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var grid: Array = []
@@ -33,25 +37,28 @@ func build(mats: StationMaterials) -> void:
 			var h10: float = grid[iz][ix + 1]
 			var h01: float = grid[iz + 1][ix]
 			var h11: float = grid[iz + 1][ix + 1]
-			st.set_uv(Vector2(x0 * 0.25, z0 * 0.25))
-			st.add_vertex(Vector3(x0, h00, z0))
-			st.set_uv(Vector2(x0 * 0.25, z1 * 0.25))
-			st.add_vertex(Vector3(x0, h01, z1))
-			st.set_uv(Vector2(x1 * 0.25, z0 * 0.25))
-			st.add_vertex(Vector3(x1, h10, z0))
-			st.set_uv(Vector2(x1 * 0.25, z0 * 0.25))
-			st.add_vertex(Vector3(x1, h10, z0))
-			st.set_uv(Vector2(x0 * 0.25, z1 * 0.25))
-			st.add_vertex(Vector3(x0, h01, z1))
-			st.set_uv(Vector2(x1 * 0.25, z1 * 0.25))
-			st.add_vertex(Vector3(x1, h11, z1))
+			_vertex(st, Vector3(x0, h00, z0))
+			_vertex(st, Vector3(x1, h10, z0))
+			_vertex(st, Vector3(x0, h01, z1))
+			_vertex(st, Vector3(x1, h10, z0))
+			_vertex(st, Vector3(x1, h11, z1))
+			_vertex(st, Vector3(x0, h01, z1))
 	st.generate_normals()
-	st.set_material(mats.get_mat("snow"))
+	st.generate_tangents()
+	_cached_mesh = st.commit()
+	_spawn_mesh(mats)
+
+func _spawn_mesh(mats: StationMaterials) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "SnowSurface"
-	mi.mesh = st.commit()
+	mi.mesh = _cached_mesh
+	mi.material_override = mats.get_mat("snow")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+func _vertex(st: SurfaceTool, p: Vector3) -> void:
+	st.set_uv(Vector2(p.x,p.z) * 0.25)
+	st.add_vertex(p)
 
 ## Высота снега в точке двора.
 func height_at(x: float, z: float) -> float:
@@ -71,6 +78,11 @@ func height_at(x: float, z: float) -> float:
 	# Дорожка и крыльцо — утоптаны и плоские.
 	if absf(x - 0.5) < 1.6 and z > 7.4 and z < 17.6:
 		h = -0.03 + 0.015 * (_noise2(x * 1.2, z * 1.2) - 0.5)
+	# Плавный рельеф за оградой, не меняет коллизию игрового двора.
+	var outside := maxf(absf(x),absf(z))
+	if outside > 31.0:
+		var blend := smoothstep(31.0,44.0,outside)
+		h += blend * (1.6 * (_noise2(x*0.045,z*0.045)-0.25) + 0.55 * _noise2(x*0.16,z*0.16))
 	return maxf(h, -0.09)
 
 func _noise2(x: float, y: float) -> float:
