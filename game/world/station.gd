@@ -73,8 +73,11 @@ func _environment() -> void:
 	env.volumetric_fog_density = 0.012
 	env.volumetric_fog_albedo = Color(0.55, 0.62, 0.72)
 	env.volumetric_fog_anisotropy = 0.35
-	env.volumetric_fog_height = 1.6
-	env.volumetric_fog_height_density = 0.6
+	# Высотный профиль тумана есть не во всех версиях движка — ставим через guard.
+	if "volumetric_fog_height" in env:
+		env.set("volumetric_fog_height", 1.6)
+	if "volumetric_fog_height_density" in env:
+		env.set("volumetric_fog_height_density", 0.6)
 	env.ssao_enabled = true
 	env.ssao_intensity = 2.5
 	env.ssao_radius = 0.6
