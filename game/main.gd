@@ -54,7 +54,7 @@ func _ready() -> void:
 	_build_ui()
 	# V6: главное меню — только в обычном запуске (main.tscn корневая сцена).
 	# Тесты и capture-сцены вкладывают main в свой узел и меню не получают.
-	if get_parent() == get_tree().root:
+	if get_parent() == get_tree().root or OS.get_environment("SHIFT_MENU_FORCE") == "1":
 		_open_menu()
 
 func _open_menu() -> void:

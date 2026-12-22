@@ -104,15 +104,20 @@ func _pass(dir: String, mode: String) -> void:
 
 ## План сверху: ортографическая камера, перекрытия и крыша скрыты.
 func _capture_plan(dir: String, mode: String) -> void:
+	var hidden: Array = []
 	for node in get_tree().get_nodes_in_group("ceilings"):
 		if node is GeometryInstance3D:
 			node.visible = false
+			hidden.append(node)
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_cam.size = 18.0
 	_cam.global_position = Vector3(0.0, 24.0, 0.0)
 	_cam.look_at(Vector3(0.0, 0.0, 0.0), Vector3(0, 0, -1))
 	_select_lights(Vector3.ZERO)
 	await _shoot(dir, "plan", mode)
+	# Потолки возвращаются: следующие проходы (lit) снимают комнаты целиком.
+	for node in hidden:
+		(node as GeometryInstance3D).visible = true
 
 func _shoot(dir: String, tag: String, mode: String) -> void:
 	var t0 := Time.get_ticks_msec()

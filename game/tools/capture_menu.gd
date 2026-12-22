@@ -1,16 +1,21 @@
 extends Node
-## CaptureMenu — приёмочный снимок главного меню (V6): main.tscn добавляется
-## прямо в корень дерева (меню-режим), ждём кадры, пишем SHOTS_DIR/menu.png.
-## Узел работает при paused-дереве, поэтому process_mode = ALWAYS.
+## CaptureMenu — приёмочный снимок главного меню (V6): main.tscn живёт в
+## SubViewport (как в capture_views — надёжное чтение кадра), меню включается
+## форсированно через SHIFT_MENU_FORCE=1. Пишет SHOTS_DIR/menu.png.
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	OS.set_environment("SHIFT_MENU_FORCE", "1")
 	OS.set_environment("SHIFT_NO_PAUSE", "1")
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 720)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
 	var main: Node = load("res://main.tscn").instantiate()
-	get_tree().root.add_child(main)
+	vp.add_child(main)
 	for i in range(40):
 		await get_tree().process_frame
-	var img := get_tree().root.get_texture().get_image()
+	var img := vp.get_texture().get_image()
 	var dir := OS.get_environment("SHOTS_DIR")
 	if dir == "":
 		dir = "res://_shots"
