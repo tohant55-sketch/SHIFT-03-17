@@ -22,7 +22,7 @@ const POS_CORRIDOR_E := Vector3(9.00, 0.15, 0.00)
 const POS_RADIO := Vector3(-7.40, 0.15, -4.50)
 const LOOK_WINDOW := Vector3(-13.00, 1.40, 4.50)
 const LOOK_STEPS := Vector3(-10.60, 1.50, 0.00)
-const LOOK_SCREEN := Vector3(-7.20, 1.02, -7.06)
+const LOOK_SCREEN := Vector3(-7.20, 1.04, -6.87)
 const LOOK_ARCHIVE := Vector3(-1.00, 1.50, -1.40)
 const FIG_STEPS := Vector3(-10.60, 0.00, 0.00)
 const GOAL_ARCHIVE := Vector3(-1.00, 0.00, -1.40)
@@ -176,7 +176,7 @@ func _prog(stage: String) -> void:
 
 func _shot(tag: String) -> void:
 	await _settle(6)
-	if DisplayServer.get_name() == "Dummy":
+	if DisplayServer.get_name() in ["headless", "Dummy"]:
 		_shots.append(_report_entry(tag, -1.0))
 		return
 	var image := get_viewport().get_texture().get_image()

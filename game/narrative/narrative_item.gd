@@ -28,7 +28,7 @@ var data: Dictionary = {}
 
 ## Строит обёртку из записи данных. Пустая/некорректная запись → невалидный item.
 static func from_data(entry: Variant, kind_hint: String = "") -> NarrativeItem:
-	var item := NarrativeItem.new()
+	var item: NarrativeItem = new()
 	if typeof(entry) != TYPE_DICTIONARY:
 		return item
 	var d: Dictionary = entry

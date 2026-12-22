@@ -4,7 +4,7 @@ extends Node3D
 ## GDD §6.2 п.4 «На экране компьютера появляется неизвестное сообщение» и §3.2 п.1
 ## (компьютер в главной комнате). Монитор в мире уже существует (W1.3,
 ## radio_room.gd::_operator_desk: корпус (-7.20, 1.02, -7.10), экран
-## (-7.20, 1.02, -7.06), материал "screen" с эмиссией) — геометрия и материалы
+## (-7.20, 1.04, -6.87), материал "screen" с эмиссией) — геометрия и материалы
 ## мира НЕ меняются: Label3D становится дочерним узлом найденного по группе
 ## экрана, поэтому рассинхрон координат невозможен (находка F18, решение D-4).
 ##
@@ -13,8 +13,8 @@ extends Node3D
 ## строк не создаётся: Label3D — не Interactable, document_id не появляется.
 
 const GROUP := "computer_screen"
-## Локальное смещение от центра экрана (толщина decor 0.02 → грань на 0.01).
-const LABEL_OFFSET := Vector3(0.0, 0.0, 0.016)
+## Локальное смещение от центра экрана (у PropKit.monitor лицевая грань на −0.01 по Z).
+const LABEL_OFFSET := Vector3(0.0, 0.0, -0.016)
 ## Зелёный монохром старого терминала — согласуется с эмиссией материала screen
 ## (0.16, 0.42, 0.40).
 const TEXT_COLOR := Color(0.62, 0.95, 0.86, 1.0)
@@ -38,7 +38,7 @@ func _build_label() -> void:
 	# Прецедент проекта — Label3D-шкала приёмника (radio_receiver.gd::_build_dial):
 	# крупный кегль, малый pixel_size, читаемость в software GL (CI-скриншоты W1.8).
 	# §10.3: pixel_size 0.004. Кегль 36 подобран под габариты экрана мира
-	# (decor 0.50 × 0.32 м, radio_room.gd::_operator_desk): строка «03:17»
+	# (PropKit.monitor 0.40 × 0.30 м, radio_room.gd::_operator_desk): строка «03:17»
 	# занимает ~0.36 × 0.10 м и целиком лежит в плоскости экрана.
 	_label.font_size = 36
 	_label.pixel_size = 0.004
@@ -51,7 +51,7 @@ func _build_label() -> void:
 	_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	_label.fixed_size = false
 	_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
-	_label.position = LABEL_OFFSET
+	_label.rotation.y = PI
 	_label.text = ""
 	add_child(_label)
 

@@ -442,11 +442,13 @@ func _is_armed(event_id: String) -> bool:
 ## ламп при этом не восстанавливается (start_new_game чистит флаги без сигнала),
 ## но для триггеров важен сам флаг, а не свет: blackout_active() читает Game.
 func _reset_play() -> void:
+	_game.start_new_game()
+	_journal.clear()
+	_docs.clear()
 	_enemy_ids.clear()
 	_en_started.clear()
 	_en_finished.clear()
 	_door_log.clear()
-	_game.start_new_game()
 	if _radio != null:
 		_radio.reset_for_new_playthrough()
 	_bus.power_state_changed.emit(true)
@@ -469,9 +471,10 @@ func _got_event(event_id: String) -> bool:
 
 
 func _finished_of(event_id: String) -> bool:
+	# event_finished фиксирует исход в начале fade_out. Ждём и освобождения слота.
 	for entry: Variant in _en_finished:
 		if String((entry as Array)[0]) == event_id:
-			return true
+			return not _active_is(event_id)
 	return false
 
 

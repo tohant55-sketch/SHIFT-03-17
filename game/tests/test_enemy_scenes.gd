@@ -20,7 +20,7 @@ const LOOK_ARCHIVE := Vector3(-1.00, 1.50, -1.40)
 ## поэтому intercept откладывается (§7.5), а зона остаётся corridor.
 const POS_NEAR_ARCHIVE := Vector3(-1.00, 0.15, 0.60)
 ## Экран монитора в радиорубке (radio_room.gd, группа computer_screen — D-4/F18).
-const SCREEN_POS := Vector3(-7.20, 1.02, -7.06)
+const SCREEN_POS := Vector3(-7.20, 1.04, -6.87)
 const PROJECT_AUTOLIMIT := ["EventBus=", "InputDefaults=", "NarrativeDB=", "Game=",
 		"QuestSystem=", "RadioSystem="]
 
@@ -219,6 +219,9 @@ func _scene_tests() -> void:
 	# (§7.3) раньше, чем игрок доходит до проёма. 0.85 даёт ~6.7 с запаса; выше
 	# порога climax 0.62 конкурентов в part2 нет (window_living закрыт флагом,
 	# door_slam требует наблюдения двери, computer — зона radio, steps — corridor).
+	# Проверяем проходимость фигуры при открытой створке.
+	var living := _find("d_living")
+	living.call("set_open_immediate", true)
 	var armed7 := await _arm("ev_corridor_whisper_wall", "part2", POS_LIVING_CLOSE,
 			{"presence": 0.85, "look": LOOK_AWAY_LIVING, "flags": [BLACKOUT],
 				"power_off": true})
@@ -240,7 +243,7 @@ func _scene_tests() -> void:
 	var min7 := 99.0
 	Input.action_press("move_forward")
 	for i in range(40):
-		await _frames(1)
+		await get_tree().physics_frame
 		min7 = minf(min7, _player.global_position.distance_to(figure7.global_position))
 	Input.action_release("move_forward")
 	var passed7 := _player.global_position.z < 1.35 and min7 < 0.5
@@ -304,6 +307,9 @@ func _scene_tests() -> void:
 	await _reset_play()
 	_game.set_chapter("part1")
 	await _place(POS_VESTIBULE, DOOR_EXIT + Vector3(0.0, 1.2, 0.0))
+	# После EN-I9 вход остался открыт. Восстанавливаем исходное положение.
+	_find("d_main_exit").call("set_open_immediate", false)
+	_door_log.clear()
 	var opened10 := await _interact("d_main_exit")
 	# Вариант А: запас на manifest.delay 1.6 с (§6.4), как в EN-I8.
 	_set_presence(0.45)
@@ -338,9 +344,14 @@ func _scene_tests() -> void:
 	var shown := await _await_true(Callable(self, "_screen_shown"), 10.0)
 	var text := _screen_text()
 	var attached: bool = bool(screen.call("is_attached")) and screen.call("get_host") == hosts[0]
+	# Лицевая поверхность монитора находится на локальной оси −Z.
+	var label := screen.get_node("ScreenText") as Label3D
+	var to_eye := _player.get_camera().global_position - label.global_position
+	var front := label.global_basis.z.dot(to_eye) > 0.0 \
+			and (label.global_position - screen.get_parent_node_3d().global_position).dot(to_eye) > 0.0
 	var done11 := await _await_finished("ev_computer_message", 20.0)
 	var hidden := not bool(_dbg()["screen_visible"])
-	_ck(armed11 and shown and text == "03:17" and hosts.size() == 1 and attached
+	_ck(armed11 and shown and text == "03:17" and hosts.size() == 1 and attached and front
 			and done11 and hidden and _outcome_of("ev_computer_message") == "seen"
 			and _emit_count("ev_computer_message") == 1
 			and (_game.found_key_documents as Dictionary).size() == docs0
@@ -449,7 +460,11 @@ func _scene_tests() -> void:
 			!= "locked"
 	Input.action_press("run")
 	Input.action_press("move_forward")
-	await _frames(80)
+	# Замеряем достижение двери до того, как игрок её пробежит.
+	for i in range(120):
+		await get_tree().physics_frame
+		if _player.global_position.distance_to(GOAL_ARCHIVE) < 1.5:
+			break
 	Input.action_release("move_forward")
 	Input.action_release("run")
 	var walked := _player.global_position.distance_to(GOAL_ARCHIVE) < 1.9
@@ -531,8 +546,8 @@ func _playthrough_tests() -> void:
 	var hist_a := (_enemy.get_outcome_history() as Dictionary).size()
 	var per_a := int((_dbg()["per_chapter"] as Dictionary).get("ev_window_living", -1))
 	# Явный сброс партии (без _reset_play: проверяется сам API директора).
-	_enemy.reset_for_new_playthrough()
 	_game.start_new_game()
+	_enemy.reset_for_new_playthrough()
 	_enemy_ids.clear()
 	_en_started.clear()
 	_en_finished.clear()
@@ -571,14 +586,14 @@ func _playthrough_tests() -> void:
 	var saved: Dictionary = _enemy.get_state()
 	var visible_before := bool(_dbg()["figure_visible"])
 	_enemy.set_state(saved)
-	await _frames(6)
+	# Сверяем сохранённое значение до первого тика естественного спада.
 	var after := _dbg()
 	var restored := String(after["phase"]) == "DORMANT" \
 			and String(_enemy.get_active_event()) == "" \
 			and not bool(after["figure_visible"]) \
-			and float(after["presence"]) >= float(saved["presence"]) - 0.001 \
+			and is_equal_approx(float(after["presence"]), float(saved["presence"])) \
 			and int((after["per_chapter"] as Dictionary).get("ev_window_living", -1)) \
-			== int((saved["per_chapter"] as Dictionary).get("ev_window_living", -2))
+			== int((saved["per_chapter"] as Dictionary).get("ev_window_living", 0))
 	# Восстановление партии, в которой once-событие уже было: счётчик ставится из
 	# флага, и проявление не повторяется.
 	_game.set_flag("enemy:ev_window_living", true)

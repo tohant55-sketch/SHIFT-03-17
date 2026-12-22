@@ -444,7 +444,7 @@ func _arm(ev: Dictionary) -> void:
 	_armed_point = Vector3.ZERO
 	_armed_since = _clock
 	_phase = Phase.ARMED
-	if String(ev.get("kind", "")) == "door":
+	if String(ev.get("kind", "")) in ["door", "computer"]:
 		_progress_armed()
 		return
 	var resolved := _resolve_event_point(ev)

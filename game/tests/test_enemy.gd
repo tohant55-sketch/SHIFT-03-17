@@ -960,8 +960,9 @@ func _state_tests() -> void:
 			"enemy: EN-S15a intercept is a pure deterministic function, no figure shown")
 	await _reset_play()
 	_game.set_chapter("finale")
-	await _place(Vector3(-1.00, 0.15, 2.00), Vector3.ZERO)
+	# Задаём порог до первого тика finale, пока слот не заняли шаги.
 	_set_presence(0.90)
+	await _place(Vector3(-1.00, 0.15, 2.00), Vector3.ZERO)
 	await _frames(24)
 	# Фигура здесь может быть видна: в finale при присутствии 0.90 стартует
 	# ev_corridor_steps (priority 4). Проверяется именно отсрочка финала.

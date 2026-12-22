@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 2026-12-22 · W3.2 · Исправления перед проверкой Windows
+
+- В радиорубке «03:17» появляется на лицевой стороне монитора. Директор берёт позицию с экрана без поиска точки для силуэта.
+- Исправлено удержание скрипта NarrativeItem при выходе из Godot 4.7.2.
+- Устранено влияние предыдущей партии и частоты кадров на тесты проявлений. Сценарий съёмки поддерживает проверку без графики.
+- Все 757 проверок пройдены. Экспортирован Windows x64 EXE, запуск на Windows ещё не проверен.
+
 ### Added — W3.1 EventSystem: сюжетные вехи и последовательность 03:17 (2026-12-19)
 - `game/data/story.json` (`schema_version: 1`): три сюжетных бита — `beat_part1` (intro), `beat_part2` (part1), `beat_part3` (part2) — с полями `canon` (пункт GDD §2.3 + объекты принятого мира W1.3/W1.4), `facts` (только `examined:<doc_id>` существующих документов) и `confirm.any_of` (только `interact` с реальным `target_id` или `radio_tuned`), плюс `part3_sequence {radio_message_id: r_part3_maxim, blackout_flag: blackout_part3}`. Новый сюжет не выдумывался; `beat_part4` не создавался (`part3 → finale` остаётся за `q_part3_power`).
 - `game/systems/events/event_system.gd` (`class_name EventSystem`, **сцен-локальный**, создаётся в `main.gd::_setup_events()`; порядок autoload не менялся): строгая валидация данных **без fallback**, двухуровневая модель условия (`facts` — накопленные факты, `confirm.any_of` — реальное действие, засчитанное только в активной главе бита и только в `State.PLAYING`), не более одного бита за проход оценки (`_processing`/`_resync_pending`, глубина ≤ 4), однократность по `Game.story_flags`, `_sync_initial()` для сцен-локальных узлов, `resync_after_restore()` (контракт SaveSystem W4.2), `get_probe_report()`, тест-хуки. EventSystem **не вызывает** `Game.set_chapter()`/`advance_chapter()` — продвижение сюжета остаётся за QuestSystem. Подписки: 5 сигналов EventBus; новых сигналов нет.
