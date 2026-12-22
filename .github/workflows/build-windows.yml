@@ -940,7 +940,12 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           GALLIUM_DRIVER: llvmpipe
         run: |
+          # set +e обязателен: GitHub Actions выполняет run: как `bash -e {0}`, и
+          # конвейер grep|tr|cut с нулём совпадений (rc=1) обрывал шаг молча —
+          # так в run 51058198233/51059379848 ветка W31 теряла публикацию фактов
+          # (у HEAD совпадения были, поэтому он проходил).
           set -uo pipefail
+          set +e
           STATUS=0
           ERRRE="SCRIPT ERROR|Parse Error|Compile Error|Failed to load|Could not resolve|Nonexistent|Cannot open"
           dir="/tmp/verify/${TOP}"
@@ -987,7 +992,7 @@ jobs:
             --audio-driver Dummy --windowed --resolution 1280x720 > f5.log 2>&1 || RC=$?
           E4=$(grep -cE "$ERRRE" f5.log || true)
           T4=$(tail -5 f5.log | tr "\n" "|" | cut -c1-600)
-          GL=$(grep -oE "OpenGL API [^|]*" f5.log | head -1)
+          GL=$(grep -oE "OpenGL API [^|]*" f5.log | head -1 || true)
           echo "::notice::PKG_${{ matrix.label }}_F5 rc=$RC errors=$E4 gl=$GL tail=$T4"
           { [ "$RC" -eq 0 ] && [ "$E4" -eq 0 ]; } || STATUS=1
 
@@ -1004,7 +1009,10 @@ jobs:
       - name: Run tests on the extracted copy
         continue-on-error: true
         run: |
+          # set +e — см. комментарий в шаге проверки: при нуле провалов (W31)
+          # grep возвращает 1, и с errexit шаг обрывался до публикации итогов.
           set -uo pipefail
+          set +e
           dir="/tmp/verify/${TOP}"
           MEM=$(free -m | awk 'NR==2{print "total="$2" avail="$7}')
           echo "::notice::PKG_${{ matrix.label }}_TESTS_START dir=$dir $MEM"
@@ -1015,9 +1023,11 @@ jobs:
           echo "::notice::PKG_${{ matrix.label }}_TESTS_RC rc=$RC bytes=$BYTES"
           FL=$(grep -cE "^FAIL: " tests.log || true)
           PL=$(grep -cE "^PASS: " tests.log || true)
-          SUM=$(grep -oE "TEST_SUMMARY \{[^}]*\}" tests.log | tail -1)
-          NAMES=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-1500)
-          TAIL=$(tail -6 tests.log | tr "\n" "|" | cut -c1-700)
+          SUM=$(grep -oE "TEST_SUMMARY \{[^}]*\}" tests.log | tail -1 || true)
+          NAMES=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-1500 || true)
+          TAIL=$(tail -6 tests.log | tr "\n" "|" | cut -c1-700 || true)
+          HEADLOG=$(head -4 tests.log | tr "\n" "|" | cut -c1-500 || true)
+          echo "::notice::PKG_${{ matrix.label }}_TESTHEAD $HEADLOG"
           echo "::notice::PKG_${{ matrix.label }}_TESTS rc=$RC fail_lines=$FL pass_lines=$PL summary=$SUM"
           echo "::notice::PKG_${{ matrix.label }}_TESTFAILS $NAMES"
           echo "::notice::PKG_${{ matrix.label }}_TESTTAIL $TAIL"
@@ -1029,6 +1039,7 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
+          set +e
           BAD=0
           if [ ! -f verify_status.txt ]; then
             echo "::notice::PKG_${{ matrix.label }}_ENFORCE нет verify_status.txt — шаг проверки оборвался"
