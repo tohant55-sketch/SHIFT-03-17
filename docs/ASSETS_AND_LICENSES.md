@@ -66,3 +66,16 @@
 Источник: генератор `tools/assetgen/texgen.py` (FFT-шум, numpy/pillow); внешних
 заимствований нет, лицензия — self-generated, CC0-эквивалент. Запуск генерации:
 `python3 tools/assetgen/texgen.py --out game/assets/textures` (детерминирован по seed).
+
+## V3–V6 (visual overhaul): параметрические модели и эффекты (2026-12-03)
+
+- `game/world/prop_kit.gd` — параметрический реквизит (койки, шкафы, столы, кухонный
+  блок, ЭЛТ-монитор, аппаратная стойка, стеллажи, короба, радиаторы, скамья, вешалка,
+  дизель-генератор, электрощит, верстак): собран в коде из BoxMesh/CylinderMesh,
+  внешних моделей нет.
+- `game/world/snow_terrain.gd` — дисплейс-поверхность снега двора (ArrayMesh, ~8k трис).
+- `game/world/blizzard.gd` — метель (GPUParticles3D, 1600 частиц, вне зданий).
+- `game/world/light_budget.gd` — бюджет теней (K ближайших источников).
+- `game/ui/main_menu.gd` — главное меню (только в обычном запуске).
+- Приёмочные снимки движка: `docs/screenshots/VO/engine/` (CI, Xvfb, gl_compatibility).
+Всё создано кодом проекта; лицензия — self-generated, CC0-эквивалент.
