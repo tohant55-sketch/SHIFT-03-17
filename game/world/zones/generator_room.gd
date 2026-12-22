@@ -78,13 +78,16 @@ func _switchboard() -> void:
 			Vector3(9.95 + float(i) * 0.42, 1.02, -7.10), _mats.get_mat("trim_dark"))
 
 func _pipes() -> void:
+	# V2: трубы — цилиндры с фланцами вместо квадратных коробов.
 	var mat := _mats.get_mat("metal")
-	Kit.decor(self, Vector3(10.0, 0.20, 0.20), Vector3(6.4, 3.30, -7.30), mat)
-	Kit.decor(self, Vector3(0.20, 0.20, 5.6), Vector3(11.30, 3.30, -4.60), mat)
+	Kit.pipe(self, Vector3(1.40, 3.30, -7.30), Vector3(11.40, 3.30, -7.30), 0.10, mat)
+	Kit.pipe(self, Vector3(11.30, 3.30, -7.40), Vector3(11.30, 3.30, -1.80), 0.10, mat)
 	for x: float in [3.0, 6.4, 9.8]:
-		Kit.decor(self, Vector3(0.10, 0.45, 0.10), Vector3(x, 3.60, -7.30),
+		Kit.pipe(self, Vector3(x, 3.30, -7.30), Vector3(x, 3.82, -7.30), 0.06,
 			_mats.get_mat("metal_dark"))
-	Kit.decor(self, Vector3(0.22, 3.0, 0.22), Vector3(11.30, 1.80, -2.10), mat)
+		Kit.decor(self, Vector3(0.24, 0.06, 0.24), Vector3(x, 3.42, -7.30),
+			_mats.get_mat("metal_dark"))
+	Kit.pipe(self, Vector3(11.30, 0.30, -2.10), Vector3(11.30, 3.30, -2.10), 0.11, mat)
 
 func _workshop() -> void:
 	# W1.6: запасной предохранитель (GDD §5.1) и техническая панель с гейтом

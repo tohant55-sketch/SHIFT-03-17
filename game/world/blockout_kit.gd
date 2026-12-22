@@ -120,9 +120,23 @@ static func ceiling_lamp(
 ) -> void:
 	var housing := Vector3(1.10, 0.10, 0.28)
 	decor(host, housing, Vector3(pos.x, ceil_y - 0.06, pos.z), mats.get_mat("metal_dark"))
-	var panel := Vector3(1.00, 0.04, 0.22)
+	# V2: арматура плафона — отражатель и две трубы вместо светящегося бокса.
+	decor(host, Vector3(1.02, 0.02, 0.24), Vector3(pos.x, ceil_y - 0.115, pos.z),
+		mats.get_mat("metal"))
 	var key := "lamp_warm" if warm else "lamp"
-	decor(host, panel, Vector3(pos.x, ceil_y - 0.13, pos.z), mats.get_mat(key))
+	for dz: float in [-0.06, 0.06]:
+		var tube := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.018
+		cm.bottom_radius = 0.018
+		cm.height = 0.96
+		cm.radial_segments = 8
+		cm.rings = 2
+		tube.mesh = cm
+		tube.basis = Basis(Quaternion(Vector3.UP, Vector3.RIGHT))
+		tube.position = Vector3(pos.x, ceil_y - 0.15, pos.z + dz)
+		tube.material_override = mats.get_mat(key)
+		host.add_child(tube)
 	var light := SpotLight3D.new()
 	light.position = Vector3(pos.x, ceil_y - 0.22, pos.z)
 	# V1: плафон светит вниз конусом (как реальная арматура) и даёт тени в рамках
@@ -136,3 +150,46 @@ static func ceiling_lamp(
 	light.shadow_enabled = false
 	light.add_to_group(LightBudget.GROUP)
 	host.add_child(light)
+
+## V2: труба/кабель-канал между двумя точками (CylinderMesh вместо бокса).
+static func pipe(
+	host: Node3D, a: Vector3, b: Vector3, radius: float, mat: Material
+) -> MeshInstance3D:
+	var dir := b - a
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = dir.length()
+	cm.radial_segments = 12
+	cm.rings = 2
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.position = (a + b) * 0.5
+	mi.basis = Basis(Quaternion(Vector3.UP, dir.normalized()))
+	mi.material_override = mat
+	host.add_child(mi)
+	return mi
+
+## V2: полотно двери — филенки, обвязка, kick-планка, ручка-рычаг и петли.
+## Канон ориентации: ширина по X, высота по Y, толщина по Z; контейнер поворачивает вызывающий.
+static func door_leaf(host: Node3D, width: float, height: float, mats: StationMaterials) -> void:
+	var t := 0.05
+	decor(host, Vector3(width - 0.06, height - 0.06, t), Vector3(0, height * 0.5, 0),
+		mats.get_mat("wall_panel"))
+	for sx: float in [-1.0, 1.0]:
+		decor(host, Vector3(0.07, height - 0.04, t + 0.012),
+			Vector3(sx * (width * 0.5 - 0.045), height * 0.5, 0), mats.get_mat("wall_panel"))
+	decor(host, Vector3(width - 0.06, 0.12, t + 0.012), Vector3(0, height - 0.10, 0),
+		mats.get_mat("wall_panel"))
+	decor(host, Vector3(width - 0.06, 0.16, t + 0.016), Vector3(0, 0.14, 0),
+		mats.get_mat("metal_dark"))
+	for py: float in [height * 0.66, height * 0.34]:
+		decor(host, Vector3(width - 0.30, height * 0.22, t + 0.006), Vector3(0, py, 0),
+			mats.get_mat("metal_painted"))
+	decor(host, Vector3(0.05, 0.14, 0.03),
+		Vector3(width * 0.5 - 0.10, 1.05, t * 0.5 + 0.02), mats.get_mat("metal_dark"))
+	pipe(host, Vector3(width * 0.5 - 0.10, 1.05, t * 0.5 + 0.03),
+		Vector3(width * 0.5 - 0.24, 1.05, t * 0.5 + 0.06), 0.014, mats.get_mat("metal"))
+	for hy: float in [0.35, height - 0.35]:
+		decor(host, Vector3(0.05, 0.14, t + 0.02), Vector3(-width * 0.5 + 0.05, hy, 0),
+			mats.get_mat("metal_dark"))

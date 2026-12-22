@@ -67,7 +67,7 @@ func _spawn_player() -> void:
 	var cam := _player.get_camera()
 	if cam != null and cam.attributes == null:
 		var ca := CameraAttributesPractical.new()
-		ca.exposure_auto_exposure_enabled = true
+		ca.auto_exposure_enabled = true
 		ca.auto_exposure_speed = 2.5
 		cam.attributes = ca
 

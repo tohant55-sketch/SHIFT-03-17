@@ -69,33 +69,15 @@ func build() -> void:
 	cs.shape = shape
 	cs.position = _leaf_offset()
 	_leaf_body.add_child(cs)
-	_leaf_mesh = MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	_leaf_mesh.mesh = mesh
-	_leaf_mesh.position = _leaf_offset()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.28, 0.29, 0.31)
-	mat.roughness = 0.85
-	mat.metallic = 0.25
-	_leaf_mesh.material_override = mat
-	_leaf_body.add_child(_leaf_mesh)
-	# Ручка — читаемая деталь и ориентир стороны петли.
-	var handle := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.10, 0.05, 0.05) if along_x else Vector3(0.05, 0.05, 0.10)
-	handle.mesh = hm
-	handle.material_override = mat
-	var hp := _leaf_offset()
-	hp.y = 1.05
-	if along_x:
-		hp.x += width * 0.36 * (1.0 if hinge_left else -1.0)
-		hp.z += 0.06
-	else:
-		hp.z += width * 0.36 * (1.0 if hinge_left else -1.0)
-		hp.x += 0.06
-	handle.position = hp
-	_leaf_body.add_child(handle)
+	# V2: полотно собирается параметрическим набором BlockoutKit.door_leaf
+	# (филенки, обвязка, kick-планка, ручка-рычаг, петли) вместо одного бокса.
+	var vis := Node3D.new()
+	vis.name = "LeafVisual"
+	vis.position = _leaf_offset()
+	if not along_x:
+		vis.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+	_leaf_body.add_child(vis)
+	BlockoutKit.door_leaf(vis, width, height, StationMaterials.new())
 	# Область наведения перекрывает проём целиком.
 	var area := CollisionShape3D.new()
 	var ash := BoxShape3D.new()
