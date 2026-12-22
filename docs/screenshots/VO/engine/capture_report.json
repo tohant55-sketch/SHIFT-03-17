@@ -1,0 +1,168 @@
+{
+	"missing": [],
+	"saved": {
+		"archive": "lit",
+		"corridor": "lit",
+		"exterior": "lit",
+		"generator": "lit",
+		"living": "lit",
+		"plan": "lit",
+		"radio": "lit"
+	},
+	"shots": [
+		{
+			"colors": 15,
+			"h": 720,
+			"mean": 0.321,
+			"mode": "flat",
+			"ms": 1444,
+			"ok": true,
+			"px0": "000000",
+			"tag": "exterior",
+			"w": 1280
+		},
+		{
+			"colors": 10,
+			"h": 720,
+			"mean": 0.996,
+			"mode": "flat",
+			"ms": 142,
+			"ok": true,
+			"px0": "ffffff",
+			"tag": "corridor",
+			"w": 1280
+		},
+		{
+			"colors": 28,
+			"h": 720,
+			"mean": 0.98,
+			"mode": "flat",
+			"ms": 131,
+			"ok": true,
+			"px0": "ffffff",
+			"tag": "radio",
+			"w": 1280
+		},
+		{
+			"colors": 18,
+			"h": 720,
+			"mean": 0.985,
+			"mode": "flat",
+			"ms": 126,
+			"ok": true,
+			"px0": "ffffff",
+			"tag": "generator",
+			"w": 1280
+		},
+		{
+			"colors": 22,
+			"h": 720,
+			"mean": 0.98,
+			"mode": "flat",
+			"ms": 134,
+			"ok": true,
+			"px0": "ffffff",
+			"tag": "living",
+			"w": 1280
+		},
+		{
+			"colors": 8,
+			"h": 720,
+			"mean": 0.997,
+			"mode": "flat",
+			"ms": 132,
+			"ok": true,
+			"px0": "ffffff",
+			"tag": "archive",
+			"w": 1280
+		},
+		{
+			"colors": 9,
+			"h": 720,
+			"mean": 0.673,
+			"mode": "flat",
+			"ms": 146,
+			"ok": true,
+			"px0": "000000",
+			"tag": "plan",
+			"w": 1280
+		},
+		{
+			"colors": 30,
+			"h": 720,
+			"mean": 0.242,
+			"mode": "lit",
+			"ms": 6134,
+			"ok": true,
+			"px0": "3d4862",
+			"tag": "exterior",
+			"w": 1280
+		},
+		{
+			"colors": 22,
+			"h": 720,
+			"mean": 0.114,
+			"mode": "lit",
+			"ms": 2760,
+			"ok": true,
+			"px0": "000000",
+			"tag": "corridor",
+			"w": 1280
+		},
+		{
+			"colors": 52,
+			"h": 720,
+			"mean": 0.143,
+			"mode": "lit",
+			"ms": 1003,
+			"ok": true,
+			"px0": "3a455f",
+			"tag": "radio",
+			"w": 1280
+		},
+		{
+			"colors": 40,
+			"h": 720,
+			"mean": 0.151,
+			"mode": "lit",
+			"ms": 833,
+			"ok": true,
+			"px0": "3c4761",
+			"tag": "generator",
+			"w": 1280
+		},
+		{
+			"colors": 35,
+			"h": 720,
+			"mean": 0.117,
+			"mode": "lit",
+			"ms": 707,
+			"ok": true,
+			"px0": "000001",
+			"tag": "living",
+			"w": 1280
+		},
+		{
+			"colors": 22,
+			"h": 720,
+			"mean": 0.051,
+			"mode": "lit",
+			"ms": 297,
+			"ok": true,
+			"px0": "08101d",
+			"tag": "archive",
+			"w": 1280
+		},
+		{
+			"colors": 45,
+			"h": 720,
+			"mean": 0.209,
+			"mode": "lit",
+			"ms": 601,
+			"ok": true,
+			"px0": "3d4862",
+			"tag": "plan",
+			"w": 1280
+		}
+	]
+}
