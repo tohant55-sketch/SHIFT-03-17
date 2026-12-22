@@ -29,6 +29,7 @@ var _inspect: CanvasLayer
 var _hud: Hud
 var _events: EventSystem
 var _enemy: EnemyDirector
+var _menu: MainMenu = null
 
 func _ready() -> void:
 	if _run_story_probe():
@@ -51,6 +52,27 @@ func _ready() -> void:
 	_setup_events()
 	_setup_enemy()
 	_build_ui()
+	# V6: главное меню — только в обычном запуске (main.tscn корневая сцена).
+	# Тесты и capture-сцены вкладывают main в свой узел и меню не получают.
+	if get_parent() == get_tree().root:
+		_open_menu()
+
+func _open_menu() -> void:
+	_player.set_active(false)
+	_menu = MainMenu.new()
+	_menu.name = "MainMenu"
+	add_child(_menu)
+	_menu.start_requested.connect(_on_menu_start)
+	_menu.quit_requested.connect(func() -> void: get_tree().quit())
+	# Сюжетные часы и директор не тикают, пока игрок в меню.
+	get_tree().paused = true
+
+func _on_menu_start() -> void:
+	get_tree().paused = false
+	if _menu != null:
+		_menu.queue_free()
+		_menu = null
+	_player.set_active(true)
 
 func _load_station() -> void:
 	_station = StationScene.instantiate()

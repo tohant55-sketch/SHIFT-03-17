@@ -37,7 +37,7 @@ func _process(_delta: float) -> void:
 	var pl := get_node_or_null("/root/Main/Player")
 	if pl == null or not (pl is Node3D):
 		return
-	var p := pl.global_position
+	var p: Vector3 = pl.global_position
 	global_position = p + Vector3(6.0, 2.0, 0.0)
 	var outside := absf(p.x) > 12.6 or absf(p.z) > 8.8
 	visible = outside

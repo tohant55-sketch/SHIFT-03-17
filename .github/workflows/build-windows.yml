@@ -259,19 +259,45 @@ jobs:
             tail -20 capture.log | while IFS= read -r l; do echo "::warning::CAPTURE_LOG $l"; done || true
           fi
 
-      - name: Publish engine screenshots (if any)
+      - name: Capture menu & figure screenshots (software GL)
+        if: always()
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/vo_shots
+        run: |
+          set +e
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_menu.tscn \
+            > capture_menu.log 2>&1
+          echo "MENU rc=$? bytes=$(wc -c < capture_menu.log)"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_figure.tscn \
+            > capture_figure.log 2>&1
+          echo "FIGURE rc=$? bytes=$(wc -c < capture_figure.log)"
+          ls -la "$SHOTS_DIR" || true
+
+      - name: Publish VO engine screenshots
         if: always()
         continue-on-error: true
         run: |
-          set -euo pipefail
-          if [ ! -d engine_shots ] || [ -z "$(ls -A engine_shots 2>/dev/null)" ]; then
+          set +e
+          if [ ! -d engine_shots ] && [ ! -d vo_shots ]; then
             echo "No engine screenshots produced"
             exit 0
           fi
-          mkdir -p docs/screenshots/W1-3/engine
-          cp engine_shots/*.png docs/screenshots/W1-3/engine/ 2>/dev/null || true
-          cp engine_shots/capture_report.json docs/screenshots/W1-3/engine/ 2>/dev/null || true
-          git add docs/screenshots/W1-3/engine
+          mkdir -p docs/screenshots/VO/engine
+          cp engine_shots/*.png docs/screenshots/VO/engine/ 2>/dev/null || true
+          cp engine_shots/capture_report.json docs/screenshots/VO/engine/ 2>/dev/null || true
+          cp vo_shots/*.png docs/screenshots/VO/engine/ 2>/dev/null || true
+          git add docs/screenshots/VO
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "W1.3: скриншоты движка из CI-рендера [skip ci]"
           git push origin HEAD:arena/3d52c6a0-shift-03-17
