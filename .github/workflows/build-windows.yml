@@ -308,6 +308,8 @@ jobs:
             echo "No engine screenshots produced"
             exit 0
           fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p docs/screenshots/VO/engine
           cp engine_shots/*.png docs/screenshots/VO/engine/ 2>/dev/null || true
           cp engine_shots/capture_report.json docs/screenshots/VO/engine/ 2>/dev/null || true
