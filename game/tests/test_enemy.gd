@@ -308,15 +308,30 @@ func _data_tests() -> void:
 		if not ["DECISION", "ENDING"].has(String(st)):
 			policy_ok = false
 	_ck(policy_ok, "enemy: EN-D13 policy: one concurrent, distances, guard, suppression")
-	# [EN-D15] audio_cue — строка у каждого события (D-9: звук придёт в W2.8),
-	# аудиосистемы в сборке нет, поэтому восемь cue остаются в ожидании.
+	# [EN-D15] audio_cue (D-9: звучание придёт в W2.8, в данных — только имя cue).
+	# Решение RC-3, вариант 1 (одобрено): проверка kind-осознанная. Семь проявлений
+	# издают собственный звук (figure x5, door, computer) — у них cue обязан быть
+	# непустым. У kind observe собственного звука нет: его звук — наблюдаемое
+	# радиосообщение (§6.5), поэтому проверяются тип cue и то, что observed_id
+	# реально существует в radio.json, а observed_signal — контрактный сигнал шины.
+	# Аудио самого сообщения сегодня пустое (radio.json: "audio": "" — каноническая
+	# тишина до W2.8, уточнение 5): новых идентификаторов, файлов, звуков и событий
+	# не появляется, radio.json не меняется. audio_pending остаётся 8 — зонд считает
+	# события, пока аудиосистемы в дереве нет (enemy_probe.gd:48).
 	var audio_ok := true
+	var observe_ok := false
 	for entry: Variant in data.events:
-		if typeof((entry as Dictionary).get("audio_cue", null)) != TYPE_STRING:
+		var ev15 := entry as Dictionary
+		if typeof(ev15.get("audio_cue", null)) != TYPE_STRING:
 			audio_ok = false
-		if String((entry as Dictionary).get("audio_cue", "")) == "":
+		if String(ev15.get("kind", "")) == "observe":
+			var om15 := ev15.get("manifest", {}) as Dictionary
+			observe_ok = radio_ids.has(String(om15.get("observed_id", ""))) \
+					and String(om15.get("observed_signal", "")) == "radio_message_started"
+		elif String(ev15.get("audio_cue", "")) == "":
 			audio_ok = false
-	_ck(audio_ok and not bool(rep["audio_system_present"]) and int(rep["audio_pending"]) == 8
+	_ck(audio_ok and observe_ok \
+			and not bool(rep["audio_system_present"]) and int(rep["audio_pending"]) == 8
 			and int(rep["event_ids"].size()) == 8 and bool(rep["layout_ok"])
 			and bool(rep["windows_valid"]) and bool(rep["doors_valid"])
 			and bool(rep["zones_valid"]) and bool(rep["geometry_valid"])
