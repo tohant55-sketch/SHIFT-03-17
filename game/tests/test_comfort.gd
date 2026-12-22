@@ -120,6 +120,27 @@ func run(check: Callable) -> void:
 	var snow := _station.get_node("Exterior/SnowTerrain/SnowSurface") as MeshInstance3D
 	var normals: PackedVector3Array = snow.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
 	check.call(normals[0].y > 0.9, "weather: snow front face points upwards")
+	var vertices: PackedVector3Array = snow.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var indoors := 0
+	for i in range(0,vertices.size(),3):
+		var center := (vertices[i]+vertices[i+1]+vertices[i+2])/3.0
+		if SnowTerrain.BUILDING.has_point(Vector2(center.x,center.z)):
+			indoors += 1
+	check.call(indoors == 0, "immersion: no snow triangles inside station")
+	var held := HeldItems.new()
+	_main.add_child(held)
+	var flash := get_tree().get_first_node_in_group("flashlight_system") as FlashlightSystem
+	held.setup(_player,flash)
+	check.call(held._torch.visible and not held._book.visible,"immersion: held flashlight instantiated")
+	held._select(2)
+	check.call(held._book.visible and not held._torch.visible,"immersion: notebook switch")
+	held.free()
+	RadioSystem.enable_drama()
+	check.call(RadioSystem.has_message("drama_dispatch") and RadioSystem.has_message("drama_restore"),"immersion: extra narrative loaded")
+	for id: String in ["r_part3_maxim","drama_dispatch","drama_intercept","drama_door","drama_restore","drama_duplicate","archive_tape_a","archive_tape_b","archive_tape_c"]:
+		var voice := load("res://assets/audio/voice/" + id + ".ogg") as AudioStream
+		check.call(voice != null and voice.get_length() > 0.1, "immersion: playable Russian voice " + id)
+	RadioSystem.reset_for_new_playthrough()
 	var trees := _station.get_node("Exterior/WinterForest/ForestTrees") as MultiMeshInstance3D
 	check.call(trees.multimesh.instance_count >= 30, "weather: forest uses real instanced trees")
 	case_ui._show_case()

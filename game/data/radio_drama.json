@@ -1,0 +1,72 @@
+[
+  {
+    "id": "drama_dispatch",
+    "speaker": "Диспетчер",
+    "text": "Метеостанция семнадцать, приём. Максим, это диспетчер. Проверь генератор и три наружных прибора. Сводку оставь на терминале. До утра связь по этому каналу.",
+    "duration": 13.123,
+    "audio": "res://assets/audio/voice/drama_dispatch.ogg",
+    "trigger": {
+      "type": "chapter",
+      "value": "intro"
+    },
+    "max_chapter": "part1",
+    "once": true,
+    "freq": 148.5
+  },
+  {
+    "id": "drama_intercept",
+    "speaker": "Волкова",
+    "text": "Александр? Ты слышишь? На резервной частоте кто-то повторяет наши слова. Я не включала запись. Александр, ответь.",
+    "duration": 9.733,
+    "audio": "res://assets/audio/voice/drama_intercept.ogg",
+    "trigger": {
+      "type": "chapter",
+      "value": "part1"
+    },
+    "max_chapter": "part2",
+    "once": true,
+    "freq": 121.3
+  },
+  {
+    "id": "drama_door",
+    "speaker": "Неизвестный",
+    "text": "Максим. Не открывай входную дверь. Если услышишь стук, не проверяй, кто там. Просто отойди от окна.",
+    "duration": 8.642,
+    "audio": "res://assets/audio/voice/drama_door.ogg",
+    "trigger": {
+      "type": "chapter",
+      "value": "part2"
+    },
+    "max_chapter": "part2",
+    "once": true,
+    "any_frequency": true
+  },
+  {
+    "id": "drama_restore",
+    "speaker": "Диспетчер",
+    "text": "Семнадцатая, связь восстановлена. Странно. У меня в журнале уже есть отчёт от твоего имени. Но ты ещё не отправил его. Проверь архив.",
+    "duration": 11.416,
+    "audio": "res://assets/audio/voice/drama_restore.ogg",
+    "trigger": {
+      "type": "chapter",
+      "value": "finale"
+    },
+    "max_chapter": "finale",
+    "once": true,
+    "any_frequency": true
+  },
+  {
+    "id": "drama_duplicate",
+    "speaker": "Волкова",
+    "text": "Если это сообщение дошло до тебя, сравни сегодняшний отчёт с прошлым. Не называй своё имя в эфире. Мы уже однажды ошиблись.",
+    "duration": 9.259,
+    "audio": "res://assets/audio/voice/drama_duplicate.ogg",
+    "trigger": {
+      "type": "flag",
+      "value": "weather_anomaly_seen"
+    },
+    "max_chapter": "finale",
+    "once": true,
+    "any_frequency": true
+  }
+]

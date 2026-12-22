@@ -76,6 +76,12 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.roughness = 0.70
 		"wood":
 			m.albedo_color = Color(0.30, 0.25, 0.20)
+		"linen":
+			m.albedo_color = Color(0.61,0.65,0.63)
+			m.roughness = 1.0
+		"gauge_face":
+			m.albedo_color = Color(0.68,0.68,0.57)
+			m.roughness = 0.86
 		"fabric":
 			m.albedo_color = Color(0.30, 0.33, 0.36)
 			m.roughness = 1.0

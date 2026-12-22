@@ -63,7 +63,7 @@ static func bunk_bed(host: Node3D, body: StaticBody3D, p: Vector3, mats: Station
 		_part(host, Vector3(1.90, 0.10, 0.86), p + Vector3(0, y + 0.02, 0), frame)
 		_part(host, Vector3(1.86, 0.12, 0.80), p + Vector3(0, y + 0.12, 0), cloth)
 		_part(host, Vector3(0.38, 0.10, 0.56), p + Vector3(-0.68, y + 0.22, 0),
-			mats.get_mat("snow"))
+			mats.get_mat("linen"))
 		_part(host, Vector3(1.10, 0.07, 0.84), p + Vector3(0.30, y + 0.20, 0), cloth)
 	for ry: float in [0.70, 1.05, 1.40]:
 		_part(host, Vector3(0.04, 0.04, 0.30), p + Vector3(0.93, ry, -0.44), frame)
@@ -213,7 +213,7 @@ static func switchboard(
 	for i in range(3):
 		var mx := -0.45 + float(i) * 0.45
 		Kit.pipe(host, p + Vector3(mx, 1.72, 0.18), p + Vector3(mx, 1.72, 0.26),
-			0.09, mats.get_mat("snow"))
+			0.09, mats.get_mat("gauge_face"))
 		_part(host, Vector3(0.02, 0.06, 0.02), p + Vector3(mx, 1.76, 0.26), dark)
 		Kit.pipe(host, p + Vector3(mx, 0.80, 0.20), p + Vector3(mx, 0.98, 0.24),
 			0.025, dark)

@@ -12,6 +12,8 @@ const DEFAULTS := {
 	"crouch": [KEY_CTRL, KEY_C],
 	"interact": [KEY_E],
 	"flashlight": [KEY_F],
+	"equip_flashlight": [KEY_1],
+	"equip_notebook": [KEY_2],
 	"journal": [KEY_J, KEY_TAB],
 	"radio": [KEY_R],
 	"radio_tune": [KEY_T],

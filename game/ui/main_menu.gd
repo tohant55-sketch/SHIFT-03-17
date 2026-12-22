@@ -27,20 +27,36 @@ func _layout(heading: String, subtitle: String) -> void:
 	_root.theme = _theme()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
+	if not in_game:
+		var photo := TextureRect.new()
+		photo.texture = preload("res://assets/ui/menu_winter.jpg")
+		photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		photo.set_anchors_preset(Control.PRESET_FULL_RECT)
+		photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(photo)
 	var shade := ColorRect.new()
-	shade.color = Color(0.018, 0.027, 0.033, 0.94 if _page != "home" else 0.71)
+	shade.color = Color(0.018, 0.025, 0.028, (0.77 if in_game else 0.12) if _page == "home" else 0.88)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(shade)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top","bottom","left","right"]:
-		margin.add_theme_constant_override("margin_" + side, 44)
+		margin.add_theme_constant_override("margin_" + side, 52 if side in ["top","bottom"] else 68)
 	_root.add_child(margin)
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
+	outer.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outer.custom_minimum_size.x = 390 if _page == "home" else 730
+	outer.add_theme_constant_override("separation", 13)
 	margin.add_child(outer)
-	_label(outer, heading, 48, Color(0.86,0.89,0.87))
-	_label(outer, subtitle, 16, Color(0.56,0.68,0.67))
+	if _page == "home":
+		_label(outer, "МЕТЕОСТАНЦИЯ  /  17", 15, Color(0.78,0.69,0.49))
+		_label(outer, "SHIFT", 89, Color(0.91,0.93,0.92))
+		_label(outer, "03:17", 60, Color(0.82,0.71,0.48))
+		_label(outer, "Смена приостановлена" if in_game else "Ночная смена   ·   23:00", 18, Color(0.71,0.76,0.76))
+	else:
+		_label(outer, heading, 46, Color(0.92,0.94,0.92))
+		_label(outer, subtitle, 16, Color(0.70,0.75,0.73))
 	var line := HSeparator.new()
 	outer.add_child(line)
 	var scroll := ScrollContainer.new()
@@ -50,7 +66,7 @@ func _layout(heading: String, subtitle: String) -> void:
 	_column = VBoxContainer.new()
 	_column.name = "Column"
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_column.add_theme_constant_override("separation", 12)
+	_column.add_theme_constant_override("separation", 10)
 	scroll.add_child(_column)
 
 func _theme() -> Theme:
@@ -60,12 +76,15 @@ func _theme() -> Theme:
 		theme.set_color("font_color", kind, Color(0.82,0.87,0.85))
 		theme.set_color("font_hover_color", kind, Color(0.95,0.96,0.93))
 		theme.set_color("font_pressed_color", kind, Color(0.90,0.94,0.91))
-		for pair in [["normal", Color(0.09,0.14,0.15)], ["hover", Color(0.14,0.24,0.24)], ["pressed", Color(0.18,0.30,0.28)], ["disabled", Color(0.07,0.09,0.10)]]:
+		for pair in [["normal", Color(0.045,0.068,0.073,0.91)], ["hover", Color(0.19,0.19,0.15)], ["pressed", Color(0.26,0.23,0.15)], ["disabled", Color(0.07,0.09,0.10)]]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = pair[1]
-			box.border_color = Color(0.26,0.38,0.36)
+			box.border_color = Color(0.35,0.38,0.36,0.9)
 			box.set_border_width_all(1)
-			box.set_corner_radius_all(3)
+			box.set_corner_radius_all(2)
+			if pair[0] == "hover":
+				box.border_color = Color(0.8,0.69,0.46)
+				box.border_width_left = 4
 			box.content_margin_left = 16
 			box.content_margin_right = 16
 			box.content_margin_top = 8
@@ -90,7 +109,7 @@ func _home() -> void:
 	_button(_column, "Управление", _controls)
 	_button(_column, "Авторы", _credits)
 	_button(_column, "Выйти из игры", _confirm_exit)
-	_label(_column, "Ветер стихает. Радио продолжает работать.", 16, Color(0.65,0.66,0.60))
+	(_column.get_child(0) as Button).grab_focus()
 
 func _options() -> void:
 	_page = "settings"
@@ -108,6 +127,7 @@ func _options() -> void:
 	_slider("Поле зрения", "fov", 65, 100, 1)
 	_slider("Чувствительность мыши", "mouse", 0.5, 4, 0.1)
 	_slider("Общая громкость", "volume", 0, 1, 0.05)
+	_slider("Громкость речи", "voice", 0, 1, 0.05)
 	_status = _label(_column, "", 14, Color(0.74,0.83,0.76))
 	_button(_column, "Сохранить и вернуться", _save_back)
 	_button(_column, "Вернуть стандартные настройки", func():
@@ -159,13 +179,13 @@ func _save_back() -> void:
 func _controls() -> void:
 	_page = "controls"
 	_layout("Управление", "")
-	_label(_column, "WASD — движение\nМышь — обзор\nShift — бег   /   Ctrl или C — присесть\nE — взаимодействие\nF — фонарь\nR — питание радио   /   T — частота\nJ / Tab — журнал\nEsc — меню паузы", 21, Color(0.82,0.86,0.83))
+	_label(_column, "WASD — движение\nМышь — обзор\nShift — бег   /   Ctrl или C — присесть\nE — взаимодействие\nF — вкл./выкл. фонарь\n1 — взять фонарь   /   2 — блокнот\nR — питание радио   /   T — частота\nJ / Tab — журнал\nEsc — меню паузы", 21, Color(0.82,0.86,0.83))
 	_button(_column, "Назад", _home)
 
 func _credits() -> void:
 	_page = "credits"
 	_layout("Авторы", "")
-	_label(_column, "SHIFT 03:17 · оригинальный проект\nGodot Engine · MIT\nМодели и материалы Poly Haven · CC0\nПолный список источников находится в README сборки.", 21, Color(0.82,0.86,0.83))
+	_label(_column, "SHIFT 03:17 · оригинальный проект\nGodot Engine · MIT\nМодели и материалы Poly Haven · CC0\nРусская нейросетевая озвучка · Piper / SOVA (CC BY 4.0)\nПолный список источников находится в README сборки.", 21, Color(0.82,0.86,0.83))
 	_button(_column, "Назад", _home)
 
 func _confirm_exit() -> void:
@@ -177,7 +197,8 @@ func _confirm_exit() -> void:
 func _button(parent: Control, caption: String, callback: Callable) -> void:
 	var b := Button.new()
 	b.text = caption
-	b.custom_minimum_size = Vector2(296, 50)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(354, 49)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(callback)

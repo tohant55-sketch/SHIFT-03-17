@@ -3,7 +3,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"resolution": 1, "window": 0, "vsync": true, "fps": 1,
-	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8}
+	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8, "voice": 0.85}
 const RESOLUTIONS := [Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080),
 	Vector2i(2560,1440), Vector2i(3840,2160)]
 const LIMITS := [30, 60, 120, 144, 0]
@@ -21,13 +21,14 @@ func read() -> void:
 	values["window"] = clampi(values["window"], 0, 1)
 	values["fps"] = clampi(values["fps"], 0, LIMITS.size()-1)
 	values["quality"] = clampi(values["quality"], 0, 2)
-	for key: String in ["brightness", "fov", "mouse", "volume"]:
+	for key: String in ["brightness", "fov", "mouse", "volume", "voice"]:
 		if not is_finite(float(values[key])):
 			values[key] = DEFAULTS[key]
 	values["brightness"] = clampf(values["brightness"], 0.65, 1.25)
 	values["fov"] = clampf(values["fov"], 65, 100)
 	values["mouse"] = clampf(values["mouse"], 0.5, 4)
 	values["volume"] = clampf(values["volume"], 0, 1)
+	values["voice"] = clampf(values["voice"], 0, 1)
 
 func save() -> Error:
 	var cfg := ConfigFile.new()
@@ -63,3 +64,8 @@ func apply(main: Node, display := true) -> void:
 	var volume: float = values["volume"]
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
 	AudioServer.set_bus_mute(0, volume <= 0.001)
+
+	var voice_bus := AudioServer.get_bus_index("Voice")
+	if voice_bus >= 0:
+		AudioServer.set_bus_volume_db(voice_bus, linear_to_db(maxf(values["voice"], 0.001)))
+		AudioServer.set_bus_mute(voice_bus, values["voice"] <= 0.001)

@@ -4,6 +4,8 @@ extends Node
 var _wind: AudioStreamPlayer
 var _hum: AudioStreamPlayer3D
 var _radio: AudioStreamPlayer
+var _voice: AudioStreamPlayer
+var _tape: AudioStreamPlayer
 var _station: Station
 var _player: PlayerController
 var _puzzle: PuzzlePower
@@ -32,6 +34,17 @@ func setup(station: Station, player: PlayerController) -> void:
 	_radio.stream = _loop("radio")
 	_radio.volume_db = -32
 	add_child(_radio)
+	if AudioServer.get_bus_index("Voice") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Voice")
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = "Voice"
+	_voice.volume_db = -3
+	add_child(_voice)
+	_tape = AudioStreamPlayer.new()
+	_tape.bus = "Voice"
+	_tape.volume_db = -3
+	add_child(_tape)
 	_feet = AudioStreamPlayer.new()
 	_feet.volume_db = -14
 	add_child(_feet)
@@ -48,8 +61,25 @@ func setup(station: Station, player: PlayerController) -> void:
 	_random.randomize()
 	EventBus.door_state_changed.connect(_door_noise)
 	EventBus.enemy_event.connect(_enemy_noise)
-	EventBus.radio_message_started.connect(func(_id: String, _speaker: String, _text: String, _audio: String): _radio.play())
-	EventBus.radio_message_finished.connect(func(_id: String): _radio.stop())
+	EventBus.radio_message_started.connect(_radio_started)
+	EventBus.radio_message_finished.connect(func(_id: String):
+		_radio.stop()
+		_voice.stop())
+	EventBus.interaction_performed.connect(_play_tape)
+	EventBus.inspection_closed.connect(func(): _tape.stop())
+
+func _radio_started(_id: String, _speaker: String, _text: String, audio: String) -> void:
+	_radio.play()
+	_tape.stop()
+	if not audio.is_empty() and ResourceLoader.exists(audio):
+		_voice.stream = load(audio) as AudioStream
+		_voice.play()
+
+func _play_tape(id: String, _action: String) -> void:
+	if id not in ["archive_tape_a", "archive_tape_b", "archive_tape_c"] or _voice.playing:
+		return
+	_tape.stream = load("res://assets/audio/voice/" + id + ".ogg") as AudioStream
+	_tape.play()
 
 func _loop(id: String) -> AudioStreamWAV:
 	var stream := load("res://assets/audio/ambient/" + id + ".wav") as AudioStreamWAV

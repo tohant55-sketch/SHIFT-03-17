@@ -158,6 +158,15 @@ func queue_message(entry: Dictionary) -> bool:
 	_messages.append(entry)
 	return true
 
+## Optional narrative transmissions; the core 03:17 contract is kept separate.
+func enable_drama() -> void:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/radio_drama.json"))
+	if raw is Array:
+		for entry: Variant in raw:
+			if entry is Dictionary and not has_message(str(entry.get("id", ""))):
+				queue_message(entry)
+	_chapter = Game.chapter
+
 func _on_chapter(chapter_id: String, _clock: String) -> void:
 	# F16: истинно новая игра распознаётся по тому же предикату, что принят в
 	# QuestSystem._on_chapter (прогресс есть + Game.story_flags пусты).
@@ -168,6 +177,8 @@ func _on_chapter(chapter_id: String, _clock: String) -> void:
 		if game != null and (game.story_flags as Dictionary).is_empty():
 			reset_for_new_playthrough()
 	_chapter = chapter_id
+	if chapter_id == "part3" and str(_current.get("id", "")).begins_with("drama_"):
+		_finish_current(FINISH_INTERRUPTED)
 	if chapter_id != "part3":
 		# Защита критической передачи не переживает уход из 03:17: вечная
 		# блокировка приёмника недопустима.
@@ -179,6 +190,8 @@ func _on_chapter(chapter_id: String, _clock: String) -> void:
 		power_on()
 
 func _trigger_done(msg: Dictionary) -> bool:
+	if msg.has("max_chapter") and GameScript.CHAPTER_ORDER.find(_chapter) > GameScript.CHAPTER_ORDER.find(msg["max_chapter"]):
+		return false
 	var raw: Variant = msg.get("trigger", {})
 	if typeof(raw) != TYPE_DICTIONARY:
 		return true
@@ -215,7 +228,7 @@ func _try_start_next() -> void:
 			continue
 		if not _trigger_done(msg) or not _freq_matches(msg):
 			continue
-		if mid == _guard_id and _inspect_blocking():
+		if (mid == _guard_id or mid.begins_with("drama_")) and _inspect_blocking():
 			# InspectPanel (layer 6) перекрывает SubtitleLabel (layer 3):
 			# реплика не должна пройти за панелью осмотра. Старт откладывается
 			# до закрытия панели; состояние читается из узла, поэтому

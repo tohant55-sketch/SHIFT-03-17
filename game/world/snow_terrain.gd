@@ -9,6 +9,9 @@ const L := preload("res://world/station_layout.gd")
 
 const GRID := 128
 const HALF := 100.0
+# Exact exterior footprint, including wall thickness. Never emit snow triangles under the slab.
+const BUILDING := Rect2(L.IN_X0 - L.WALL_EXT, L.IN_Z0 - L.WALL_EXT,
+	L.IN_X1-L.IN_X0+2.0*L.WALL_EXT, L.IN_Z1-L.IN_Z0+2.0*L.WALL_EXT)
 
 var _seed := 7
 static var _cached_mesh: ArrayMesh
@@ -19,24 +22,23 @@ func build(mats: StationMaterials) -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var grid: Array = []
-	for iz in range(GRID + 1):
-		var row: Array = []
-		for ix in range(GRID + 1):
-			var x := -HALF + 2.0 * HALF * float(ix) / float(GRID)
-			var z := -HALF + 2.0 * HALF * float(iz) / float(GRID)
-			row.append(height_at(x, z))
-		grid.append(row)
-	for iz in range(GRID):
-		for ix in range(GRID):
-			var x0 := -HALF + 2.0 * HALF * float(ix) / float(GRID)
-			var x1 := -HALF + 2.0 * HALF * float(ix + 1) / float(GRID)
-			var z0 := -HALF + 2.0 * HALF * float(iz) / float(GRID)
-			var z1 := -HALF + 2.0 * HALF * float(iz + 1) / float(GRID)
-			var h00: float = grid[iz][ix]
-			var h10: float = grid[iz][ix + 1]
-			var h01: float = grid[iz + 1][ix]
-			var h11: float = grid[iz + 1][ix + 1]
+	# Insert exact wall-boundary coordinates, then omit the interior cells.
+	# Merely lowering terrain vertices is insufficient: interpolated drifts
+	# were penetrating the floor in rooms near the outside walls.
+	var xs := _axis(BUILDING.position.x, BUILDING.end.x)
+	var zs := _axis(BUILDING.position.y, BUILDING.end.y)
+	for iz in range(zs.size()-1):
+		for ix in range(xs.size()-1):
+			var x0: float = xs[ix]
+			var x1: float = xs[ix+1]
+			var z0: float = zs[iz]
+			var z1: float = zs[iz+1]
+			if BUILDING.has_point(Vector2((x0+x1)*0.5,(z0+z1)*0.5)):
+				continue
+			var h00 := height_at(x0,z0)
+			var h10 := height_at(x1,z0)
+			var h01 := height_at(x0,z1)
+			var h11 := height_at(x1,z1)
 			_vertex(st, Vector3(x0, h00, z0))
 			_vertex(st, Vector3(x1, h10, z0))
 			_vertex(st, Vector3(x0, h01, z1))
@@ -47,6 +49,13 @@ func build(mats: StationMaterials) -> void:
 	st.generate_tangents()
 	_cached_mesh = st.commit()
 	_spawn_mesh(mats)
+
+func _axis(first: float, last: float) -> Array[float]:
+	var result: Array[float] = [first,last]
+	for i in range(GRID+1):
+		result.append(-HALF+2.0*HALF*float(i)/float(GRID))
+	result.sort()
+	return result
 
 func _spawn_mesh(mats: StationMaterials) -> void:
 	var mi := MeshInstance3D.new()
@@ -62,6 +71,8 @@ func _vertex(st: SurfaceTool, p: Vector3) -> void:
 
 ## Высота снега в точке двора.
 func height_at(x: float, z: float) -> float:
+	if BUILDING.has_point(Vector2(x,z)):
+		return -0.30
 	var h := -0.03
 	h += 0.10 * (_noise2(x * 0.15, z * 0.15) - 0.5)
 	h += 0.04 * (_noise2(x * 0.55, z * 0.55) - 0.5)
@@ -78,6 +89,9 @@ func height_at(x: float, z: float) -> float:
 	# Дорожка и крыльцо — утоптаны и плоские.
 	if absf(x - 0.5) < 1.6 and z > 7.4 and z < 17.6:
 		h = -0.03 + 0.015 * (_noise2(x * 1.2, z * 1.2) - 0.5)
+	# Service exit threshold also stays clear (no snow over the sill).
+	if absf(z-4.50) < 0.90 and x > 11.6 and x < 14.0:
+		h = -0.04
 	# Плавный рельеф за оградой, не меняет коллизию игрового двора.
 	var outside := maxf(absf(x),absf(z))
 	if outside > 31.0:

@@ -182,8 +182,8 @@ func _unit_tests() -> void:
 	_check.call(String(_started[base][2]) == CANON_PART3,
 		"unit: canon text is exact GDD quote")
 	_check.call(String(_started[base][1]) == "Неизвестный", "unit: canon speaker")
-	_check.call(String(_started[base][3]) == "",
-		"unit: canon audio empty (subtitles without audio)")
+	_check.call(ResourceLoader.exists(String(_started[base][3])),
+		"unit: canon ships Russian spoken audio")
 	# [A3] Повторный part3 не воспроизводит канон и не дублирует авто-включение.
 	base = _started.size()
 	_bus.chapter_changed.emit("part3", "03:17")
