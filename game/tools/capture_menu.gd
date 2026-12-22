@@ -5,6 +5,7 @@ extends Node
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	OS.set_environment("SHIFT_NO_PAUSE", "1")
 	var main: Node = load("res://main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	for i in range(40):

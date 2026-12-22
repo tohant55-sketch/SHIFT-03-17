@@ -228,6 +228,7 @@ jobs:
       # 2) Дополнительно: попытка настоящего рендера движком под Xvfb/llvmpipe.
       #    Не блокирует приёмку — программный GL может не успеть за отведённое время.
       - name: Install software rendering stack (Xvfb + Mesa)
+        if: always()
         continue-on-error: true
         run: |
           sudo apt-get update
@@ -237,6 +238,7 @@ jobs:
             libpulse0 libfontconfig1 libudev1
 
       - name: Capture engine screenshots (software GL, best effort)
+        if: always()
         continue-on-error: true
         timeout-minutes: 10
         env:
@@ -283,6 +285,19 @@ jobs:
             > capture_figure.log 2>&1
           echo "FIGURE rc=$? bytes=$(wc -c < capture_figure.log)"
           ls -la "$SHOTS_DIR" || true
+
+      - name: Menu/figure capture diagnostics
+        if: always()
+        run: |
+          set +e
+          for f in capture_menu.log capture_figure.log; do
+            if [ -f "$f" ]; then
+              grep -E "MENU_SHOT|FIGURE_SHOT|SCRIPT ERROR|Parse Error" "$f" | tail -6 \
+                | while IFS= read -r l; do echo "::warning::VO_CAPTURE $l"; done || true
+            else
+              echo "::warning::VO_CAPTURE no $f"
+            fi
+          done || true
 
       - name: Publish VO engine screenshots
         if: always()
