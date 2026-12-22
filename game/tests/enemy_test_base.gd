@@ -413,12 +413,28 @@ func _await_phase(phase: String, budget: float) -> bool:
 	return await _await_true(Callable(self, "_phase_is").bind(phase), budget)
 
 
+## Ожидание enemy_event (§5.2) с удержанием присутствия (test-only хук §5.4):
+## нужно там, где ожидание длиннее запаса над порогом пула — policy.retry_delay
+## 8 с после отсрочки (§5.3) или защищённая реплика радио 6 с (§9.1), во время
+## которой директор подавлен, а спад в покое 0.045/с (§3.3) продолжает идти.
+## Модель спада проверяется отдельно (EN-S5/EN-S6), ожидания не ослабляются.
 ## Ожидание N завершений проявления с удержанием присутствия (test-only хук §5.4).
 ## Повторяемые проявления идут через cooldown >= 20 с (§4.2), а спад в покое
 ## 0.045/с (§3.3) за это время уводит напряжение ниже порога пула: в партии его
 ## поддерживает поведение игрока, в проверке ЛИМИТА ПОВТОРОВ уровень задаётся
 ## явно, чтобы проверялся лимит, а не модель спада (её проверяют EN-S5/EN-S6).
 ## Длительность ожиданий и ожидаемые исходы не меняются.
+func _await_event_holding(event_id: String, budget: float, presence: float) -> bool:
+	Engine.time_scale = 4.0
+	var waited := 0.0
+	while waited < budget and not _got_event(event_id):
+		_set_presence(presence)
+		await _wait(0.5)
+		waited += 0.5
+	Engine.time_scale = 1.0
+	return _got_event(event_id)
+
+
 func _await_finished_holding(event_id: String, count: int, budget: float,
 		presence: float) -> bool:
 	Engine.time_scale = 4.0

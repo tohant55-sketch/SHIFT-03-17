@@ -933,7 +933,12 @@ func _state_tests() -> void:
 	var plan: Dictionary = _enemy.get_intercept_plan("ev_finale_figure", POS_VESTIBULE)
 	var point: Vector3 = plan["point"]
 	var goal: Vector3 = plan["goal"]
-	var cross := (POS_VESTIBULE - goal).cross(point - goal)
+	# Коллинеарность — в горизонтальной плоскости XZ: intercept_plan() строит точку
+	# из flat-вектора с y = 0 (§7.5, фигура стоит на полу), поэтому трёхмерный cross
+	# с y = 0.15 у игрока давал 0.48 вместо 0 при корректной формуле. Формула,
+	# standoff 3.2 м и min_player_goal_distance 7.2 м не меняются.
+	var flat_player := Vector3(POS_VESTIBULE.x, 0.0, POS_VESTIBULE.z)
+	var cross := (flat_player - goal).cross(point - goal)
 	var plan2: Dictionary = _enemy.get_intercept_plan("ev_finale_figure", POS_VESTIBULE)
 	var near: Dictionary = _enemy.get_intercept_plan("ev_finale_figure",
 			goal + Vector3(2.0, 0.0, 0.0))

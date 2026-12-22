@@ -377,13 +377,20 @@ func _scene_tests() -> void:
 	var plan_fixed: Dictionary = _enemy.get_intercept_plan("ev_window_living", POS_CORRIDOR_E)
 	var plan_unknown: Dictionary = _enemy.get_intercept_plan("ev_not_in_data", POS_CORRIDOR_E)
 	await _reset_play()
+	# Глава finale обязательна: ev_finale_figure входит в trigger.chapters только
+	# финала (§6.2.6). Без неё событие вообще не кандидат, и «отсрочка при близком
+	# игроке» была бы мнимой (проверялась бы пустота, а не §7.5).
+	_game.set_chapter("finale")
 	await _place(POS_NEAR_ARCHIVE, GOAL_ARCHIVE + Vector3(0.0, 1.2, 0.0))
 	_set_presence(0.70)
 	await _frames(40)
 	var deferred := _emit_count("ev_finale_figure") == 0 and not _is_armed("ev_finale_figure")
 	await _place(POS_CORRIDOR_E, LOOK_ARCHIVE)
-	_set_presence(0.70)
-	var started14 := await _await_event("ev_finale_figure", 12.0)
+	# После отсрочки кандидат получает policy.retry_delay 8 с (§5.3), а спад в покое
+	# 0.045/с (§3.3) за это время уводит присутствие ниже порога climax 0.62
+	# (floor[finale] = 0.50): уровень удерживается тест-хуком (§5.4) на время
+	# ожидания, бюджет 20 с покрывает retry_delay + fade_in 1.0 с.
+	var started14 := await _await_event_holding("ev_finale_figure", 20.0, 0.70)
 	_ck(bool(plan_far.get("ok", false)) and not bool(plan_near.get("ok", true))
 			and String(plan_near.get("reason", "")) == "player_too_close"
 			and String(plan_fixed.get("reason", "")) == "not_intercept"
