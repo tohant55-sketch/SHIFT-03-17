@@ -2,6 +2,8 @@ class_name MainMenu
 extends CanvasLayer
 
 signal start_requested
+signal resume_requested
+signal replay_requested(id: String)
 signal quit_requested
 var settings: ShiftSettings
 var in_game := false
@@ -43,7 +45,7 @@ func _layout(heading: String, subtitle: String) -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top","bottom","left","right"]:
-		margin.add_theme_constant_override("margin_" + side, 52 if side in ["top","bottom"] else 68)
+		margin.add_theme_constant_override("margin_" + side, 32 if side in ["top","bottom"] else 68)
 	_root.add_child(margin)
 	var outer := VBoxContainer.new()
 	_outer = outer
@@ -53,8 +55,8 @@ func _layout(heading: String, subtitle: String) -> void:
 	margin.add_child(outer)
 	if _page == "home" and not in_game:
 		_label(outer, "МЕТЕОСТАНЦИЯ  /  17", 15, Color(0.78,0.69,0.49))
-		_label(outer, "SHIFT", 89, Color(0.91,0.93,0.92))
-		_label(outer, "03:17", 60, Color(0.82,0.71,0.48))
+		_label(outer, "SHIFT", 70, Color(0.91,0.93,0.92))
+		_label(outer, "03:17", 49, Color(0.82,0.71,0.48))
 		_label(outer, "Смена приостановлена" if in_game else "Ночная смена   ·   23:00", 18, Color(0.71,0.76,0.76))
 	elif _page == "home" and in_game:
 		_label(outer, "СМЕНА ПРИОСТАНОВЛЕНА", 15, Color(0.78,0.69,0.49))
@@ -73,7 +75,7 @@ func _layout(heading: String, subtitle: String) -> void:
 	_column = VBoxContainer.new()
 	_column.name = "Column"
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_column.add_theme_constant_override("separation", 10)
+	_column.add_theme_constant_override("separation", 6 if _page == "home" else 10)
 	scroll.add_child(_column)
 
 func _theme() -> Theme:
@@ -113,13 +115,59 @@ func _label(parent: Control, content: String, px: int, color: Color) -> Label:
 func _home() -> void:
 	_page = "home"
 	_layout("SHIFT 03:17", "Метеостанция № 17     /     " + ("Смена приостановлена" if in_game else "Ночная смена · 23:00"))
-	_button(_column, "Вернуться к смене" if in_game else "Начать смену", func(): start_requested.emit())
+	if not in_game:
+		var record := ShiftRecord.read_slot()
+		if not record.is_empty():
+			_button(_column,"Продолжить   ·   "+Game.clock_for_chapter(record.game.chapter),func(): resume_requested.emit())
+	_button(_column, "Вернуться к смене" if in_game else "Начать смену", _start_or_confirm)
+	if in_game:
+		_button(_column,"Сохранить смену",_save_game)
+		if get_tree().current_scene == get_parent():
+			_button(_column,"Главное меню",_confirm_menu)
+	else:
+		_button(_column,"Кинозал   ·   %d / 3" % ShiftRecord.endings().size(),_gallery)
 	_button(_column, "Настройки", _options)
 	_button(_column, "Управление", _controls)
 	if not in_game:
 		_button(_column, "Авторы", _credits)
 	_button(_column, "Выйти из игры", _confirm_exit)
 	(_column.get_child(0) as Button).grab_focus()
+
+func _start_or_confirm() -> void:
+	if in_game or ShiftRecord.read_slot().is_empty():
+		start_requested.emit()
+		return
+	_page = "restart"
+	_layout("Начать заново?", "Новое сохранение заменит текущую смену. Открытые финалы останутся в кинозале.")
+	_button(_column,"Назад",_home)
+	_button(_column,"Начать новую смену",func(): start_requested.emit())
+	(_column.get_child(0) as Button).grab_focus()
+
+func _gallery() -> void:
+	_page = "gallery"
+	_layout("Кинозал","Завершите смену, чтобы открыть новые финалы.")
+	_button(_column,"Пролог",func(): replay_requested.emit("intro"))
+	var seen := ShiftRecord.endings()
+	for id: String in ["leave","answer","0317"]:
+		if seen.has(id): _button(_column,NightFilm.TITLES[id],_watch.bind(id))
+	_button(_column,"Назад",_home)
+
+func _watch(id: String) -> void:
+	replay_requested.emit(id)
+
+func _save_game() -> void:
+	var ok := ShiftRecord.save(get_parent())
+	_page = "save"
+	_layout("Смена сохранена" if ok else "Ошибка записи","При загрузке вы вернётесь к этой точке." if ok else "Проверьте свободное место.")
+	_button(_column,"Назад",_home)
+
+func _confirm_menu() -> void:
+	_page = "return"
+	_layout("В главное меню?","Несохранённые действия будут потеряны.")
+	_button(_column,"В главное меню",func():
+		get_tree().paused = false
+		get_tree().reload_current_scene())
+	_button(_column,"Назад",_home)
 
 func _options() -> void:
 	_page = "settings"
@@ -231,7 +279,7 @@ func _credits() -> void:
 
 func _confirm_exit() -> void:
 	_page = "exit"
-	_layout("Завершить игру?", "Текущий прогресс смены будет потерян.")
+	_layout("Завершить игру?", "Несохранённые действия будут потеряны.")
 	_button(_column, "Выйти", func(): quit_requested.emit())
 	_button(_column, "Назад", _home)
 
@@ -239,13 +287,14 @@ func _button(parent: Control, caption: String, callback: Callable) -> void:
 	var b := Button.new()
 	b.text = caption
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(354, 50)
+	b.custom_minimum_size = Vector2(354, 44)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(callback)
 	parent.add_child(b)
 
 func _input(event: InputEvent) -> void:
+	if not visible: return
 	if event.is_action_pressed("pause"):
 		if _page == "settings":
 			_save_back()

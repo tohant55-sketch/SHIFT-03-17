@@ -27,7 +27,7 @@ var _switches: Array = []
 func _ready() -> void:
 	puzzle_id = "power"
 	_load()
-	_switches = _target.duplicate()
+	_switches.fill(false)
 
 
 func _load() -> void:
@@ -168,6 +168,9 @@ func _input_matches(input: Dictionary) -> bool:
 func _spend_guard(_item_id: String) -> bool:
 	return true
 
+
+func has_fuse() -> bool:
+	return _fuse_ready()
 
 func _fuse_ready() -> bool:
 	var inv := _inventory()

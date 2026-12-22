@@ -25,6 +25,17 @@ func build(mats: StationMaterials) -> void:
 	_lamps()
 	_furniture()
 	_observation_notice()
+	PropKit.furnish(self,"rubber_boots",Vector3(-1.28,0.01,5.92),Vector3(0.82,0.36,0.29),164)
+	PropKit.furnish(self,"metal_trash_can",Vector3(-11.13,0,0.80),Vector3(1.05,0.65,0.42),-10)
+	for x: float in [-9.7,4.7,8.6]:
+		PropKit.furnish(self,"industrial_wall_lamp",Vector3(x,1.96,-1.20),Vector3(0.24,0.37,0.14))
+		var pool := OmniLight3D.new()
+		pool.position = Vector3(x,2.1,-0.98)
+		pool.omni_range = 1.65
+		pool.light_color = Color("efc58d")
+		pool.light_energy = 0.42
+		pool.add_to_group(LightBudget.GROUP)
+		add_child(pool)
 
 const SIGNS := {
 	"d_radio": "01   РАДИОРУБКА", "d_archive": "02   АРХИВ",

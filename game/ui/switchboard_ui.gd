@@ -27,7 +27,7 @@ func open_with(player: Node, puzzle: Node) -> void:
 	_player = player
 	_puzzle = puzzle
 	_sync_levers()
-	_status.text = ""
+	_status.text = "Предохранитель на месте" if puzzle.has_fuse() else "Нужен предохранитель с верстака в мастерской № 05."
 	visible = true
 	if _player != null and _player.has_method("set_active"):
 		_player.set_active(false)
@@ -53,6 +53,9 @@ func get_status() -> String:
 
 func confirm() -> bool:
 	if _puzzle == null:
+		return false
+	if not _puzzle.has_fuse():
+		_status.text = "Сначала возьмите предохранитель в мастерской № 05."
 		return false
 	var cur: Array = []
 	for lever: Variant in _levers:
@@ -80,22 +83,40 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_root)
+	var shade := ColorRect.new()
+	shade.color = Color(0.01,0.02,0.023,0.86)
+	_root.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	_root.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("192727")
+	style.border_color = Color("ad9567")
+	style.border_width_top = 3
+	style.set_content_margin_all(30)
+	panel.add_theme_stylebox_override("panel",style)
+	center.add_child(panel)
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
-	box.position = Vector2(-160, -120)
-	box.size = Vector2(320, 240)
-	_root.add_child(box)
+	box.add_theme_constant_override("separation",19)
+	panel.add_child(box)
 	var title := Label.new()
 	title.text = "Электрощит"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",27)
 	box.add_child(title)
+	var diagram := Label.new()
+	diagram.text = "Аварийный пуск   /   схема под крышкой\nВнешние линии отключить. Обе внутренние подать на резерв."
+	diagram.modulate = Color("d5bd8b")
+	box.add_child(diagram)
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	for i in range(LEVER_NAMES.size()):
 		var b := Button.new()
 		b.toggle_mode = true
 		b.text = "%s: вниз" % LEVER_NAMES[i]
-		b.custom_minimum_size = Vector2(72, 48)
+		b.custom_minimum_size = Vector2(116, 68)
 		var idx := i
 		b.toggled.connect(func(pressed: bool) -> void:
 			if _puzzle != null and _puzzle.has_method("set_switch"):
@@ -113,9 +134,16 @@ func _build() -> void:
 	ok.text = "Применить"
 	ok.pressed.connect(func() -> void:
 		confirm())
+	ok.custom_minimum_size = Vector2(228,48)
 	actions.add_child(ok)
 	var cancel := Button.new()
 	cancel.text = "Закрыть"
 	cancel.pressed.connect(func() -> void:
 		close())
+	cancel.custom_minimum_size = Vector2(228,48)
 	actions.add_child(cancel)
+
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("pause"):
+		close()
+		get_viewport().set_input_as_handled()

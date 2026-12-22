@@ -54,6 +54,16 @@ func _case_files() -> void:
 		var note: Array = ArchiveCase.NOTES[id]
 		var item := factory.examinable(self, locations[id], Vector3(0.16, 0.21, 0.28),
 			Color(0.58,0.50,0.34), id, note[0], note[1], "", false, false)
+		if id.begins_with("archive_tape"):
+			item.use_custom_visual()
+			var sign_x := -1.0 if locations[id].x > 0 else 1.0
+			for dx: float in [-0.048,0.048]:
+				Kit.pipe(item,Vector3(dx-0.007,0,0),Vector3(dx+0.007,0,0),0.112,_mats.get_mat("metal"))
+			Kit.pipe(item,Vector3(-0.043,0,0),Vector3(0.043,0,0),0.099,_mats.get_mat("wood"))
+			for j in 6:
+				var p := Vector3(0.055*sign_x,cos(j*TAU/6)*0.074,sin(j*TAU/6)*0.074)
+				Kit.pipe(item,p,p+Vector3(sign_x*0.004,0,0),0.019,_mats.get_mat("trim_dark"))
+			Kit.pipe(item,Vector3.ZERO,Vector3(0.075*sign_x,0,0),0.042,_mats.get_mat("gauge_face"))
 		PropKit.print_on(item, id.right(1).to_upper() if id.begins_with("archive_tape") else ("СПИСОК" if id == "archive_manifest" else "ШИФР"),
 			Vector3(-0.085 if locations[id].x > 0 else 0.085, 0, 0),
 			Vector3(0, -90 if locations[id].x > 0 else 90, 0), 0.00155)

@@ -98,7 +98,7 @@ func _arr_eq(a: Array, b: Array) -> bool:
 func _unit_tests() -> void:
 	# [1] Реестр puzzles.json: 4 тумблера, комбинация из данных, не решена.
 	_check.call(_puzzle.get_lever_count() == 4 and not _puzzle.is_solved()
-			and _arr_eq(_puzzle.get_switches(), TARGET),
+			and _arr_eq(_puzzle.get_switches(), [false,false,false,false]),
 			"unit: puzzles.json registry, 4 levers, unsolved")
 	# [2] До part3 решение отклоняется, эмиссий нет.
 	var pb := _power.size()

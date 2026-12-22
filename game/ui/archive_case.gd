@@ -147,6 +147,8 @@ func _select(letter: String) -> void:
 		Game.set_flag("archive_order_solved")
 		EventBus.puzzle_solved.emit("archive_order")
 		_show_case("Последняя запись восстановлена.")
+		var film := _main.get_node_or_null("NightFilm") as NightFilm
+		if film: film.play("archive",Callable())
 	else:
 		_selection.clear()
 		_show_case("Порядок неверный. Сравните время на катушках.")
@@ -207,6 +209,8 @@ func _decide() -> void:
 		_show_case("Сначала восстановите метеосводку на компьютере радиорубки.")
 		return
 	Game.key_documents_total = NarrativeDB.get_key_documents_total()
+	if _main.get_node_or_null("NightFilm"):
+		ShiftRecord.save(_main)
 	Game.enter_decision()
 	_shell("Последняя передача", "Радио ждёт ответа. За дверью — шаги.")
 	_button("Отключить передатчик и уйти", _ending.bind("leave"))
@@ -222,6 +226,14 @@ func _ending(choice: String) -> void:
 	var result := Game.resolve_decision(choice)
 	if result == "":
 		return
+	var film := _main.get_node_or_null("NightFilm") as NightFilm
+	if film:
+		ShiftRecord.unlock(result)
+		film.play(result,_epilogue.bind(result))
+	else:
+		_epilogue(result)
+
+func _epilogue(result: String) -> void:
 	var epilogues := {
 		"leave": ["Уход", "Вы обесточили станцию и вышли на рассвете. Через десять лет в журнале обнаружат вашу запись. Последняя строка написана не вашим почерком."],
 		"answer": ["Ответ", "Вы произнесли своё имя. Из динамика донеслось: «Смена принята». Часы снова показывают 23:00."],
@@ -229,7 +241,10 @@ func _ending(choice: String) -> void:
 	}
 	var ending: Array = epilogues[result]
 	_shell(ending[0], ending[1])
-	_button("Новая смена", func():
+	if _main.get_node_or_null("NightFilm"):
+		_label(_column, "Открыто концовок  ·  %d / 3" % ShiftRecord.endings().size(),18)
+		_button("Смотреть ещё раз",func(): _main._replay(result))
+	_button("В главное меню", func():
 		get_tree().paused = false
 		get_tree().reload_current_scene())
 	_button("Выйти", func(): get_tree().quit())
@@ -272,6 +287,7 @@ func _close() -> void:
 	_main.get_node("Player").set_active(true)
 
 func _input(event: InputEvent) -> void:
+	if not visible: return
 	if is_open() and Game.state == Game.State.PLAYING and (event.is_action_pressed("pause") or event.is_action_pressed("journal")):
 		_close()
 		get_viewport().set_input_as_handled()

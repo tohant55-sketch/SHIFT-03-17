@@ -23,6 +23,8 @@ func build(mats: StationMaterials) -> void:
 	_signal_log()
 	WeatherPost.build(self, _body, _mats)
 	_fuel_tank()
+	PropKit.furnish(self,"old_military_crate",Vector3(14.1,0.03,-5.7),Vector3(1.81,0.34,0.98),14)
+	PropKit.furnish(self,"industrial_wall_lamp",Vector3(1.82,1.94,8.01),Vector3(0.3,0.46,0.16))
 	_lighting()
 	add_child(Blizzard.new())
 

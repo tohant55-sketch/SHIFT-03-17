@@ -21,6 +21,7 @@ static func goal() -> String:
 			if not Game.has_flag("archive_cipher_solved"): return "Найти части шифра и открыть шкаф архива"
 			if not Game.has_flag("archive_order_solved"): return "Восстановить последовательность записей"
 			if not Game.has_flag("weather_report_sent"): return "Снять показания трёх постов и отправить сводку"
+			if not Game.has_flag("weather_anomaly_seen"): return "Сверить сводку на терминале радиорубки"
 			return "Вернуться к архивному терминалу"
 	return ""
 

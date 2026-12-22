@@ -97,6 +97,8 @@ func _radio_rack() -> void:
 		+ "Дата обводки — 2016 год.", "doc_map", false, false)
 
 func _storage() -> void:
+	PropKit.furnish(self,"vintage_binocular",Vector3(-4.77,1.105,-7.16),Vector3(0.2,0.073,0.2),18)
+	PropKit.furnish(self,"medical_box",Vector3(-3.64,1.105,-7.20),Vector3(0.36,0.09,0.23),-9)
 	Kit.box(self, _body, Vector3(1.60, 1.10, 0.45), Vector3(-4.20, 0.55, -7.20),
 		_mats.get_mat("metal_painted"))
 	PropKit.archive_box(self, Vector3(-4.10, 0.0, -2.20), 0.0, _mats)

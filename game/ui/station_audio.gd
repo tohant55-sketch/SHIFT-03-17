@@ -13,6 +13,7 @@ var _feet: AudioStreamPlayer
 var _spatial: AudioStreamPlayer3D
 var _hall: AudioStreamPlayer3D
 var _stride := 0.0
+var _last_step := -1
 var _step_samples: Dictionary = {}
 var _random := RandomNumberGenerator.new()
 
@@ -37,6 +38,16 @@ func setup(station: Station, player: PlayerController) -> void:
 	if AudioServer.get_bus_index("Voice") < 0:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Voice")
+		var eq := AudioEffectEQ6.new()
+		eq.set_band_gain_db(0,-5.0)
+		eq.set_band_gain_db(1,-1.5)
+		eq.set_band_gain_db(3,1.3)
+		AudioServer.add_bus_effect(AudioServer.bus_count - 1,eq)
+		var dynamics := AudioEffectCompressor.new()
+		dynamics.threshold = -16.0
+		dynamics.ratio = 2.2
+		dynamics.gain = 1.8
+		AudioServer.add_bus_effect(AudioServer.bus_count - 1,dynamics)
 	_voice = AudioStreamPlayer.new()
 	_voice.bus = "Voice"
 	_voice.volume_db = -3
@@ -56,8 +67,12 @@ func setup(station: Station, player: PlayerController) -> void:
 	_hall.max_distance = 18
 	_hall.volume_db = -17
 	add_child(_hall)
-	for clip in ["step_snow","step_lino","step_wood","step_metal","door_latch","distant_steps","presence"]:
+	for clip in ["door_latch","distant_steps","presence"]:
 		_step_samples[clip] = _loop(clip)
+	for surface in ["snow","wood","carpet","concrete"]:
+		for n in range(5):
+			var key := "%s_%03d" % [surface,n]
+			_step_samples[key] = load("res://assets/audio/foley/footstep_" + key + ".ogg")
 	_random.randomize()
 	EventBus.door_state_changed.connect(_door_noise)
 	EventBus.enemy_event.connect(_enemy_noise)
@@ -93,9 +108,11 @@ func _process(delta: float) -> void:
 	if not _hum.playing:
 		_hum.play()
 	var outside := _station.get_zone_at(_player.global_position) == "exterior"
-	_wind.volume_db = move_toward(_wind.volume_db, -15.0 if outside else -27.0, delta * 8)
+	var speaking := _voice.playing or _tape.playing or AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Voice"),0) > -50.0
+	var duck := 7.0 if speaking else 0.0
+	_wind.volume_db = move_toward(_wind.volume_db, (-15.0 if outside else -27.0) - duck, delta * (36 if speaking else 6))
 	var powered := _puzzle == null or not _puzzle.is_blackout_active()
-	_hum.volume_db = move_toward(_hum.volume_db, -23.0 if powered else -75.0, delta * 24)
+	_hum.volume_db = move_toward(_hum.volume_db, -23.0 - duck if powered else -75.0, delta * 24)
 	if not _player.active or not _player.is_on_floor():
 		_stride = 0.0
 		return
@@ -109,10 +126,14 @@ func _process(delta: float) -> void:
 		return
 	_stride = fmod(_stride,interval)
 	var zone := _station.get_zone_at(_player.global_position)
-	var clip := "step_snow" if outside else ("step_wood" if zone == "living" else ("step_metal" if zone == "generator" else "step_lino"))
+	var surface := "snow" if outside else ("wood" if zone == "living" else ("carpet" if zone == "radio" else "concrete"))
+	var sample := _random.randi_range(0,3)
+	if sample >= _last_step and _last_step >= 0: sample += 1
+	_last_step = sample
+	var clip := "%s_%03d" % [surface,sample]
 	_feet.stream = _step_samples[clip]
 	_feet.pitch_scale = _random.randf_range(0.91,1.12)
-	_feet.volume_db = -21 if _player.crouching else (-12 if _player.sprinting else -16)
+	_feet.volume_db = -17 if _player.crouching else (-7 if _player.sprinting else -11)
 	_feet.play()
 
 func _door_noise(id: String, state: String) -> void:

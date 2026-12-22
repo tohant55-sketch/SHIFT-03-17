@@ -6,7 +6,9 @@ const Kit := preload("res://world/blockout_kit.gd")
 ## GLB подготовлены с центром на полу и фасадом по +Z.
 ## Все экземпляры используют общие материалы и меши PackedScene.
 static func furnish(host: Node3D, model: String, p: Vector3, size: Vector3, yaw := 0.0) -> void:
-	var scene := load("res://assets/station/" + model + ".glb") as PackedScene
+	var path := "res://assets/station/" + model + ".glb"
+	if not ResourceLoader.exists(path): path = "res://assets/props/" + model + ".glb"
+	var scene := load(path) as PackedScene
 	var prop := scene.instantiate() as Node3D
 	var mesh := prop as MeshInstance3D
 	if mesh == null:

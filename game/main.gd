@@ -34,6 +34,9 @@ var _settings := ShiftSettings.new()
 var _started := false
 var _case: ArchiveCase
 var _map: StationMap
+var _film: NightFilm
+var _pending_scene := ""
+var _save_pending := false
 
 func _ready() -> void:
 	if _run_story_probe():
@@ -73,7 +76,42 @@ func _ready() -> void:
 		held.setup(_player, _flashlight)
 		_settings.read()
 		_settings.apply(self)
+		_film = NightFilm.new()
+		_film.name = "NightFilm"
+		add_child(_film)
+		_film.setup(_player,_settings)
+		EventBus.story_flag_set.connect(_flag_changed)
+		EventBus.request_autosave.connect(func(_reason: String): _save_pending = true)
+		EventBus.interaction_performed.connect(func(_id: String,_verb: String): _save_pending = true)
 		_open_menu()
+
+func _flag_changed(flag: String,value: bool) -> void:
+	if not value or not _started: return
+	if flag == "blackout_part3": _pending_scene = "outage"
+	_save_pending = true
+
+func _process(_delta: float) -> void:
+	if not _started or _film == null or _film.playing or not _player.active or Game.state != Game.State.PLAYING: return
+	if _pending_scene != "" and not RadioSystem.is_playing():
+		var id := _pending_scene
+		_pending_scene = ""
+		_film.play(id,Callable())
+		return
+	if _save_pending and not RadioSystem.is_playing():
+		_save_pending = not ShiftRecord.save(self)
+		if _save_pending:
+			_save_pending = false
+			EventBus.subtitle_requested.emit("","Не удалось записать контрольную точку.",3.0)
+
+func _resume_slot() -> void:
+	var data := ShiftRecord.read_slot()
+	if data.is_empty(): return
+	ShiftRecord.restore(self,data)
+	_started = true
+	_on_menu_start()
+
+func _replay(id: String) -> void:
+	if not _film.playing: _film.play(id,Callable())
 
 func _open_menu() -> void:
 	_player.set_active(false)
@@ -83,6 +121,8 @@ func _open_menu() -> void:
 	_menu.name = "MainMenu"
 	add_child(_menu)
 	_menu.start_requested.connect(_on_menu_start)
+	_menu.resume_requested.connect(_resume_slot)
+	_menu.replay_requested.connect(_replay)
 	_menu.quit_requested.connect(func() -> void: get_tree().quit())
 	if _hud != null:
 		_hud.visible = false
@@ -92,14 +132,18 @@ func _open_menu() -> void:
 		get_tree().paused = true
 
 func _on_menu_start() -> void:
+	var first := not _started
 	_started = true
 	get_tree().paused = false
 	if _hud != null:
 		_hud.visible = true
 	if _menu != null:
+		_menu.hide()
 		_menu.queue_free()
 		_menu = null
 	_player.set_active(true)
+	if first and _film != null:
+		_film.play("intro",Callable())
 
 func _load_station() -> void:
 	_station = StationScene.instantiate()

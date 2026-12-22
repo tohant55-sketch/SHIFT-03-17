@@ -29,6 +29,12 @@ func build(mats: StationMaterials) -> void:
 	_pipes()
 	_workshop()
 	_power_puzzle()
+	PropKit.furnish(self,"hand_truck",Vector3(4.0,0,6.83),Vector3(0.55,1.32,0.64),-24)
+	PropKit.furnish(self,"retro_multimeter",Vector3(9.02,0.944,6.91),Vector3(0.21,0.27,0.20),180)
+	PropKit.furnish(self,"pipe_wrench",Vector3(6.39,1.19,7.39),Vector3(0.08,0.41,0.035),180)
+	PropKit.furnish(self,"metal_tool_chest",Vector3(10.03,0,2.15),Vector3(0.79,0.76,0.49),-15)
+	PropKit.furnish(self,"power_box_01",Vector3(3.76,1.2,-7.34),Vector3(0.54,0.59,0.38))
+	PropKit.print_on(self,"ЗАЩИТА   /   I – IV",Vector3(2.4,2.24,-6.98),Vector3.ZERO,0.0016,Color("d8c28c"))
 
 func _genset() -> void:
 	var p := Vector3(7.60, 0.0, -5.20)
