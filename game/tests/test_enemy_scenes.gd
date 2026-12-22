@@ -135,6 +135,14 @@ func _scene_tests() -> void:
 	# [EN-I3] То же событие в темноте: блекаут active, фонарь выключен — notice не
 	# проходит по условию света, исход unseen, факт «видел» не записывается (§7.1).
 	await _reset_play()
+	# part3: смена главы сама включает приёмник и играет каноническую реплику
+	# r_part3_maxim (radio.json, once, 6 с) — на это время директор подавлен
+	# (§9.1: subtitle_visible / guarded_radio), и вооружённый кандидат снимается с
+	# исходом suppressed (§7.3). Подавление снимается до подготовки проявления:
+	# в бюджете 15 с иначе не хватает ~6 с реплики + 3.85 с цикла фаз. Реальное
+	# поведение мира не меняется — учитывается в сетапе, как в EN-S12.
+	_game.set_chapter("part3")
+	await _await_true(Callable(self, "_not_suppressed"), 15.0)
 	_game.set_flag(BLACKOUT, true)
 	_bus.power_state_changed.emit(false)
 	var armed3 := await _arm("ev_window_living", "part3", POS_LIVING,
@@ -148,8 +156,11 @@ func _scene_tests() -> void:
 	# [EN-I4] Замеченное проявление даёт прирост присутствия (§3.3 gain_seen):
 	# при одинаковом старте seen выше unseen, узел скрывается после fade_out.
 	await _reset_play()
+	# Фонарь обязателен: notice.needs_light = true у ev_window_living (§7.1) — без
+	# света проявление не замечается, и сравнение seen/unseen было бы мнимым
+	# (оба прогона дали бы unseen и прирост gain_seen не проверялся).
 	await _arm("ev_window_living", "part2", POS_LIVING,
-			{"presence": 0.45, "look": LOOK_WINDOW})
+			{"presence": 0.45, "look": LOOK_WINDOW, "flashlight": true})
 	await _await_finished("ev_window_living", 15.0)
 	var seen_after := float(_enemy.get_presence())
 	await _reset_play()
@@ -202,8 +213,14 @@ func _scene_tests() -> void:
 	# (0 — высший, §5.3), у производного — 5, иначе в жилой зоне стартует оно.
 	await _reset_play()
 	_game.set_flag("enemy:ev_window_living", true)
+	# Запас присутствия: ожидание покадровое (без time_scale — hold 1.2 с), а спад в
+	# покое 0.045/с (§3.3) за 220 кадров (~3.7 с) плюс подход и проход (~0.7 с)
+	# уводит 0.60 ниже порога close 0.55, и проявление снимается по потере цели
+	# (§7.3) раньше, чем игрок доходит до проёма. 0.85 даёт ~6.7 с запаса; выше
+	# порога climax 0.62 конкурентов в part2 нет (window_living закрыт флагом,
+	# door_slam требует наблюдения двери, computer — зона radio, steps — corridor).
 	var armed7 := await _arm("ev_corridor_whisper_wall", "part2", POS_LIVING_CLOSE,
-			{"presence": 0.60, "look": LOOK_AWAY_LIVING, "flags": [BLACKOUT],
+			{"presence": 0.85, "look": LOOK_AWAY_LIVING, "flags": [BLACKOUT],
 				"power_off": true})
 	# Ожидание покадровое, без ускорения времени: hold производного проявления
 	# короткий (1.2 с), и за время ускоренного ожидания оно успело бы завершиться.
@@ -337,20 +354,25 @@ func _scene_tests() -> void:
 	# каноническое radio_message_started — приёмник не включается, частота и
 	# состояние RadioSystem не меняются, флаг однократности ставится.
 	await _reset_play()
-	var on_before := bool(_radio.is_on())
-	var freq_before := int(_radio.get_frequency())
-	_game.set_chapter("part3")
-	_set_presence(0.40)
-	await _frames(4)
+	# Вне своих глав (part3/finale) observe не срабатывает: в intro сигнала нет.
 	var no_fire_intro := _emit_count("ev_radio_self_on") == 0
-	_bus.radio_message_started.emit(CRITICAL_ID, "Максим", CANON_PART3, "")
-	await _frames(6)
-	var fired := _emit_count("ev_radio_self_on") == 1
+	_game.set_chapter("part3")
+	# Подменная эмиссия radio_message_started не нужна: в part3 RadioSystem сама
+	# включает приёмник и начинает каноническую реплику r_part3_maxim (radio.json:
+	# trigger.chapter = part3, once, audio "" — тишина до W2.8). Директор обязан
+	# только наблюдать её (§6.2.5), поэтому проверяется регистрация РЕАЛЬНОГО
+	# канонического сигнала, а снимки состояния приёмника берутся после
+	# авто-включения — дальше сравнивается, что observe ничего не меняет.
+	var fired := await _await_event("ev_radio_self_on", 15.0)
+	var on_canon := bool(_radio.is_on())
+	var freq_canon := int(_radio.get_frequency())
 	var flag: bool = _game.has_flag("enemy:ev_radio_self_on")
-	var untouched: bool = bool(_radio.is_on()) == on_before \
-			and int(_radio.get_frequency()) == freq_before \
+	_set_presence(0.40)
+	await _await_true(Callable(self, "_not_suppressed"), 15.0)
+	await _frames(30)
+	var untouched: bool = bool(_radio.is_on()) == on_canon \
+			and int(_radio.get_frequency()) == freq_canon \
 			and not _radio.is_guarded()
-	_bus.radio_message_finished.emit(CRITICAL_ID)
 	_ck(no_fire_intro and fired and flag and untouched
 			and not bool(_dbg()["figure_visible"]) and not bool(_dbg()["screen_visible"])
 			and _enemy.get_active_event() == "",

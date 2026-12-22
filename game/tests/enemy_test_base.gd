@@ -253,6 +253,72 @@ func _index_of(payload: Dictionary, event_id: String) -> int:
 	return -1
 
 
+## Диагностика провала (§5.4). Ожидания и исходы проверок не меняются: при провале
+## дополнительно печатается фактический снимок — фаза, подавление и его причины,
+## присутствие и floor, глава и зона, активное/вооружённое событие и стадия,
+## счётчики, cooldown, исходы, геометрия фигуры и луч камеры, текст экрана. Без
+## этого в CI видно только имя проверки (run 50542194660: 18 имён без фактов).
+func _ck(cond: bool, test_name: String) -> void:
+	if not cond:
+		print("FAIL_CTX: " + test_name + " :: " + str(_fail_context()))
+	super._ck(cond, test_name)
+
+
+func _fail_context() -> Dictionary:
+	var d := _dbg()
+	var out: Dictionary = {
+		"phase": d.get("phase", ""),
+		"suppressed": d.get("suppressed", null),
+		"reasons": d.get("suppress_reasons", []),
+		"presence": d.get("presence", -1.0),
+		"floor": d.get("floor", -1.0),
+		"chapter": d.get("chapter", ""),
+		"zone": d.get("player_zone", ""),
+		"active": d.get("active_event", ""),
+		"stage": d.get("active_stage", ""),
+		"armed": d.get("armed_event", ""),
+		"clock": d.get("clock", -1.0),
+		"outcomes": d.get("outcome_history", {}),
+		"per_chapter": d.get("per_chapter", {}),
+		"cooldown": d.get("cooldown_remaining", {}),
+		"fig_vis": d.get("figure_visible", null),
+		"scr_vis": d.get("screen_visible", null),
+		"scr_text": _screen_text(),
+		"emitted": _enemy_ids.duplicate(),
+		"finished": _en_finished.duplicate(),
+		"data_error": d.get("data_error", null),
+		"events": d.get("event_count", -1),
+	}
+	var view_point := Vector3.ZERO
+	if _enemy != null:
+		var fig: Node3D = _enemy.get_figure()
+		if fig != null and is_instance_valid(fig):
+			view_point = fig.call("get_view_point") as Vector3
+			out["fig_pos"] = fig.global_position
+			out["fig_view"] = view_point
+			out["fig_stance"] = fig.call("get_stance")
+			out["fig_col"] = fig.call("has_any_collision")
+			out["fig_alpha"] = fig.call("get_alpha")
+	if _player != null and is_instance_valid(_player):
+		out["player"] = _player.global_position
+		out["move_state"] = int(_player.call("get_move_state"))
+		var cam: Camera3D = _player.get_camera()
+		if cam != null and is_instance_valid(cam) and view_point != Vector3.ZERO:
+			out["cam"] = cam.global_position
+			out["dist_cam_fig"] = cam.global_position.distance_to(view_point)
+			out["in_frustum"] = cam.is_position_in_frustum(view_point)
+			if has_method("_ray_free"):
+				out["ray_free"] = _ray_free(cam.global_position, view_point)
+	return out
+
+
+## Подавление снято (§9.1): используется в сетапе там, где смена главы сама
+## запускает каноническую реплику радио (part3, radio.json) и директор на это
+## время подавлен — subtitle_visible / guarded_radio.
+func _not_suppressed() -> bool:
+	return _enemy != null and not _enemy.is_suppressed()
+
+
 func _dbg() -> Dictionary:
 	if _enemy == null:
 		return {}

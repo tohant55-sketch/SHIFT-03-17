@@ -875,7 +875,13 @@ func _state_tests() -> void:
 			and _enemy.is_event_fired("ev_window_living") \
 			and not bool(r["figure_visible"])
 	_set_presence(0.60)
-	var whisper := await _await_event("ev_corridor_whisper_wall", 12.0)
+	# part3: смена главы сама включает приёмник и играет каноническую реплику
+	# r_part3_maxim (radio.json: trigger.chapter = part3, once, 6 с), во время
+	# которой директор подавлен (subtitle_visible / guarded_radio, §9.1), а спад в
+	# покое 0.045/с (§3.3) уводит 0.60 ниже порога close 0.55 — к моменту снятия
+	# подавления производное проявление уже не кандидат. Уровень удерживается
+	# тест-хуком (§5.4) на время ожидания; модель спада проверяют EN-S5/EN-S6.
+	var whisper := await _await_event_holding("ev_corridor_whisper_wall", 12.0, 0.60)
 	_ck(resync_ok and whisper and _emit_count("ev_window_living") == 0,
 			"enemy: EN-S12 resync_after_restore: floor applied, counters from flags, no repeat")
 	# [EN-S13] Никакого урона, смерти и принудительного перемещения (§1.3, §9.3):

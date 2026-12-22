@@ -99,6 +99,13 @@ jobs:
           echo "::notice::TEST_FAILS $FAILS_ALL"
           TAIL60=$(tail -60 tests.log | tr "\n" "|" | cut -c1-6000)
           echo "::notice::TEST_TAIL60 $TAIL60"
+          # W3.2: фактический снимок состояния по каждой проваленной enemy-проверке
+          # (enemy_test_base.gd печатает FAIL_CTX). Имена проверок без фактов
+          # оставляли 18 провалов недоказуемыми (run 50542194660).
+          CTX=$(grep -E "^FAIL_CTX: " tests.log | head -6 | cut -c1-900 | tr "\n" "|" | cut -c1-5800)
+          echo "::notice::TEST_FAILCTX $CTX"
+          CTXN=$(grep -cE "^FAIL_CTX: " tests.log || true)
+          echo "::notice::TEST_FAILCTX_COUNT $CTXN"
           grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
             | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
           tail -15 tests.log \

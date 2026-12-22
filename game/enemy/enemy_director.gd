@@ -762,12 +762,17 @@ func get_debug() -> Dictionary:
 		var eid := String((entry as Dictionary).get("id", ""))
 		per_chapter[eid] = int(_per_chapter.get(eid, 0))
 		cooldowns[eid] = maxf(0.0, float(_cooldown_until.get(eid, 0.0)) - _clock)
+	# Причины подавления — актуальным пересчётом, а не кешем последнего кадра:
+	# узел PAUSABLE (EN-I1, §3.4) на паузе дерева не обрабатывается, поэтому кеш
+	# не содержит "tree_paused", тогда как is_suppressed() его возвращает. Снимок
+	# обязан отражать реальность (§5.4/§13), таймеры при этом заморожены (§8.1).
+	var reasons_now := _suppress_reasons_now()
 	return {
 		"enabled": _enabled,
 		"phase": _phase_name(),
 		"state_name": get_state_name(),
-		"suppressed": _suppressed,
-		"suppress_reasons": _suppress_reasons.duplicate(),
+		"suppressed": not reasons_now.is_empty(),
+		"suppress_reasons": reasons_now,
 		"presence": _pres.value,
 		"floor": _pres.floor_for(_ctx.chapter()),
 		"chapter": _ctx.chapter(),
