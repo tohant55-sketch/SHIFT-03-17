@@ -17,7 +17,7 @@
 			"dial": "выкл",
 			"freq": 148.5,
 			"is_on": false,
-			"mean": 0.249,
+			"mean": 0.241,
 			"subtitle": "",
 			"subtitle_visible": false,
 			"tag": "radio_off"
@@ -26,7 +26,7 @@
 			"dial": "148.5 кГц",
 			"freq": 148.5,
 			"is_on": true,
-			"mean": 0.25,
+			"mean": 0.243,
 			"subtitle": "Неизвестный: Максим, не выходи из комнаты. Я знаю, что ты уже видел меня.",
 			"subtitle_visible": true,
 			"tag": "radio_on_canon"
@@ -35,7 +35,7 @@
 			"dial": "121.3 кГц",
 			"freq": 121.3,
 			"is_on": true,
-			"mean": 0.25,
+			"mean": 0.242,
 			"subtitle": "Неизвестный: Максим, не выходи из комнаты. Я знаю, что ты уже видел меня.",
 			"subtitle_visible": true,
 			"tag": "radio_tuned"
