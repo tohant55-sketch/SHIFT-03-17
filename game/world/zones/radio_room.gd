@@ -44,14 +44,9 @@ func _operator_desk() -> void:
 	Kit.decor(receiver, Vector3(0.34, 0.14, 0.03), Vector3(0, 0.04, 0.22),
 		_mats.get_mat("screen"))
 	# Монитор компьютера и клавиатура.
-	Kit.box(self, _body, Vector3(0.56, 0.38, 0.06), Vector3(-7.20, 1.02, -7.10),
-		_mats.get_mat("metal_dark"))
-	# W3.2 (D-4/F18): экран монитора становится доступен EnemyDirector по группе.
-	# Геометрия, материал и положение мира не меняются — только регистрация;
-	# шкала приёмника выше намеренно НЕ входит в группу (иначе «03:17» appeared бы
-	# на приёмнике.
-	Kit.decor(self, Vector3(0.50, 0.32, 0.02), Vector3(-7.20, 1.02, -7.06),
-		_mats.get_mat("screen")).add_to_group("computer_screen")
+	# W3.2 (D-4/F18): экран монитора доступен EnemyDirector по группе;
+	# шкала приёмника намеренно НЕ входит в группу (иначе «03:17» была бы на нём).
+	PropKit.monitor(self, Vector3(-7.20, 1.02, -7.10), 180.0, _mats) 		.add_to_group("computer_screen")
 	Kit.box(self, _body, Vector3(0.44, 0.03, 0.16), Vector3(-7.20, 0.80, -6.70),
 		_mats.get_mat("trim_dark"))
 	# Журнал наблюдений — ключевой документ, и телефон.
@@ -63,24 +58,12 @@ func _operator_desk() -> void:
 		Color(0.20, 0.21, 0.23), "phone", "Телефон",
 		"Линия мертва. В трубке только собственный вдох и далёкий щелчок реле.")
 	# Стул.
-	Kit.box(self, _body, Vector3(0.48, 0.08, 0.48), Vector3(-7.60, 0.46, -5.90),
-		_mats.get_mat("fabric"))
-	Kit.box(self, _body, Vector3(0.48, 0.55, 0.08), Vector3(-7.60, 0.75, -5.68),
-		_mats.get_mat("fabric"))
-	Kit.box(self, _body, Vector3(0.10, 0.44, 0.10), Vector3(-7.60, 0.22, -5.90),
-		_mats.get_mat("metal_dark"))
+	PropKit.chair(self, Vector3(-7.60, 0.0, -5.90), 0.0, _mats)
 
 func _radio_rack() -> void:
 	# Аппаратная стойка у западной стены.
 	var p := Vector3(-11.05, 0.0, -4.20)
-	Kit.box(self, _body, Vector3(0.70, 2.00, 1.60), p + Vector3(0, 1.0, 0),
-		_mats.get_mat("metal_dark"))
-	for i in range(4):
-		var y := 0.55 + float(i) * 0.42
-		Kit.decor(self, Vector3(0.04, 0.26, 1.40), p + Vector3(0.36, y, 0),
-			_mats.get_mat("metal"))
-		Kit.decor(self, Vector3(0.02, 0.06, 0.30), p + Vector3(0.38, y + 0.06, -0.4),
-			_mats.get_mat("screen"))
+	PropKit.rack(self, _body, p, _mats)
 	# Карта территории на стене — осмотр без коллизии (плоская деталь).
 	Factory.examinable(self, Vector3(-11.48, 1.65, -2.60), Vector3(0.06, 1.10, 1.70),
 		Color(0.38, 0.34, 0.27), "territory_map", "Карта территории",
@@ -90,10 +73,12 @@ func _radio_rack() -> void:
 func _storage() -> void:
 	Kit.box(self, _body, Vector3(1.60, 1.10, 0.45), Vector3(-4.20, 0.55, -7.20),
 		_mats.get_mat("metal_painted"))
-	Kit.box(self, _body, Vector3(0.90, 0.90, 0.60), Vector3(-4.10, 0.45, -2.20),
-		_mats.get_mat("wood"))
-	Kit.box(self, _body, Vector3(1.10, 0.55, 0.20), Vector3(-6.00, 0.40, -1.75),
-		_mats.get_mat("metal_painted"))
+	PropKit.archive_box(self, Vector3(-4.10, 0.0, -2.20), 0.0, _mats)
+	PropKit.archive_box(self, Vector3(-4.10, 0.32, -2.20), 90.0, _mats)
+	PropKit.archive_box(self, Vector3(-3.60, 0.0, -2.20), 0.0, _mats)
+	PropKit.collide(_body, Vector3(1.00, 0.66, 0.62), Vector3(-4.00, 0.33, -2.20))
+	PropKit.radiator(self, Vector3(-6.00, 0.0, -1.75), _mats)
+	PropKit.collide(_body, Vector3(1.10, 0.55, 0.20), Vector3(-6.00, 0.40, -1.75))
 
 func _lamps() -> void:
 	Kit.ceiling_lamp(self, Vector3(-8.20, 0, -5.40), 3.00, 1.6, false, _mats)

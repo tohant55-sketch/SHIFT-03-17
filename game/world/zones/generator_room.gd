@@ -35,8 +35,7 @@ func _genset() -> void:
 	# Бетонное основание и корпус агрегата.
 	Kit.box(self, _body, Vector3(4.20, 0.25, 2.60), p + Vector3(0, 0.125, 0),
 		_mats.get_mat("floor_concrete"))
-	Kit.box(self, _body, Vector3(3.40, 1.60, 2.00), p + Vector3(0, 1.05, 0),
-		_mats.get_mat("metal_painted"))
+	PropKit.genset(self, _body, p, _mats)
 	# Табличка агрегата — на южной грани корпуса, со стороны прохода (W3.1).
 	# Прежняя позиция на крыше (y 1.95) была физически недостижима лучом
 	# взаимодействия: корпус (y до 1.85, z -6.20…-4.20) перекрывал луч с любой
@@ -49,24 +48,14 @@ func _genset() -> void:
 		Color(0.30, 0.33, 0.34), "genset_plate", "Табличка агрегата",
 		"Дизель-генератор АД-30. Последний запуск — 02:14.\n"
 		+ "Ниже нацарапано: «топлива до утра».", "doc_genset")
-	Kit.box(self, _body, Vector3(1.00, 0.70, 1.20), p + Vector3(-2.10, 0.60, 0),
-		_mats.get_mat("metal_dark"))
-	# Выхлоп вверх к крыше.
-	Kit.decor(self, Vector3(0.26, 2.10, 0.26), p + Vector3(1.20, 2.90, -0.5),
-		_mats.get_mat("metal_dark"))
+	# Выхлоп и обвязка уже внутри PropKit.genset.
 	# Предупреждающая разметка вокруг агрегата.
 	for d: Vector3 in [Vector3(0, 0.02, 1.65), Vector3(0, 0.02, -1.65)]:
 		Kit.decor(self, Vector3(4.60, 0.02, 0.18), p + d, _mats.get_mat("hazard"))
 
 func _switchboard() -> void:
 	# Электрощит — цель головоломки восстановления питания.
-	Kit.box(self, _body, Vector3(1.80, 2.00, 0.35), Vector3(2.40, 1.10, -7.20),
-		_mats.get_mat("metal_dark"))
-	Kit.decor(self, Vector3(1.50, 1.60, 0.04), Vector3(2.40, 1.15, -7.01),
-		_mats.get_mat("metal"))
-	for i in range(3):
-		Kit.decor(self, Vector3(0.16, 0.22, 0.06),
-			Vector3(1.95 + float(i) * 0.45, 1.35, -6.98), _mats.get_mat("hazard"))
+	PropKit.switchboard(self, _body, Vector3(2.40, 0.0, -7.20), _mats)
 	# Главный рубильник: реально гасит и зажигает свет генераторной.
 	Factory.power_switch(self, Vector3(2.40, 1.30, -6.92), "main_breaker",
 		"Главный рубильник", _room_lights(), "power_restored", true)
@@ -99,23 +88,14 @@ func _workshop() -> void:
 	panel.position = Vector3(8.70, 1.16, 7.10)
 	add_child(panel)
 	# Мастерская (юго-восток) — часть зоны генераторной.
-	Kit.box(self, _body, Vector3(3.60, 0.08, 0.80), Vector3(7.60, 0.90, 7.10),
-		_mats.get_mat("wood"))
-	for x: float in [6.00, 9.20]:
-		Kit.box(self, _body, Vector3(0.10, 0.86, 0.70), Vector3(x, 0.43, 7.10),
-			_mats.get_mat("metal_dark"))
-	Kit.box(self, _body, Vector3(0.60, 0.30, 0.40), Vector3(6.60, 1.09, 7.10),
-		_mats.get_mat("metal"))
+	PropKit.workbench(self, _body, Vector3(7.60, 0.0, 7.10), _mats)
 	# Стеллажи вдоль восточной стены. Второй стеллаж отнесён от служебного
 	# выхода (проём z 3.9–5.1): прежняя позиция z=5.0 перекрывала проход.
 	for z: float in [2.60, 6.60]:
-		Kit.box(self, _body, Vector3(0.60, 2.00, 1.80), Vector3(11.20, 1.0, z),
-			_mats.get_mat("metal"))
-		for i in range(3):
-			Kit.decor(self, Vector3(0.56, 0.05, 1.70),
-				Vector3(11.20, 0.55 + float(i) * 0.6, z), _mats.get_mat("metal_dark"))
-	Kit.box(self, _body, Vector3(1.20, 0.80, 1.00), Vector3(4.60, 0.40, 3.00),
-		_mats.get_mat("wood"))
+		PropKit.shelving(self, _body, Vector3(11.20, 0.0, z), 1.80, _mats)
+	PropKit.archive_box(self, Vector3(4.60, 0.0, 3.00), 90.0, _mats)
+	PropKit.archive_box(self, Vector3(4.60, 0.32, 3.00), 0.0, _mats)
+	PropKit.collide(_body, Vector3(1.20, 0.66, 1.00), Vector3(4.60, 0.33, 3.00))
 
 ## Головоломка питания (W2.4): PuzzlePower + панель щита; лампы зоны
 ## синхронизируются по флагу сюжетного блекаута (W3.1) и по

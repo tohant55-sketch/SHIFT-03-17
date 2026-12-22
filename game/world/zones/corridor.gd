@@ -44,8 +44,8 @@ func _services() -> void:
 
 func _furniture() -> void:
 	# Радиатор, стенд с картой территории и щиток — заготовки под интерактив W1.4.
-	Kit.box(self, _body, Vector3(1.20, 0.60, 0.18), Vector3(-4.6, 0.42, 1.18),
-		_mats.get_mat("metal_painted"))
+	PropKit.radiator(self, Vector3(-4.6, 0.0, 1.18), _mats)
+	PropKit.collide(_body, Vector3(1.20, 0.60, 0.18), Vector3(-4.6, 0.42, 1.18))
 	Factory.examinable(self, Vector3(2.6, 1.55, -1.22), Vector3(1.60, 1.00, 0.06),
 		Color(0.36, 0.33, 0.27), "duty_board", "Стенд дежурств",
 		"График смен на февраль 2016. После 17-го числа графа пустая.\n"
@@ -57,10 +57,8 @@ func _furniture() -> void:
 	Factory.power_switch(self, Vector3(9.6, 1.35, 1.02), "corridor_lights",
 		"Щиток освещения", _corridor_lights(), "", true)
 	# Тамбур: скамья и вешалка у входа.
-	Kit.box(self, _body, Vector3(1.80, 0.45, 0.45), Vector3(-1.0, 0.23, 6.6),
-		_mats.get_mat("wood"))
-	Kit.box(self, _body, Vector3(0.10, 1.80, 1.40), Vector3(2.85, 0.90, 4.2),
-		_mats.get_mat("metal_painted"))
+	PropKit.bench(self, _body, Vector3(-1.0, 0.0, 6.6), _mats)
+	PropKit.coat_rack(self, Vector3(2.85, 0.0, 4.2), _mats)
 	Kit.decor(self, Vector3(1.60, 0.02, 1.20), Vector3(0.5, 0.0, 7.0),
 		_mats.get_mat("trim_dark"))
 

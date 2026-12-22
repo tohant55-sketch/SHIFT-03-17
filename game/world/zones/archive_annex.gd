@@ -20,20 +20,22 @@ func build(mats: StationMaterials) -> void:
 	_lamp()
 
 func _shelving() -> void:
-	var mat := _mats.get_mat("metal")
+	# V3: стеллажи со стойками и полками вместо сплошных коробов.
 	for x: float in [-2.55, 0.55]:
-		Kit.box(self, _body, Vector3(0.55, 2.20, 4.60), Vector3(x, 1.10, -4.60), mat)
-		for i in range(4):
-			Kit.decor(self, Vector3(0.60, 0.05, 4.50),
-				Vector3(x, 0.45 + float(i) * 0.55, -4.60), _mats.get_mat("metal_dark"))
+		PropKit.shelving(self, _body, Vector3(x, 0.0, -4.60), 4.60, _mats)
 
 func _boxes() -> void:
-	var mat := _mats.get_mat("wood")
 	# Ящики прижаты к западному стеллажу — центральный проход свободен.
 	for i in range(5):
 		var z := -6.60 + float(i) * 0.95
-		Kit.box(self, _body, Vector3(0.40, 0.30, 0.60), Vector3(-2.00, 0.15, z), mat)
-	Kit.box(self, _body, Vector3(1.10, 0.75, 0.60), Vector3(-0.90, 0.38, -7.15), mat)
+		PropKit.archive_box(self, Vector3(-2.00, 0.0, z), 0.0, _mats)
+	for i in range(4):
+		PropKit.archive_box(self,
+			Vector3(-2.55, 0.47 + float(i / 2) * 0.55, -3.40 - float(i % 2) * 0.70),
+			0.0, _mats)
+	PropKit.archive_box(self, Vector3(-0.90, 0.0, -7.15), 90.0, _mats)
+	PropKit.archive_box(self, Vector3(-0.90, 0.32, -7.15), 0.0, _mats)
+	PropKit.collide(_body, Vector3(1.10, 0.66, 0.62), Vector3(-0.90, 0.33, -7.15))
 
 func _lamp() -> void:
 	Kit.ceiling_lamp(self, Vector3(-1.00, 0, -4.60), 3.00, 0.6, false, _mats)
