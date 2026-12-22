@@ -30,10 +30,21 @@ func build() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = prop_color
 	mat.roughness = 0.85
+	mat.uv1_triplanar = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.uv1_scale = Vector3.ONE * 1.6
+	mat.normal_enabled = true
+	mat.normal_scale = 0.14
+	mat.normal_texture = load("res://assets/station/plaster_nor_gl.jpg")
+	if interactable_id in ["genset_plate","archive_terminal"]:
+		mat.metallic = 0.45
+		mat.roughness_texture = load("res://assets/textures/painted_metal_gray_roughness.png")
+		mat.normal_texture = load("res://assets/textures/painted_metal_gray_normal.png")
+	else:
+		mat.albedo_texture = load("res://assets/station/plaster_Diffuse.jpg")
+		mat.albedo_color = prop_color.lightened(0.12)
 	_mesh = MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = prop_size
-	_mesh.mesh = mesh
+	_mesh.mesh = EdgeMesh.make(prop_size)
 	_mesh.material_override = mat
 	add_child(_mesh)
 	if solid:

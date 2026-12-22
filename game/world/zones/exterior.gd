@@ -141,6 +141,10 @@ func _lighting() -> void:
 	moon.light_color = Color(0.52, 0.62, 0.80)
 	moon.light_energy = 0.35
 	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 62.0
+	moon.directional_shadow_blend_splits = true
+	moon.shadow_blur = 1.65
+	moon.shadow_opacity = 0.72
 	add_child(moon)
 	var pole := Vector3(3.6, 0.0, 10.2)
 	# V4: опора-труба, консоль, козырёк светильника и направленный свет.

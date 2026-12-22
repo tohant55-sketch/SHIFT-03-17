@@ -1,47 +1,19 @@
 class_name LightBudget
 extends Node
-## LightBudget — V1 visual overhaul: бюджет теней динамических источников.
-## Тени дороги (особенно на программном GL), поэтому одновременно их дают не все
-## лампы станции, а только K ближайших к игроку: K=6 в Forward+ и K=3 в
-## gl_compatibility (CI/llvmpipe). Источники регистрируются в группе "station_lamps".
-## Механики не затрагивает: влияет только на shadow_enabled рендер-узлов.
-
+## Stable key lights, one per principal room. No changes when the camera moves.
 const GROUP := "station_lamps"
-const TICK := 0.4
-const K_FORWARD := 6
-const K_COMPAT := 3
+const SOURCES := [Vector2(9,-4),Vector2(-8.2,-5.4),Vector2(-8.5,3.2),
+	Vector2(-0.5,0),Vector2(-1,-4.6),Vector2(7.4,4.6)]
 
-var _tick := 0.0
-
-func _process(delta: float) -> void:
-	_tick += delta
-	if _tick < TICK:
-		return
-	_tick = 0.0
-	_refresh()
-
-func _is_compat() -> bool:
-	return RenderingServer.get_rendering_device() == null
+func _ready() -> void:
+	_refresh.call_deferred()
 
 func _refresh() -> void:
-	var k := K_COMPAT if _is_compat() else K_FORWARD
-	var player := get_node_or_null("/root/Main/Player")
-	var origin := Vector3.ZERO
-	if player is Node3D:
-		origin = player.global_position
-	var lamps: Array = get_tree().get_nodes_in_group(GROUP)
-	lamps.sort_custom(_nearer.bind(origin))
-	for i in lamps.size():
-		var lamp := lamps[i] as Light3D
-		if lamp == null:
-			continue
-		lamp.shadow_enabled = i < k
-
-func _nearer(a: Node, b: Node, origin: Vector3) -> bool:
-	var da := INF
-	var db := INF
-	if a is Node3D:
-		da = (a as Node3D).global_position.distance_to(origin)
-	if b is Node3D:
-		db = (b as Node3D).global_position.distance_to(origin)
-	return da < db
+	var count := 3 if RenderingServer.get_rendering_device() == null else SOURCES.size()
+	for lamp: Node in get_tree().get_nodes_in_group(GROUP):
+		if not lamp is Light3D or not get_parent().is_ancestor_of(lamp): continue
+		var point := Vector2(lamp.position.x,lamp.position.z)
+		lamp.shadow_enabled = SOURCES.slice(0,count).has(point)
+		lamp.shadow_opacity = 0.74
+		lamp.shadow_bias = 0.055
+		lamp.shadow_normal_bias = 0.75

@@ -291,6 +291,7 @@ func _cross(from: Vector3, to: Vector3) -> Dictionary:
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	var arrived := false
 	var min_y := 999.0
+	var stayed_upright := true
 	for i in range(120):
 		var to_v := to - _player.global_position
 		to_v.y = 0.0
@@ -305,8 +306,11 @@ func _cross(from: Vector3, to: Vector3) -> Dictionary:
 			vy -= 20.0 * dt
 		_player.velocity = Vector3(dir.x * 2.6, vy, dir.z * 2.6)
 		_player.move_and_slide()
+		_player._update_crouch(dt,false)
+		stayed_upright = stayed_upright and not _player.crouching and is_equal_approx(_player._head.position.y,1.65)
 		min_y = minf(min_y, _player.global_position.y)
 		await get_tree().physics_frame
+	_check.call(stayed_upright,"door passage keeps standing eye height %s to %s" % [from,to])
 	return {"arrived": arrived, "min_y": min_y, "pos": _player.global_position}
 
 func _frames(n: int) -> void:

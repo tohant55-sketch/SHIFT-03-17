@@ -31,6 +31,8 @@ func _build_light() -> void:
 	_light = SpotLight3D.new()
 	_light.name = "Spot"
 	_light.spot_range = 16.0
+	_light.shadow_blur = 1.65
+	_light.shadow_opacity = 0.76
 	_light.spot_angle = 38.0
 	_light.spot_angle_attenuation = 1.65
 	_light.light_energy = 1.85

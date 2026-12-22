@@ -33,9 +33,7 @@ static func _part(
 	rot: Vector3 = Vector3.ZERO
 ) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+	mi.mesh = EdgeMesh.make(size)
 	mi.position = pos
 	mi.rotation_degrees = rot
 	mi.material_override = mat
@@ -65,7 +63,10 @@ static func bunk_bed(host: Node3D, body: StaticBody3D, p: Vector3, mats: Station
 		_part(host, Vector3(1.90, 0.10, 0.86), p + Vector3(0, y + 0.02, 0), frame)
 		_part(host, Vector3(1.86, 0.12, 0.80), p + Vector3(0, y + 0.12, 0), cloth)
 		furnish(host, "throw_pillows_01", p + Vector3(-0.66,y + 0.18,0), Vector3(0.44,0.15,0.57), 90.0)
-		_part(host, Vector3(1.10, 0.07, 0.84), p + Vector3(0.30, y + 0.20, 0), cloth)
+		_part(host,Vector3(1.10,0.078,0.84),p+Vector3(0.30,y+0.20,0),cloth)
+		_part(host,Vector3(0.24,0.048,0.85),p+Vector3(-0.13,y+0.25,0),mats.get_mat("linen"),Vector3(0,-2,0))
+		for edge in [-0.412,0.412]:
+			Kit.pipe(host,p+Vector3(-0.22,y+0.216,edge),p+Vector3(0.81,y+0.216,edge),0.009,mats.get_mat("linen"))
 	for ry: float in [0.70, 1.05, 1.40]:
 		_part(host, Vector3(0.04, 0.04, 0.30), p + Vector3(0.93, ry, -0.44), frame)
 	_part(host, Vector3(0.04, 1.30, 0.04), p + Vector3(0.93, 0.95, -0.30), frame)
@@ -114,6 +115,12 @@ static func monitor(
 ) -> MeshInstance3D:
 	var shell := mats.get_mat("metal_dark")
 	_part(host, Vector3(0.50, 0.40, 0.44), p, shell, Vector3(0, rot_y, 0))
+	var frame := Basis(Vector3.UP,deg_to_rad(rot_y))
+	for i in 12:
+		_part(host,Vector3(0.012,0.007,0.245),p+frame*Vector3(-0.175+i*0.032,0.201,0.04),mats.get_mat("trim_dark"),Vector3(0,rot_y,0))
+	for i in 3:
+		var q := p+frame*Vector3(0.08+i*0.047,-0.163,-0.218)
+		Kit.pipe(host,q,q+frame*Vector3(0,0,-0.014),0.012,mats.get_mat("metal"))
 	var off := Vector3(0, 0.02, -0.23).rotated(Vector3.UP, deg_to_rad(rot_y))
 	var screen := _part(host, Vector3(0.40, 0.30, 0.02), p + off,
 		mats.get_mat("screen"), Vector3(0, rot_y, 0))
@@ -177,29 +184,27 @@ static func coat_rack(host: Node3D, p: Vector3, mats: StationMaterials) -> void:
 
 ## Дизель-генератор: блок с рёбрами, альтернатор, коллектор, выхлоп, радиатор.
 static func genset(host: Node3D, body: StaticBody3D, p: Vector3, mats: StationMaterials) -> void:
-	var painted := mats.get_mat("metal_painted")
-	var dark := mats.get_mat("metal_dark")
-	var metal := mats.get_mat("metal")
-	_part(host, Vector3(2.20, 1.10, 1.20), p + Vector3(-0.40, 0.85, 0), painted)
-	for i in range(6):
-		_part(host, Vector3(0.06, 0.30, 1.24),
-			p + Vector3(-1.30 + float(i) * 0.36, 1.50, 0), painted)
-	Kit.pipe(host, p + Vector3(0.80, 1.05, 0), p + Vector3(1.90, 1.05, 0), 0.42, metal)
-	Kit.pipe(host, p + Vector3(1.90, 1.05, 0), p + Vector3(2.05, 1.05, 0), 0.30, dark)
-	Kit.pipe(host, p + Vector3(-0.40, 1.45, -0.30), p + Vector3(1.20, 1.45, -0.30),
-		0.07, dark)
-	Kit.pipe(host, p + Vector3(1.20, 1.45, -0.30), p + Vector3(1.20, 3.60, -0.50),
-		0.11, dark)
-	for i in range(5):
-		_part(host, Vector3(0.04, 0.90, 0.06),
-			p + Vector3(-1.45, 0.90, -0.50 + float(i) * 0.25), metal)
-	_part(host, Vector3(0.10, 0.90, 1.10), p + Vector3(-1.52, 0.90, 0), dark)
-	_part(host, Vector3(0.50, 0.40, 0.30), p + Vector3(0.60, 1.60, 0.50), dark)
-	Kit.pipe(host, p + Vector3(0.85, 1.65, 0.50), p + Vector3(0.95, 1.65, 0.50),
-		0.05, metal)
-	_part(host, Vector3(1.00, 0.70, 1.20), p + Vector3(-2.10, 0.60, 0), dark)
+	var engine := (load("res://assets/props/ad30.glb") as PackedScene).instantiate() as Node3D
+	host.add_child(engine)
+	engine.position = p
+	engine.add_to_group("station_props")
+	for mesh: MeshInstance3D in engine.find_children("*","MeshInstance3D",true,false):
+		for i in mesh.mesh.get_surface_count():
+			var base := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if base == null or base.resource_name not in ["Enamel","Casting","Turned steel"]: continue
+			var coat := base.duplicate() as StandardMaterial3D
+			coat.normal_texture = load("res://assets/textures/painted_metal_gray_normal.png")
+			coat.normal_enabled = true
+			coat.normal_scale = 0.23
+			coat.roughness_texture = load("res://assets/textures/painted_metal_gray_roughness.png")
+			coat.roughness = 0.86
+			coat.uv1_triplanar = true
+			coat.uv1_scale = Vector3.ONE*1.35
+			mesh.set_surface_override_material(i,coat)
+	Kit.pipe(host,p+Vector3(-1.24,2.59,-0.83),p+Vector3(-1.24,2.59,-2.46),0.084,mats.get_mat("metal_dark"))
+	for dz in [-1.12,-2.34]:
+		Kit.pipe(host,p+Vector3(-1.24,2.59,dz),p+Vector3(-1.24,2.59,dz-0.085),0.121,mats.get_mat("metal"))
 	collide(body, Vector3(3.40, 1.60, 2.00), p + Vector3(0, 1.05, 0))
-	collide(body, Vector3(1.00, 0.70, 1.20), p + Vector3(-2.10, 0.60, 0))
 
 ## Электрощит: двери, приборы со стрелками, рубильники, жалюзи. Фасад по +Z.
 static func switchboard(

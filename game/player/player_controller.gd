@@ -177,7 +177,7 @@ func set_mouse_sensitivity(value: float) -> void:
 # --- Присед / высота ---
 
 func _update_crouch(delta: float, want_crouch: bool) -> void:
-	var headroom := _has_headroom()
+	var headroom := _current_height >= stand_height or _has_headroom()
 	var next_crouch := resolve_crouch(want_crouch, headroom)
 	_set_crouching(next_crouch)
 	var target_h := crouch_height if crouching else stand_height
@@ -187,7 +187,8 @@ func _update_crouch(delta: float, want_crouch: bool) -> void:
 func _has_headroom() -> bool:
 	if _ceiling_check == null:
 		return true
-	_ceiling_check.position.y = _current_height
+	_ceiling_check.position.y = _current_height - 0.01
+	_ceiling_check.target_position.y = maxf(0.01, stand_height - _current_height + 0.015)
 	_ceiling_check.force_raycast_update()
 	return not _ceiling_check.is_colliding()
 

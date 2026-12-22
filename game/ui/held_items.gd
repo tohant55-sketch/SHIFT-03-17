@@ -15,7 +15,7 @@ var motion_strength := 0.8
 var _clock := 0.0
 var _turn := Vector2.ZERO
 var _shown := false
-var _base := Vector3(0.20,-0.19,-0.46)
+var _base := Vector3(0.156,-0.154,-0.415)
 
 func setup(player: PlayerController, flashlight: FlashlightSystem) -> void:
 	_player = player
@@ -85,7 +85,7 @@ func _finish_glove(model: Node3D) -> void:
 					"Storm jacket": DetailMaterial.apply(replacement,"rough_linen",12.0,Color(0.19,0.25,0.26),0.35)
 					"Ribbed cuff": DetailMaterial.apply(replacement,"rough_linen",25.0,Color(0.13,0.16,0.15),0.55)
 					"Work glove canvas": DetailMaterial.apply(replacement,"rough_linen",18.0,Color(0.43,0.45,0.35),0.45)
-					"Suede palm": DetailMaterial.apply(replacement,"brown_leather",18.0,Color(0.66,0.62,0.48),0.44)
+					"Suede palm": DetailMaterial.apply(replacement,"brown_leather",18.0,Color(0.51,0.43,0.35),0.44)
 				materials[key] = replacement
 			mi.set_surface_override_material(surface,materials[key])
 
@@ -134,6 +134,6 @@ func _process(delta: float) -> void:
 		goal += Vector3(-0.008,0.015,-0.006)
 	goal += Vector3(-_turn.x * 0.3,_turn.y * 0.25,0) * motion_strength
 	_rig.position = _rig.position.lerp(goal, 1.0 - exp(-10.0 * delta))
-	_rig.rotation = _rig.rotation.lerp(Vector3(-_turn.y * motion_strength - (0.12 if _player.sprinting else 0.0),-0.12-_turn.x * motion_strength,0.025 + sin(_clock)*walking*2.0), 1.0 - exp(-8.0 * delta))
+	_rig.rotation = _rig.rotation.lerp(Vector3(-_turn.y * motion_strength - (0.12 if _player.sprinting else 0.0),0.22-_turn.x * motion_strength,0.025 + sin(_clock)*walking*2.0), 1.0 - exp(-8.0 * delta))
 	_turn = _turn.lerp(Vector2.ZERO,1.0 - exp(-8.0 * delta))
 	_key.light_energy = move_toward(_key.light_energy, 1.35 if _flash.is_on else 0.85, delta * 4)

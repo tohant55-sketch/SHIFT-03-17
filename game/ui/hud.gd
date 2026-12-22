@@ -31,6 +31,8 @@ const OBJECTIVES := {
 const CONTROLS_TEXT := "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · " \
 	+ "F — фонарь · J — журнал · Esc — пауза"
 
+var show_minimap := true
+var _mini: MiniMap
 var _root: Control
 var _clock_label: Label
 var _objective_label: Label
@@ -107,6 +109,9 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_mini = MiniMap.new()
+	_mini.player = get_parent().get_node_or_null("Player") as PlayerController
+	_root.add_child(_mini)
 	_objective_back = _panel()
 	_status_back = _panel()
 	_clock_back = _panel()
@@ -199,6 +204,7 @@ func _apply_visibility() -> void:
 	_charge_bar_fill.visible = any
 	_inventory_label.visible = full
 	_controls_label.visible = full
+	_mini.visible = any and show_minimap and is_instance_valid(_mini.player) and _mini.player.active
 	_fps_label.visible = show_fps
 	_reticle.visible = show_reticle
 
@@ -255,7 +261,7 @@ func _refresh() -> void:
 		Color(0.95, 0.45, 0.35) if low else Color(0.85, 0.87, 0.90))
 	_charge_bar_fill.color = Color(0.95, 0.45, 0.35) if low else Color(0.80, 0.82, 0.55)
 	_charge_bar_fill.size = Vector2(188.0 * clampf(_charge, 0.0, 100.0) / 100.0, 5.0)
-	_objective_label.text = get_objective_text()
+	_objective_label.text = ShiftGuide.goal() if _objective_override.is_empty() or _objective_override == str(OBJECTIVES.get(_chapter,"")) else _objective_override
 	_inventory_label.text = _inventory_text()
 	_layout()
 

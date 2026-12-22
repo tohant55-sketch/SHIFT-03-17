@@ -31,19 +31,24 @@ func build() -> void:
 	mat.metallic = 0.5
 	mat.roughness = 0.5
 	_mesh = MeshInstance3D.new()
-	var body := BoxMesh.new()
-	body.size = Vector3(0.09, 0.18, 0.09)
+	var body := CylinderMesh.new()
+	body.top_radius = 0.045
+	body.bottom_radius = 0.045
+	body.height = 0.18
 	_mesh.mesh = body
 	_mesh.material_override = mat
 	add_child(_mesh)
 	var tip := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.05, 0.04, 0.05)
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.018
+	tm.bottom_radius = 0.022
+	tm.height = 0.025
 	tip.mesh = tm
 	var tmat := StandardMaterial3D.new()
 	tmat.albedo_color = Color(0.75, 0.60, 0.20)
 	tip.material_override = tmat
-	tip.position = Vector3(0, 0.11, 0)
+	tip.position = Vector3(0, 0.101, 0)
+	PropKit.print_on(self,"+\n1.5 В",Vector3(0,0.019,0.046),Vector3.ZERO,0.0004,Color("ffdaa2"))
 	add_child(tip)
 	# Область наведения; без твёрдого тела — батарея не блокирует игрока.
 	var area := CollisionShape3D.new()

@@ -11,7 +11,7 @@ static func box(
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	mi.mesh = mesh
+	mi.mesh = EdgeMesh.make(size) if collider == null and size.length() < 3.0 else mesh
 	mi.material_override = mat
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -143,7 +143,7 @@ static func ceiling_lamp(
 	var light := SpotLight3D.new()
 	light.position = Vector3(pos.x, ceil_y - 0.22, pos.z)
 	# V1: плафон светит вниз конусом (как реальная арматура) и даёт тени в рамках
-	# бюджета LightBudget (K ближайших к игроку источников), а не omni-кубом.
+	# бюджета LightBudget (постоянные источники), а не omni-кубом.
 	light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	light.spot_angle = 78.0
 	light.spot_angle_attenuation = 0.85

@@ -130,8 +130,23 @@ func get_mat(key: String) -> StandardMaterial3D:
 		DetailMaterial.apply(m,"rough_linen",4.0,Color(0.57,0.62,0.62) if key == "linen" else Color(0.30,0.36,0.35),0.55)
 	elif key in ["wall_panel", "wall_concrete", "ceiling", "floor_concrete", "floor_wood", "door", "snow", "asphalt", "roof"]:
 		_finish_surface(m, key)
+	elif key in ["sign","hazard","gauge_face"]:
+		m.normal_texture = load("res://assets/station/plaster_nor_gl.jpg")
+		m.normal_enabled = true
+		m.normal_scale = 0.09
+		m.roughness_texture = load("res://assets/station/plaster_Rough.jpg")
+		m.uv1_triplanar = true
+	elif key == "paper":
+		_finish_surface(m,"wall_panel")
+		m.albedo_color = Color("ead9b9")
+		m.normal_scale = 0.06
+		m.uv1_world_triplanar = false
+		m.uv1_scale = Vector3.ONE * 2.0
 	elif SET_MAP.has(key):
 		_apply_set(m, SET_MAP[key])
+		m.normal_scale = 0.38
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.uv1_world_triplanar = key not in ["metal", "metal_dark", "metal_painted", "trim_dark"]
 	_cache[key] = m
 	return m
 
@@ -193,6 +208,7 @@ func _finish_surface(m: StandardMaterial3D, key: String) -> void:
 		"floor_concrete": finish = "lino"
 		"floor_metal": finish = "stone"
 		"floor_wood": finish = "planks"
+		"wall_concrete": finish = "stone"
 		"door": finish = "door"
 		"snow": finish = "snow"
 		"asphalt": finish = "icy_path"

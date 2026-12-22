@@ -70,5 +70,10 @@ func _case_files() -> void:
 	var terminal := factory.examinable(self, Vector3(-0.91, 1.03, -6.93),
 		Vector3(0.65,0.48,0.32), Color(0.19,0.26,0.25), "archive_terminal",
 		"Архивный шкаф", "Служебный замок. Сопоставьте цифры и записи.", "", false, false)
-	PropKit.print_on(terminal, "ДЕЛО 17", Vector3(0,0.06,0.17), Vector3.ZERO, 0.0019,
+	for x in [-0.156,0.156]:
+		Kit.decor(terminal,Vector3(0.294,0.44,0.014),Vector3(x,0,0.162),_mats.get_mat("metal"))
+		Kit.pipe(terminal,Vector3(x,-0.11,0.17),Vector3(x,-0.11,0.20),0.036,_mats.get_mat("trim_dark"))
+		Kit.decor(terminal,Vector3(0.008,0.038,0.008),Vector3(x,-0.11,0.2),_mats.get_mat("metal"))
+	Kit.decor(terminal,Vector3(0.46,0.15,0.014),Vector3(0,0.06,0.178),_mats.get_mat("metal_dark"))
+	PropKit.print_on(terminal, "ДЕЛО 17", Vector3(0,0.06,0.187), Vector3.ZERO, 0.0019,
 		Color(0.8,0.85,0.68))

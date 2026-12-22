@@ -40,7 +40,7 @@ func _genset() -> void:
 	var p := Vector3(7.60, 0.0, -5.20)
 	# Бетонное основание и корпус агрегата.
 	Kit.box(self, _body, Vector3(4.20, 0.25, 2.60), p + Vector3(0, 0.125, 0),
-		_mats.get_mat("floor_concrete"))
+		_mats.get_mat("floor_metal"))
 	PropKit.genset(self, _body, p, _mats)
 	# Табличка агрегата — на южной грани корпуса, со стороны прохода (W3.1).
 	# Прежняя позиция на крыше (y 1.95) была физически недостижима лучом
@@ -70,9 +70,13 @@ func _switchboard() -> void:
 	# Запасные батареи на стеллаже.
 	Kit.box(self, _body, Vector3(1.40, 0.90, 0.50), Vector3(10.40, 0.45, -7.10),
 		_mats.get_mat("metal"))
-	for i in range(3):
-		Kit.box(self, _body, Vector3(0.28, 0.24, 0.30),
-			Vector3(9.95 + float(i) * 0.42, 1.02, -7.10), _mats.get_mat("trim_dark"))
+	for x in [9.97,10.83]:
+		var origin := Vector3(x,0.9,-7.10)
+		Kit.box(self,_body,Vector3(0.32,0.21,0.31),origin+Vector3.UP*0.105,_mats.get_mat("trim_dark"))
+		Kit.decor(self,Vector3(0.34,0.035,0.33),origin+Vector3.UP*0.223,_mats.get_mat("metal"))
+		for dx in [-0.108,0.108]:
+			Kit.pipe(self,origin+Vector3(dx,0.235,0),origin+Vector3(dx,0.275,0),0.024,_mats.get_mat("metal"))
+		PropKit.print_on(self,"12 В   /   65 А·ч",origin+Vector3(0,0.119,0.157),Vector3.ZERO,0.00064,Color("d2cdbd"))
 
 func _pipes() -> void:
 	# V2: трубы — цилиндры с фланцами вместо квадратных коробов.

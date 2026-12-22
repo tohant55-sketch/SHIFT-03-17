@@ -30,9 +30,7 @@ func build() -> void:
 	mat.metallic = 0.4
 	mat.roughness = 0.6
 	_base_mesh = MeshInstance3D.new()
-	var body := BoxMesh.new()
-	body.size = Vector3(0.34, 0.44, 0.10)
-	_base_mesh.mesh = body
+	_base_mesh.mesh = EdgeMesh.make(Vector3(0.34, 0.44, 0.10))
 	_base_mesh.material_override = mat
 	add_child(_base_mesh)
 	var cmat := StandardMaterial3D.new()
@@ -40,9 +38,7 @@ func build() -> void:
 	cmat.metallic = 0.5
 	cmat.roughness = 0.5
 	_cover = MeshInstance3D.new()
-	var cover_mesh := BoxMesh.new()
-	cover_mesh.size = Vector3(0.30, 0.40, 0.04)
-	_cover.mesh = cover_mesh
+	_cover.mesh = EdgeMesh.make(Vector3(0.30, 0.40, 0.04))
 	_cover.material_override = cmat
 	_cover.position = Vector3(0, 0, 0.06)
 	add_child(_cover)

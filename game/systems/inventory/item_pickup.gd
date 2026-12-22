@@ -28,11 +28,24 @@ func build() -> void:
 	mat.albedo_color = Color(0.62, 0.38, 0.16)
 	mat.roughness = 0.55
 	_mesh = MeshInstance3D.new()
-	var body := BoxMesh.new()
-	body.size = Vector3(0.14, 0.10, 0.08)
+	var body := CylinderMesh.new()
+	body.top_radius = 0.032
+	body.bottom_radius = 0.032
+	body.height = 0.151
 	_mesh.mesh = body
+	mat.albedo_color = Color("d9cdb5")
 	_mesh.material_override = mat
+	_mesh.rotation.z = PI/2
+	_mesh.position.y = -0.01
 	add_child(_mesh)
+	var brass := StandardMaterial3D.new()
+	brass.metallic = 0.6
+	brass.roughness = 0.32
+	brass.albedo_color = Color("c29b62")
+	for sign_x in [-1,1]:
+		var x: float = 0.075 * sign_x
+		PropKit.Kit.pipe(self,Vector3(x-0.018,-0.01,0),Vector3(x+0.018,-0.01,0),0.037,brass)
+	PropKit.print_on(self,"25А",Vector3(0,-0.009,-0.033),Vector3(0,180,0),0.00055)
 	# Область наведения; без твёрдого тела — предмет не мешает проходу.
 	var area := CollisionShape3D.new()
 	var sh := BoxShape3D.new()

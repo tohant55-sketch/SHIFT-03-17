@@ -1,29 +1,58 @@
 class_name ShiftGuide
 extends RefCounted
-## Concise actionable goals, derived from actual story state (no quest progression here).
-static func goal() -> String:
+
+## Every objective is paired with its actual interaction node.
+static func step() -> Array:
 	match Game.chapter:
 		"intro":
-			if not Game.has_flag("examined:doc_duty_board"):
-				return "Изучить график дежурств в коридоре"
-			return "Осмотреть табличку на генераторе"
+			if not Game.has_flag("examined:doc_duty_board"): return ["duty_board","Коридор · изучите график дежурств [E]"]
+			return ["genset_plate","Генераторная · осмотрите табличку АД-30 [E]"]
 		"part1":
-			return "Включить радио и сменить частоту"
+			return ["radio_receiver","Радиорубка · смените частоту [T] у приёмника" if RadioSystem.is_on() else "Радиорубка · подойдите к радио и включите его [R]"]
 		"part2":
-			var missing: Array[String] = []
-			if not Game.has_flag("examined:doc_photo"): missing.append("фотографию")
-			if not Game.has_flag("examined:doc_locker_note"): missing.append("записку")
-			if not Game.has_flag("examined:doc_logbook"): missing.append("журнал")
-			return "Найти " + ", ".join(missing) if not missing.is_empty() else "Изучить найденные материалы"
+			if not Game.has_flag("examined:doc_logbook"): return ["logbook","Радиорубка · прочитайте журнал на столе"]
+			if not Game.has_flag("examined:doc_photo"): return ["crew_photo","Жилой блок · осмотрите фото на столе"]
+			if not Game.has_flag("examined:doc_locker_note"): return ["locker_note","Жилой блок · прочтите записку на шкафу"]
+			return ["crew_photo","Жилой блок · проверьте подписи на фото"]
 		"part3":
-			return "Восстановить питание в генераторной" if Game.has_flag("blackout_part3") else "Дослушать передачу по радио"
+			if not Game.has_flag("blackout_part3"): return ["","Дослушайте передачу в 03:17"]
+			var tree := Engine.get_main_loop() as SceneTree
+			var inv := tree.get_first_node_in_group("inventory_system") as InventorySystem
+			var ready := inv != null and inv.has_item("spare_fuse")
+			for node in tree.get_nodes_in_group("interactables"):
+				if node is ServicePanel and node.is_open(): ready = true
+			if not ready: return ["pickup_spare_fuse","Мастерская · возьмите предохранитель с верстака"]
+			return ["switchboard_panel","Генераторная · откройте верхнюю панель щита [E]"]
 		"finale":
-			if not Game.has_flag("archive_cipher_solved"): return "Найти части шифра и открыть шкаф архива"
-			if not Game.has_flag("archive_order_solved"): return "Восстановить последовательность записей"
-			if not Game.has_flag("weather_report_sent"): return "Снять показания трёх постов и отправить сводку"
-			if not Game.has_flag("weather_anomaly_seen"): return "Сверить сводку на терминале радиорубки"
-			return "Вернуться к архивному терминалу"
-	return ""
+			if not Game.has_flag("archive_cipher_solved"):
+				if not Game.has_flag("read:archive_cipher"): return ["archive_cipher","Архив · найдите таблицу шифра на полке"]
+				if not Game.has_flag("read:case_signal"): return ["case_signal","Радиорубка · прочтите перехват у окна"]
+				if not Game.has_flag("read:case_tower"): return ["case_tower","У вышки · найдите журнал наружного поста"]
+				return ["archive_terminal","Архив · расшифруйте цифры по журналу [J] и откройте шкаф"]
+			if not Game.has_flag("archive_order_solved"):
+				for letter in ["a","b","c"]:
+					if not Game.has_flag("read:archive_tape_"+letter): return ["archive_tape_"+letter,"Архив · прослушайте катушку "+letter.to_upper()]
+				return ["archive_terminal","Архив · расставьте записи по времени у шкафа"]
+			if not Game.has_flag("weather_report_sent"):
+				for id: String in WeatherPost.POSITIONS:
+					if not Game.has_flag("read:"+id): return [id,"Снимите показания · "+WeatherPost.READINGS[id][0]+" · "+WeatherPost.READINGS[id][1]]
+				return ["weather_terminal","Радиорубка · введите показания из журнала [J]"]
+			if not Game.has_flag("weather_anomaly_seen"): return ["weather_terminal","Радиорубка · откройте сводку и сверьте даты"]
+			if Game.has_flag("explore_history"):
+				if not Game.has_flag("read:archive_manifest"): return ["archive_manifest","Архив · изучите список сотрудников"]
+				if not Game.has_flag("read:case_letter"): return ["case_letter","Жилой блок · найдите письмо"]
+			return ["archive_terminal","Архив · вернитесь к шкафу для последнего решения"]
+	return ["",""]
+
+static func goal() -> String:
+	return step()[1]
+
+static func target(player: PlayerController) -> Node3D:
+	var id: String = step()[0]
+	if not id.is_empty():
+		for node in player.get_tree().get_nodes_in_group("interactables"):
+			if node is Interactable and node.interactable_id == id and player.get_parent().is_ancestor_of(node): return node
+	return null
 
 static func room_name(p: Vector3) -> String:
 	for id: String in StationLayout.ROOMS:

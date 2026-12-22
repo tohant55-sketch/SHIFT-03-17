@@ -18,6 +18,8 @@ func _ready() -> void:
 	var main: Node = load("res://main.tscn").instantiate()
 	add_child(main)
 	var film: NightFilm = main._film
+	var fx: Array = main._menu._root.get_children().filter(func(node): return node is MenuSnow)
+	verify(fx.size() == 1,"menu snow")
 	main._on_menu_start()
 	verify(film.playing and get_tree().paused and not main._player.active,"intro blocks input")
 	await get_tree().process_frame
@@ -27,6 +29,14 @@ func _ready() -> void:
 	verify(film.speech.playing and film.camera.current,"live opening voice and camera")
 	film.finish()
 	verify(not get_tree().paused and main._player.active and main._player.get_camera().current,"camera restored")
+	var mini: MiniMap = main._hud._mini
+	main._hud._apply_visibility()
+	mini._process(0.3)
+	verify(mini.visible and mini.target != null and mini.target.interactable_id == "duty_board","initial objective pin")
+	var key_lights := []
+	for lamp in get_tree().get_nodes_in_group("station_lamps"):
+		if lamp.shadow_enabled: key_lights.append(lamp)
+	verify(key_lights.size()==3,"fixed shadow lights in headless mode")
 	for id: String in film.scenes:
 		for line: Dictionary in film.scenes[id]:
 			var audio := load("res://assets/cinema/"+line.clip+".ogg") as AudioStream
@@ -62,6 +72,8 @@ func _ready() -> void:
 		Game.state = Game.State.PLAYING
 		main._case._decide()
 		verify(main._case._secret_available(),"secret requirements")
+		main._case._confirm(choice)
+		verify(Game.state == Game.State.DECISION and not film.playing,"choice requires confirmation")
 		main._case._ending(choice)
 		verify(film.playing and Game.last_ending == ("0317" if choice=="stay" else choice),"final choice "+choice)
 		for index in range(film._lines.size()):

@@ -38,6 +38,20 @@ func _layout(heading: String, subtitle: String) -> void:
 		photo.set_anchors_preset(Control.PRESET_FULL_RECT)
 		photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(photo)
+		if _page == "home" and settings.values.menu_motion:
+			var snow := MenuSnow.new()
+			snow.photo = photo
+			_root.add_child(snow)
+		var fade := GradientTexture2D.new()
+		fade.gradient = Gradient.new()
+		fade.gradient.colors = PackedColorArray([Color("051015ec"),Color("08151a00")])
+		fade.fill_to = Vector2(0.62,0)
+		var vignette := TextureRect.new()
+		vignette.texture = fade
+		vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(vignette)
+		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
 	shade.color = Color(0.018, 0.025, 0.028, (0.77 if in_game else 0.12) if _page == "home" else 0.88)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -51,10 +65,10 @@ func _layout(heading: String, subtitle: String) -> void:
 	_outer = outer
 	outer.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outer.custom_minimum_size.x = 390 if _page == "home" else 730
-	outer.add_theme_constant_override("separation", 13)
+	outer.add_theme_constant_override("separation", 8 if _page == "home" else 13)
 	margin.add_child(outer)
 	if _page == "home" and not in_game:
-		_label(outer, "МЕТЕОСТАНЦИЯ  /  17", 15, Color(0.78,0.69,0.49))
+		_label(outer, "17 ФЕВРАЛЯ  2026     /     ЗАПОЛЯРЬЕ", 15, Color(0.78,0.69,0.49))
 		_label(outer, "SHIFT", 70, Color(0.91,0.93,0.92))
 		_label(outer, "03:17", 49, Color(0.82,0.71,0.48))
 		_label(outer, "Смена приостановлена" if in_game else "Ночная смена   ·   23:00", 18, Color(0.71,0.76,0.76))
@@ -91,6 +105,10 @@ func _theme() -> Theme:
 			box.border_color = Color(0.35,0.38,0.36,0.9)
 			box.set_border_width_all(1)
 			box.set_corner_radius_all(2)
+			if _page == "home":
+				box.set_border_width_all(0)
+				box.border_width_left = 3
+				if pair[0] == "normal": box.bg_color = Color("101e24b0")
 			if pair[0] == "focus":
 				box.border_color = Color(0.75,0.66,0.45,0.9)
 			if pair[0] == "hover":
@@ -197,6 +215,8 @@ func _options() -> void:
 	_toggle("Субтитры", "subtitles")
 	_slider("Размер субтитров", "subtitle_size", 16, 26, 1)
 	_toggle("Точка прицеливания", "reticle")
+	_toggle("Мини-карта и цель", "mini_map")
+	_toggle("Анимация главного меню", "menu_motion")
 	_toggle("Счётчик FPS", "fps_counter")
 	# Always-visible footer; saving no longer requires scrolling through every setting.
 	_status = _label(_outer, "", 14, Color(0.74,0.83,0.76))
@@ -288,6 +308,7 @@ func _button(parent: Control, caption: String, callback: Callable) -> void:
 	b.text = caption
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(354, 44)
+	if _page == "home": b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(callback)

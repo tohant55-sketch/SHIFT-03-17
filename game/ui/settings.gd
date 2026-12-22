@@ -3,7 +3,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"resolution": 1, "window": 0, "vsync": true, "fps": 1,
-	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8, "voice": 0.85, "antialias": 0, "hud": 0, "subtitles": true, "subtitle_size": 19.0, "thoughts": true, "reticle": false, "fps_counter": false, "hand_motion": 0.8}
+	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8, "voice": 0.85, "antialias": 0, "hud": 0, "mini_map": true, "menu_motion": true, "subtitles": true, "subtitle_size": 19.0, "thoughts": true, "reticle": false, "fps_counter": false, "hand_motion": 0.8}
 const RESOLUTIONS := [Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080),
 	Vector2i(2560,1440), Vector2i(3840,2160)]
 const LIMITS := [30, 60, 120, 144, 0]
@@ -52,13 +52,13 @@ func apply(main: Node, display := true) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values["vsync"] else DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = LIMITS[values["fps"]]
 	var quality: int = values["quality"]
-	root.scaling_3d_scale = [0.75, 0.9, 1.0][quality]
+	root.scaling_3d_scale = [0.8, 1.0, 1.0][quality]
 	var aa: int = values["antialias"]
 	var can_taa := RenderingServer.get_rendering_device() != null
 	root.use_taa = can_taa and (aa == 3 or (aa == 0 and quality == 2))
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if aa == 1 or root.use_taa else Viewport.SCREEN_SPACE_AA_FXAA
 	root.msaa_3d = Viewport.MSAA_DISABLED
-	root.texture_mipmap_bias = -0.35 if quality == 2 else -0.12 if quality == 1 else 0.0
+	root.texture_mipmap_bias = -0.1 if root.use_taa else 0.0
 	var player := main.get_node_or_null("Player") as PlayerController
 	if player != null:
 		player.mouse_sensitivity = values["mouse"]
@@ -74,6 +74,7 @@ func apply(main: Node, display := true) -> void:
 	var hud := main.get_node_or_null("Hud") as Hud
 	if hud != null:
 		hud.mode = values["hud"]
+		hud.show_minimap = values["mini_map"]
 		hud.show_fps = values["fps_counter"]
 		hud.show_reticle = values["reticle"]
 		hud._apply_visibility()

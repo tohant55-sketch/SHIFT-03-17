@@ -213,12 +213,25 @@ func _decide() -> void:
 		ShiftRecord.save(_main)
 	Game.enter_decision()
 	_shell("Последняя передача", "Радио ждёт ответа. За дверью — шаги.")
-	_button("Отключить передатчик и уйти", _ending.bind("leave"))
-	_button("Ответить голосу", _ending.bind("answer"))
-	_button("Остаться и восстановить историю", _ending.bind("stay"), not _secret_available())
+	_label(_column,"Ключевое решение. Ваш ответ определит концовку этой смены. До подтверждения можно вернуться за уликами.",19)
+	_button("Отключить передатчик и уйти", _confirm.bind("leave"))
+	_button("Ответить голосу", _confirm.bind("answer"))
+	_button("Остаться и восстановить историю", _confirm.bind("stay"), not _secret_available())
 	if not _secret_available():
 		_label(_column, "Для восстановления полной истории найдите список сотрудников в архиве и письмо в жилом блоке.", 17)
-	_button("Продолжить расследование", func(): Game.state = Game.State.PLAYING; _close())
+	_button("Продолжить расследование", _explore)
+
+func _explore() -> void:
+	Game.state = Game.State.PLAYING
+	if not _secret_available(): Game.set_flag("explore_history")
+	_close()
+
+func _confirm(choice: String) -> void:
+	var caption := {"leave":"Отключить передатчик и уйти","answer":"Ответить голосу","stay":"Остаться и восстановить историю"}
+	_shell("Подтвердить решение?",caption[choice])
+	_label(_column,"Смена завершится сразу после подтверждения.",20)
+	_button("Назад к вариантам",_decide)
+	_button("Подтвердить и завершить смену",_ending.bind(choice))
 
 func _ending(choice: String) -> void:
 	if choice == "stay" and not _secret_available():
@@ -288,6 +301,10 @@ func _close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible: return
+	if is_open() and Game.state == Game.State.DECISION and event.is_action_pressed("pause"):
+		_explore()
+		get_viewport().set_input_as_handled()
+		return
 	if is_open() and Game.state == Game.State.PLAYING and (event.is_action_pressed("pause") or event.is_action_pressed("journal")):
 		_close()
 		get_viewport().set_input_as_handled()

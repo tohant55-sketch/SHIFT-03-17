@@ -28,11 +28,15 @@ func _build() -> void:
 	mat.metallic = 0.5
 	mat.roughness = 0.5
 	var base := MeshInstance3D.new()
-	var body := BoxMesh.new()
-	body.size = Vector3(0.60, 0.50, 0.08)
-	base.mesh = body
+	base.mesh = EdgeMesh.make(Vector3(0.60, 0.50, 0.08))
 	base.material_override = mat
 	add_child(base)
+	var mats := StationMaterials.new()
+	for i in 4:
+		var x := -0.195+0.13*i
+		PropKit.part(self,Vector3(0.09,0.15,0.032),Vector3(x,0.06,0.052),mats.get_mat("metal_dark"))
+		PropKit.part(self,Vector3(0.057,0.069,0.041),Vector3(x,0.04,0.079),mats.get_mat("hazard"),Vector3(-19,0,0))
+		PropKit.print_on(self,["I","II","III","IV"][i],Vector3(x,0.175,0.048),Vector3.ZERO,0.0012,Color("d9d4bc"))
 	var area := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(0.70, 0.60, 0.30)

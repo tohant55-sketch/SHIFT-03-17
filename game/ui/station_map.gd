@@ -67,7 +67,7 @@ func bind(player: PlayerController) -> void:
 	location.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(location)
 	var legend := Label.new()
-	legend.text = "▶   Ваше положение\n━   Доступный проход\n━   Запертая дверь (красный)\n◆   Метеопост (на территории)\n✓   Показания записаны"
+	legend.text = "●   Цель (золотой маркер)\n▶   Ваше положение\n━   Доступный проход\n━   Запертая дверь (красный)\n◆   Метеопост (на территории)\n✓   Показания записаны"
 	legend.add_theme_color_override("font_color",Color(0.68,0.77,0.76))
 	legend.add_theme_font_size_override("font_size",16)
 	info.add_child(legend)
@@ -182,6 +182,16 @@ class MapDrawing extends Control:
 		if not outside and not SnowTerrain.BUILDING.has_point(pos):
 			_caption(Vector2(size.x/2,size.y-17),"Вы снаружи · выберите «Территория»",GOLD,16)
 			return
+		var target := ShiftGuide.target(player)
+		if target:
+			var dest := Vector2(target.global_position.x,target.global_position.z)
+			if outside or SnowTerrain.BUILDING.has_point(dest):
+				var mark := _point(dest)
+				draw_circle(mark,9,Color("182228"))
+				draw_arc(mark,8,0,TAU,24,GOLD,2,true)
+				draw_circle(mark,4,GOLD)
+			else:
+				_caption(Vector2(size.x/2,size.y-17),"Цель снаружи · выберите «Территория»",GOLD,16)
 		var p := _point(pos)
 		var heading := -player.global_basis.z
 		var v := Vector2(heading.x,heading.z).normalized()

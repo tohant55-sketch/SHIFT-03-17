@@ -66,9 +66,7 @@ func _build_visual() -> void:
 
 func _box(size: Vector3, pos: Vector3, mat: StandardMaterial3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mi.mesh = mesh
+	mi.mesh = EdgeMesh.make(size)
 	mi.position = pos
 	mi.material_override = mat
 	return mi
