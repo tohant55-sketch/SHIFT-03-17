@@ -63,7 +63,7 @@ func _add_button(parent: Control, text: String, enabled: bool, cb: Callable) -> 
 	b.text = text
 	b.disabled = not enabled
 	b.custom_minimum_size = Vector2(360, 44)
-	b.size_flags_horizontal = Control.SHRINK_CENTER
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", 18)
 	b.add_theme_color_override("font_color", Color(0.86, 0.92, 0.95))
 	b.add_theme_color_override("font_disabled_color", Color(0.35, 0.40, 0.44))
