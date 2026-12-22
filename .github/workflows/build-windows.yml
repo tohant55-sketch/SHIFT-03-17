@@ -850,3 +850,167 @@ jobs:
           if (-not $j.ok) { Write-Error "STORY_PROBE report not ok"; exit 1 }
           Write-Host "STORY_PROBE OK — production story data present in the exported EXE"
 
+
+  # Отдельная копия ИСХОДНОГО проекта Godot для открытия в редакторе (не EXE).
+  # Job независим от build: тесты W3.2 в основном job могут быть красными, а
+  # проверка упаковки обязана выполняться всегда. Проверяется РАСПАКОВАННЫЙ архив
+  # в чистом каталоге настоящим движком той же версии, что и в project.godot.
+  source-package:
+    name: Godot source package (verify + artifact)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      W31_SHA: "fc53bb1036939f070fca4fde4b29107ad2870a77"
+    steps:
+      - name: Checkout (полная история — нужен W31_SHA)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Godot engine (только редактор)
+        id: cache-godot-pkg
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-engine-only-${{ env.GODOT_RELEASE }}-v1
+
+      - name: Download Godot editor
+        if: steps.cache-godot-pkg.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot
+          cd ~/godot
+          curl -fL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -o godot.zip
+
+      - name: Setup godot command
+        run: |
+          set -euo pipefail
+          chmod +x "$HOME/godot/${GODOT_BIN}"
+          ln -sf "$HOME/godot/${GODOT_BIN}" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          godot --version
+
+      - name: Install software rendering stack (Xvfb + Mesa)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libxkbcommon0 libasound2t64 \
+            libpulse0 libfontconfig1 libudev1
+
+      - name: Build both source archives
+        run: |
+          set -euo pipefail
+          mkdir -p dist_user
+          python3 tools/package_source_project.py --sha "${GITHUB_SHA}" --check \
+            --info docs/package/INFO_HEAD.md --top SHIFT_03-17_GODOT_PROJECT \
+            --out dist_user/SHIFT_03-17_GODOT_PROJECT.zip | tee pkg_head.log
+          python3 tools/package_source_project.py --sha "${W31_SHA}" --check \
+            --info docs/package/INFO_W31.md --readme-from "${GITHUB_SHA}" \
+            --top SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED \
+            --out dist_user/SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED.zip | tee pkg_w31.log
+          sha256sum dist_user/*.zip > dist_user/SHA256SUMS.txt
+          cat dist_user/SHA256SUMS.txt
+          DIG=$(tr "\n" "|" < dist_user/SHA256SUMS.txt | cut -c1-400)
+          echo "::notice::PKG_DIGESTS $DIG"
+          echo "::notice::PKG_BUILD head_sha=${GITHUB_SHA} w31_sha=${W31_SHA} godot=${GODOT_RELEASE}"
+
+      # Проверка распакованной копии: импорт, headless-запуск, открытие в
+      # редакторе, оконный запуск (эквивалент F5) и автотесты. Для HEAD провалы
+      # W3.2 ожидаемы и публикуются составом (этап в работе), для W31 требуется
+      # ноль провалов — иначе job красный.
+      - name: Verify archives in a clean environment
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          set -uo pipefail
+          STATUS=0
+          ERRRE="SCRIPT ERROR|Parse Error|Compile Error|Failed to load|Could not resolve|Nonexistent|Cannot open"
+          verify() {
+            label="$1"; zip="$2"; top="$3"; strict_tests="$4"
+            echo "================= $label ================="
+            root="/tmp/verify_$label"
+            rm -rf "$root"; mkdir -p "$root"
+            unzip -q "$zip" -d "$root"
+            dir="$root/$top"
+            if [ ! -f "$dir/project.godot" ]; then
+              echo "::notice::PKG_${label}_FATAL project.godot не найден в $dir"
+              STATUS=1; return 0
+            fi
+            files=$(find "$dir" -type f | wc -l)
+            cache=".godot отсутствует"
+            [ -e "$dir/.godot" ] && cache="ВНИМАНИЕ .godot внутри архива"
+            leaked=$(find "$dir" -type f \( -name "*.exe" -o -name "*.pck" -o -name "*.zip" \) | wc -l)
+            echo "$label: файлов=$files $cache бинарников=$leaked"
+
+            RC=0
+            timeout -k 10 300 godot --headless --path "$dir" --import > "imp_$label.log" 2>&1 || RC=$?
+            E1=$(grep -cE "$ERRRE" "imp_$label.log" || true)
+            echo "::notice::PKG_${label}_IMPORT rc=$RC errors=$E1 files=$files $cache binaries=$leaked"
+            { [ "$RC" -eq 0 ] && [ "$E1" -eq 0 ] && [ "$leaked" -eq 0 ]; } || STATUS=1
+
+            RC=0
+            timeout -k 10 240 godot --headless --path "$dir" --quit-after 180 > "boot_$label.log" 2>&1 || RC=$?
+            E2=$(grep -cE "$ERRRE" "boot_$label.log" || true)
+            B=$(head -10 "boot_$label.log" | tr "\n" "|" | cut -c1-900)
+            echo "::notice::PKG_${label}_BOOT rc=$RC errors=$E2 head=$B"
+            { [ "$RC" -eq 0 ] && [ "$E2" -eq 0 ]; } || STATUS=1
+
+            RC=0
+            xvfb-run -a -s "-screen 0 1440x900x24" timeout -k 10 300 \
+              godot --path "$dir" --editor --quit-after 150 --display-driver x11 \
+              --rendering-driver opengl3 --rendering-method gl_compatibility \
+              --audio-driver Dummy > "editor_$label.log" 2>&1 || RC=$?
+            E3=$(grep -cE "$ERRRE" "editor_$label.log" || true)
+            T=$(tail -6 "editor_$label.log" | tr "\n" "|" | cut -c1-700)
+            echo "::notice::PKG_${label}_EDITOR rc=$RC errors=$E3 tail=$T"
+            [ "$E3" -eq 0 ] || STATUS=1
+
+            RC=0
+            xvfb-run -a -s "-screen 0 1440x900x24" timeout -k 10 300 \
+              godot --path "$dir" --quit-after 600 --display-driver x11 \
+              --rendering-driver opengl3 --rendering-method gl_compatibility \
+              --audio-driver Dummy --windowed --resolution 1280x720 > "f5_$label.log" 2>&1 || RC=$?
+            E4=$(grep -cE "$ERRRE" "f5_$label.log" || true)
+            T4=$(tail -6 "f5_$label.log" | tr "\n" "|" | cut -c1-700)
+            echo "::notice::PKG_${label}_F5 rc=$RC errors=$E4 tail=$T4"
+            { [ "$RC" -eq 0 ] && [ "$E4" -eq 0 ]; } || STATUS=1
+
+            RC=0
+            timeout -k 10 1500 godot --headless --path "$dir" res://tests/test_runner.tscn \
+              > "tests_$label.log" 2>&1 || RC=$?
+            FL=$(grep -cE "^FAIL: " "tests_$label.log" || true)
+            SUM=$(grep -oE "TEST_SUMMARY \{[^}]*\}" "tests_$label.log" | tail -1)
+            PASSED=$(grep -cE "^PASS: " "tests_$label.log" || true)
+            NAMES=$(grep -E "^FAIL: " "tests_$label.log" | tr "\n" "|" | cut -c1-1500)
+            echo "::notice::PKG_${label}_TESTS rc=$RC fail_lines=$FL pass_lines=$PASSED summary=$SUM"
+            echo "::notice::PKG_${label}_TESTFAILS $NAMES"
+            if [ "$strict_tests" = "strict" ] && [ "$FL" -ne 0 ]; then STATUS=1; fi
+            return 0
+          }
+          verify HEAD dist_user/SHIFT_03-17_GODOT_PROJECT.zip SHIFT_03-17_GODOT_PROJECT informational
+          verify W31 dist_user/SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED.zip SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED strict
+          echo "::notice::PKG_STATUS status=$STATUS"
+          test "$STATUS" -eq 0
+
+      - name: Upload HEAD source package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17_GODOT_PROJECT
+          path: |
+            dist_user/SHIFT_03-17_GODOT_PROJECT.zip
+            dist_user/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload W3.1 verified source package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED
+          path: |
+            dist_user/SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED.zip
+            dist_user/SHA256SUMS.txt
+          if-no-files-found: error
