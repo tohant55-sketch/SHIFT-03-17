@@ -289,26 +289,38 @@ func _fail_context() -> Dictionary:
 		"data_error": d.get("data_error", null),
 		"events": d.get("event_count", -1),
 	}
+	# Все обращения к стенд-специфичным методам — динамические и под has_method:
+	# _ray_free() определён только в test_enemy_scenes.gd, и его статический вызов
+	# из базы ронял компиляцию всей цепочки (run 51046846085: "Parse Error:
+	# Function \"_ray_free()\" not found in base self" -> test_runner.gd не загружен,
+	# 0 выполненных проверок).
 	var view_point := Vector3.ZERO
 	if _enemy != null:
-		var fig: Node3D = _enemy.get_figure()
-		if fig != null and is_instance_valid(fig):
-			view_point = fig.call("get_view_point") as Vector3
+		var fig_node: Node = _enemy.call("get_figure")
+		if fig_node != null and is_instance_valid(fig_node) and fig_node is Node3D:
+			var fig := fig_node as Node3D
 			out["fig_pos"] = fig.global_position
-			out["fig_view"] = view_point
-			out["fig_stance"] = fig.call("get_stance")
-			out["fig_col"] = fig.call("has_any_collision")
-			out["fig_alpha"] = fig.call("get_alpha")
+			for method: Variant in ["get_view_point", "get_stance",
+					"has_any_collision", "get_alpha"]:
+				if fig.has_method(String(method)):
+					out["fig_" + String(method)] = fig.call(String(method))
+			if fig.has_method("get_view_point"):
+				view_point = fig.call("get_view_point") as Vector3
 	if _player != null and is_instance_valid(_player):
 		out["player"] = _player.global_position
-		out["move_state"] = int(_player.call("get_move_state"))
-		var cam: Camera3D = _player.get_camera()
-		if cam != null and is_instance_valid(cam) and view_point != Vector3.ZERO:
+		if _player.has_method("get_move_state"):
+			out["move_state"] = int(_player.call("get_move_state"))
+		var cam_node: Node = _player.call("get_camera") \
+				if _player.has_method("get_camera") else null
+		if cam_node is Camera3D and is_instance_valid(cam_node) \
+				and view_point != Vector3.ZERO:
+			var cam := cam_node as Camera3D
 			out["cam"] = cam.global_position
 			out["dist_cam_fig"] = cam.global_position.distance_to(view_point)
 			out["in_frustum"] = cam.is_position_in_frustum(view_point)
 			if has_method("_ray_free"):
-				out["ray_free"] = _ray_free(cam.global_position, view_point)
+				out["ray_free"] = Callable(self, "_ray_free").call(
+						cam.global_position, view_point)
 	return out
 
 
@@ -316,7 +328,7 @@ func _fail_context() -> Dictionary:
 ## запускает каноническую реплику радио (part3, radio.json) и директор на это
 ## время подавлен — subtitle_visible / guarded_radio.
 func _not_suppressed() -> bool:
-	return _enemy != null and not _enemy.is_suppressed()
+	return _enemy != null and not bool(_enemy.call("is_suppressed"))
 
 
 func _dbg() -> Dictionary:
