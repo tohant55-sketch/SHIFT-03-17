@@ -991,33 +991,60 @@ jobs:
           echo "::notice::PKG_${{ matrix.label }}_F5 rc=$RC errors=$E4 gl=$GL tail=$T4"
           { [ "$RC" -eq 0 ] && [ "$E4" -eq 0 ]; } || STATUS=1
 
+          echo "::notice::PKG_${{ matrix.label }}_STATUS status=$STATUS"
+          # Статус проверяет отдельный шаг: если этот шаг будет убит, аннотации с
+          # фактами уже опубликованы, а причина видна по отсутствию файла статуса.
+          echo "$STATUS" > verify_status.txt
+
+      # Автотесты распакованной копии — отдельный шаг с маркерами «до» и «после»:
+      # в run 51058198233 ветка W31 оборвалась через 2.5 мин, сразу после фазы F5 и
+      # до публикации PKG_W31_TESTS, а логи job из песочницы недоступны — без
+      # маркеров причина обрыва не видна. Для W31 провалы недопустимы (strict), для
+      # HEAD состав провалов W3.2 публикуется, но job не краснеет (этап в работе).
+      - name: Run tests on the extracted copy
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          dir="/tmp/verify/${TOP}"
+          MEM=$(free -m | awk 'NR==2{print "total="$2" avail="$7}')
+          echo "::notice::PKG_${{ matrix.label }}_TESTS_START dir=$dir $MEM"
           RC=0
-          timeout -k 10 1500 godot --headless --path "$dir" res://tests/test_runner.tscn \
+          timeout -k 10 1200 godot --headless --path "$dir" res://tests/test_runner.tscn \
             > tests.log 2>&1 || RC=$?
+          BYTES=$(wc -c < tests.log 2>/dev/null || echo 0)
+          echo "::notice::PKG_${{ matrix.label }}_TESTS_RC rc=$RC bytes=$BYTES"
           FL=$(grep -cE "^FAIL: " tests.log || true)
+          PL=$(grep -cE "^PASS: " tests.log || true)
           SUM=$(grep -oE "TEST_SUMMARY \{[^}]*\}" tests.log | tail -1)
           NAMES=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-1500)
-          echo "::notice::PKG_${{ matrix.label }}_TESTS rc=$RC fail_lines=$FL summary=$SUM"
+          TAIL=$(tail -6 tests.log | tr "\n" "|" | cut -c1-700)
+          echo "::notice::PKG_${{ matrix.label }}_TESTS rc=$RC fail_lines=$FL pass_lines=$PL summary=$SUM"
           echo "::notice::PKG_${{ matrix.label }}_TESTFAILS $NAMES"
-          if [ "${{ matrix.label }}" = "W31" ] && [ "$FL" -ne 0 ]; then STATUS=1; fi
-          echo "::notice::PKG_${{ matrix.label }}_STATUS status=$STATUS"
-          # Статус проверяет отдельный шаг: если этот шаг будет убит по времени,
-          # аннотации с фактами уже опубликованы, а причина видна по отсутствию
-          # verify_status.txt (run 51055854968: job оборвался на прогоне тестов W31,
-          # и PKG_W31_TESTS не дошёл до публикации — причину пришлось угадывать).
-          echo "$STATUS" > verify_status.txt
+          echo "::notice::PKG_${{ matrix.label }}_TESTTAIL $TAIL"
+          TST=0
+          if [ "${{ matrix.label }}" = "W31" ] && { [ "$RC" -ne 0 ] || [ "$FL" -ne 0 ]; }; then TST=1; fi
+          echo "$TST" > tests_status.txt
 
       - name: Enforce verification status
         if: always()
         run: |
           set -uo pipefail
+          BAD=0
           if [ ! -f verify_status.txt ]; then
-            echo "::notice::PKG_${{ matrix.label }}_ENFORCE файл статуса отсутствует — шаг проверки не завершился"
-            exit 1
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE нет verify_status.txt — шаг проверки оборвался"
+            BAD=1
+          else
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE verify=$(cat verify_status.txt)"
+            [ "$(cat verify_status.txt)" -eq 0 ] || BAD=1
           fi
-          ST=$(cat verify_status.txt)
-          echo "::notice::PKG_${{ matrix.label }}_ENFORCE status=$ST"
-          test "$ST" -eq 0
+          if [ ! -f tests_status.txt ]; then
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE нет tests_status.txt — прогон тестов оборвался"
+            BAD=1
+          else
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE tests=$(cat tests_status.txt)"
+            [ "$(cat tests_status.txt)" -eq 0 ] || BAD=1
+          fi
+          test "$BAD" -eq 0
 
       - name: Upload source package
         if: always()
