@@ -1,10 +1,34 @@
 class_name StationMaterials
 extends RefCounted
-## StationMaterials — процедурные материалы блокаута (W1.3).
-## Холодная палитра суровой зимней метеостанции: бетон, крашеный металл,
-## потёртое дерево, снег. Без внешних ассетов — лицензионно чисто (docs/ASSETS_AND_LICENSES.md).
+## StationMaterials — материалы метеостанции (W1.3 blockout → V1 visual overhaul).
+## С V1: PBR-сеты процедурных текстур (Base Color / Normal / Roughness), созданные
+## tools/assetgen/texgen.py (manifest.json в res://assets/textures/); трипланарная
+## проекция вместо UV боксов. При отсутствии текстур — graceful fallback к плоским
+## цветам W1.3 (например, в голом headless-импорте без ассетов).
+
+const TEX_ROOT := "res://assets/textures/"
+
+## Соответствие ключей материалов W1.3 → текстурным сетам V1.
+const SET_MAP := {
+	"floor_concrete": "linoleum_floor",
+	"floor_metal": "painted_metal_gray",
+	"floor_wood": "wood_planks",
+	"wall_concrete": "concrete_exterior",
+	"wall_panel": "painted_metal_green",
+	"wall_tile": "painted_metal_green",
+	"ceiling": "painted_metal_gray",
+	"trim_dark": "rusted_metal",
+	"metal": "painted_metal_gray",
+	"metal_dark": "rusted_metal",
+	"metal_painted": "painted_metal_gray",
+	"wood": "wood_planks",
+	"snow": "snow",
+	"asphalt": "concrete_exterior",
+}
 
 var _cache: Dictionary = {}
+var _manifest: Dictionary = {}
+var _manifest_loaded := false
 
 func get_mat(key: String) -> StandardMaterial3D:
 	if _cache.has(key):
@@ -82,5 +106,56 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.9
 		_:
 			m.albedo_color = Color(0.32, 0.34, 0.37)
+	if SET_MAP.has(key):
+		_apply_set(m, SET_MAP[key])
 	_cache[key] = m
 	return m
+
+# --- V1: текстурные PBR-сеты ---
+
+func _load_manifest() -> void:
+	_manifest_loaded = true
+	var path := TEX_ROOT + "manifest.json"
+	if not ResourceLoader.exists(path):
+		return
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) == TYPE_DICTIONARY and data.has("sets"):
+		_manifest = data["sets"]
+
+func _tex(set_name: String, tag: String) -> Texture2D:
+	var entry: Dictionary = _manifest.get(set_name, {})
+	var rel: String = str(entry.get(tag, ""))
+	if rel == "":
+		return null
+	var path := TEX_ROOT + rel
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path)
+
+func _apply_set(m: StandardMaterial3D, set_name: String) -> bool:
+	if not _manifest_loaded:
+		_load_manifest()
+	if not _manifest.has(set_name):
+		return false
+	var alb := _tex(set_name, "albedo")
+	if alb == null:
+		return false
+	m.albedo_color = Color.WHITE
+	m.albedo_texture = alb
+	var nrm := _tex(set_name, "normal")
+	if nrm != null:
+		m.normal_enabled = true
+		m.normal_texture = nrm
+	var rgh := _tex(set_name, "roughness")
+	if rgh != null:
+		m.roughness_texture = rgh
+		m.roughness = 1.0
+	var entry: Dictionary = _manifest[set_name]
+	m.metallic = float(entry.get("metallic", 0.0))
+	var uv := float(entry.get("uv", 0.5))
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(uv, uv, uv)
+	return true

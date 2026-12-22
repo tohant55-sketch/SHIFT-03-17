@@ -63,6 +63,13 @@ func _spawn_player() -> void:
 	_player.position = _station.get_zone_spawn("corridor")
 	add_child(_player)
 	_player.set_active(true)
+	# V1: автоэкспозиция камеры — глаз привыкает к темноте станции.
+	var cam := _player.get_camera()
+	if cam != null and cam.attributes == null:
+		var ca := CameraAttributesPractical.new()
+		ca.exposure_auto_exposure_enabled = true
+		ca.auto_exposure_speed = 2.5
+		cam.attributes = ca
 
 func _setup_inventory() -> void:
 	_inventory = InventoryScript.new()

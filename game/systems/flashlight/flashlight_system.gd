@@ -35,8 +35,9 @@ func _build_light() -> void:
 	_light.spot_angle_attenuation = 1.3
 	_light.light_energy = 2.6
 	_light.light_color = Color(0.93, 0.93, 0.86)
-	# RK-10: один динамический источник, без теней — бережём программный GL.
-	_light.shadow_enabled = false
+	# RK-10 / V1: тени фонарика включаются только в Forward+ (реальный GPU);
+	# в gl_compatibility (CI, llvmpipe) остаёмся без теней ради скорости софта.
+	_light.shadow_enabled = RenderingServer.get_rendering_device() != null
 	# Освещаем геометрию мира (визуальный слой 1): слои света и мешей совпадают.
 	_light.layers = 1
 	_light.visible = false

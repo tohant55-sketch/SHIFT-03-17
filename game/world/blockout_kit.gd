@@ -123,10 +123,16 @@ static func ceiling_lamp(
 	var panel := Vector3(1.00, 0.04, 0.22)
 	var key := "lamp_warm" if warm else "lamp"
 	decor(host, panel, Vector3(pos.x, ceil_y - 0.13, pos.z), mats.get_mat(key))
-	var light := OmniLight3D.new()
+	var light := SpotLight3D.new()
 	light.position = Vector3(pos.x, ceil_y - 0.22, pos.z)
+	# V1: плафон светит вниз конусом (как реальная арматура) и даёт тени в рамках
+	# бюджета LightBudget (K ближайших к игроку источников), а не omni-кубом.
+	light.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	light.spot_angle = 78.0
+	light.spot_angle_attenuation = 0.85
 	light.light_color = Color(0.86, 0.80, 0.66) if warm else Color(0.74, 0.82, 0.92)
 	light.light_energy = energy
-	light.omni_range = 7.5
+	light.spot_range = 7.5
 	light.shadow_enabled = false
+	light.add_to_group(LightBudget.GROUP)
 	host.add_child(light)

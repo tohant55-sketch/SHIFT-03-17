@@ -57,3 +57,12 @@
 - Ограничение динамических источников света; запечённый/ambient свет где возможно.
 - Простые коллизии (примитивы), без сложной физики.
 - Аудио: разумный битрейт/длительность, зацикленные ambient, очистка неиспользуемых ресурсов.
+
+## V1 (visual overhaul): процедурные PBR-текстуры (2026-12-03)
+
+Наборы карт в `game/assets/textures/` (Base Color / Normal / Roughness, 512px, бесшовные):
+`painted_metal_green`, `painted_metal_gray`, `rusted_metal`, `linoleum_floor`,
+`wood_planks`, `snow`, `concrete_exterior` + `manifest.json` (metallic/uv на сет).
+Источник: генератор `tools/assetgen/texgen.py` (FFT-шум, numpy/pillow); внешних
+заимствований нет, лицензия — self-generated, CC0-эквивалент. Запуск генерации:
+`python3 tools/assetgen/texgen.py --out game/assets/textures` (детерминирован по seed).
