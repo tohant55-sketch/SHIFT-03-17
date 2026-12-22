@@ -3,7 +3,7 @@
     "id": "drama_dispatch",
     "speaker": "Диспетчер",
     "text": "Метеостанция семнадцать, приём. Максим, это диспетчер. Проверь генератор и три наружных прибора. Сводку оставь на терминале. До утра связь по этому каналу.",
-    "duration": 13.123,
+    "duration": 13.933,
     "audio": "res://assets/audio/voice/drama_dispatch.ogg",
     "trigger": {
       "type": "chapter",
@@ -17,7 +17,7 @@
     "id": "drama_intercept",
     "speaker": "Волкова",
     "text": "Александр? Ты слышишь? На резервной частоте кто-то повторяет наши слова. Я не включала запись. Александр, ответь.",
-    "duration": 9.733,
+    "duration": 10.415,
     "audio": "res://assets/audio/voice/drama_intercept.ogg",
     "trigger": {
       "type": "chapter",
@@ -31,7 +31,7 @@
     "id": "drama_door",
     "speaker": "Неизвестный",
     "text": "Максим. Не открывай входную дверь. Если услышишь стук, не проверяй, кто там. Просто отойди от окна.",
-    "duration": 8.642,
+    "duration": 9.241,
     "audio": "res://assets/audio/voice/drama_door.ogg",
     "trigger": {
       "type": "chapter",
@@ -45,7 +45,7 @@
     "id": "drama_restore",
     "speaker": "Диспетчер",
     "text": "Семнадцатая, связь восстановлена. Странно. У меня в журнале уже есть отчёт от твоего имени. Но ты ещё не отправил его. Проверь архив.",
-    "duration": 11.416,
+    "duration": 11.169,
     "audio": "res://assets/audio/voice/drama_restore.ogg",
     "trigger": {
       "type": "chapter",
@@ -59,7 +59,7 @@
     "id": "drama_duplicate",
     "speaker": "Волкова",
     "text": "Если это сообщение дошло до тебя, сравни сегодняшний отчёт с прошлым. Не называй своё имя в эфире. Мы уже однажды ошиблись.",
-    "duration": 9.259,
+    "duration": 9.623,
     "audio": "res://assets/audio/voice/drama_duplicate.ogg",
     "trigger": {
       "type": "flag",

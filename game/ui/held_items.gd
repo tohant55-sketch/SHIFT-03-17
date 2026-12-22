@@ -11,6 +11,7 @@ var _torch: Node3D
 var _book: Node3D
 var _key: OmniLight3D
 var _selected := 1
+var motion_strength := 0.8
 var _clock := 0.0
 var _turn := Vector2.ZERO
 var _shown := false
@@ -54,6 +55,8 @@ func setup(player: PlayerController, flashlight: FlashlightSystem) -> void:
 	_book = (load("res://assets/held/notebook.glb") as PackedScene).instantiate()
 	_rig.add_child(_torch)
 	_rig.add_child(_book)
+	_finish_glove(_torch)
+	_finish_glove(_book)
 	_book.visible = false
 	_image = TextureRect.new()
 	_image.name = "EquipmentOverlay"
@@ -66,6 +69,25 @@ func setup(player: PlayerController, flashlight: FlashlightSystem) -> void:
 	_image.hide()
 	get_viewport().size_changed.connect(_resize)
 	_resize()
+
+func _finish_glove(model: Node3D) -> void:
+	var materials: Dictionary = {}
+	for node in model.find_children("*","MeshInstance3D",true,false):
+		var mi := node as MeshInstance3D
+		for surface in range(mi.mesh.get_surface_count()):
+			var mat := mi.mesh.surface_get_material(surface) as StandardMaterial3D
+			if mat == null: continue
+			var key := mat.resource_name
+			if key not in ["Storm jacket","Ribbed cuff","Work glove canvas","Suede palm"]: continue
+			if not materials.has(key):
+				var replacement := mat.duplicate() as StandardMaterial3D
+				match key:
+					"Storm jacket": DetailMaterial.apply(replacement,"rough_linen",12.0,Color(0.19,0.25,0.26),0.35)
+					"Ribbed cuff": DetailMaterial.apply(replacement,"rough_linen",25.0,Color(0.13,0.16,0.15),0.55)
+					"Work glove canvas": DetailMaterial.apply(replacement,"rough_linen",18.0,Color(0.43,0.45,0.35),0.45)
+					"Suede palm": DetailMaterial.apply(replacement,"brown_leather",18.0,Color(0.66,0.62,0.48),0.44)
+				materials[key] = replacement
+			mi.set_surface_override_material(surface,materials[key])
 
 func _resize() -> void:
 	_viewport.size = Vector2i(get_viewport().get_visible_rect().size).max(Vector2i(64,64))
@@ -102,12 +124,16 @@ func _process(delta: float) -> void:
 		return
 	var speed := Vector2(_player.velocity.x,_player.velocity.z).length()
 	_clock += delta * (2.1 + speed * 1.2)
-	var walking := minf(speed * 0.0025, 0.008)
-	var goal := _base + Vector3(sin(_clock) * walking, cos(_clock * 2.0) * walking + sin(_clock * 0.5) * 0.0025, 0)
+	var walking := minf(speed * 0.0022, 0.0075) * motion_strength
+	var goal := _base + Vector3(sin(_clock) * walking, cos(_clock * 2.0) * walking + sin(_clock * 0.5) * 0.0025 * motion_strength, 0)
 	if _selected == 2:
 		goal += Vector3(-0.035,0.025,-0.055)
-	goal += Vector3(-_turn.x * 0.3,_turn.y * 0.25,0)
+	if _player.sprinting:
+		goal += Vector3(0.018,-0.060,0.025)
+	elif _player.crouching:
+		goal += Vector3(-0.008,0.015,-0.006)
+	goal += Vector3(-_turn.x * 0.3,_turn.y * 0.25,0) * motion_strength
 	_rig.position = _rig.position.lerp(goal, 1.0 - exp(-10.0 * delta))
-	_rig.rotation = _rig.rotation.lerp(Vector3(-_turn.y,-0.12-_turn.x,0.025), 1.0 - exp(-8.0 * delta))
+	_rig.rotation = _rig.rotation.lerp(Vector3(-_turn.y * motion_strength - (0.12 if _player.sprinting else 0.0),-0.12-_turn.x * motion_strength,0.025 + sin(_clock)*walking*2.0), 1.0 - exp(-8.0 * delta))
 	_turn = _turn.lerp(Vector2.ZERO,1.0 - exp(-8.0 * delta))
 	_key.light_energy = move_toward(_key.light_energy, 1.35 if _flash.is_on else 0.85, delta * 4)

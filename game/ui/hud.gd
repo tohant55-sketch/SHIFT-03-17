@@ -39,6 +39,17 @@ var _charge_bar_bg: ColorRect
 var _charge_bar_fill: ColorRect
 var _inventory_label: Label
 var _controls_label: Label
+var _location_label: Label
+var _objective_header: Label
+var _fps_label: Label
+var _reticle: ColorRect
+var _objective_back: Panel
+var _status_back: Panel
+var _clock_back: Panel
+var mode := 0
+var show_fps := false
+var show_reticle := false
+var _tick := 0.0
 
 var _clock: String = ""
 var _chapter: String = ""
@@ -96,28 +107,51 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	_clock_label = _label("ClockLabel", Vector2(28, 20), 26)
-	_objective_label = _label("ObjectiveLabel", Vector2(0, 26), 17)
-	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective_back = _panel()
+	_status_back = _panel()
+	_clock_back = _panel()
+	_clock_label = _label("ClockLabel", Vector2.ZERO, 29)
+	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_location_label = _label("Location",Vector2.ZERO,15)
+	_location_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_objective_header = _label("ObjectiveHeader",Vector2.ZERO,13)
+	_objective_header.text = "ЗАДАЧА"
+	_objective_header.add_theme_color_override("font_color",Color(0.82,0.70,0.46))
+	_objective_label = _label("ObjectiveLabel", Vector2.ZERO, 19)
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_charge_label = _label("ChargeLabel", Vector2(28, 600), 17)
+	_charge_label = _label("ChargeLabel", Vector2.ZERO, 17)
 	_charge_bar_bg = ColorRect.new()
 	_charge_bar_bg.name = "ChargeBarBg"
-	_charge_bar_bg.position = Vector2(28, 630)
-	_charge_bar_bg.size = Vector2(220, 10)
-	_charge_bar_bg.color = Color(0.12, 0.13, 0.15, 0.85)
+	_charge_bar_bg.size = Vector2(188, 5)
+	_charge_bar_bg.color = Color(0.20, 0.26, 0.26, 0.9)
 	_charge_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_charge_bar_bg)
 	_charge_bar_fill = ColorRect.new()
 	_charge_bar_fill.name = "ChargeBarFill"
-	_charge_bar_fill.position = Vector2(28, 630)
-	_charge_bar_fill.size = Vector2(220, 10)
 	_charge_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_charge_bar_fill)
-	_inventory_label = _label("InventoryLabel", Vector2(28, 652), 15)
-	_controls_label = _label("ControlsLabel", Vector2(28, 52), 14)
-	_controls_label.text = CONTROLS_TEXT
-	_controls_label.modulate = Color(1, 1, 1, 0.75)
+	_inventory_label = _label("InventoryLabel", Vector2.ZERO, 14)
+	_controls_label = _label("ControlsLabel", Vector2.ZERO, 14)
+	_controls_label.text = "M  Карта     J  Журнал"
+	_controls_label.add_theme_color_override("font_color",Color(0.73,0.79,0.78))
+	_fps_label = _label("FPS",Vector2.ZERO,14)
+	_reticle = ColorRect.new()
+	_reticle.color = Color(0.88,0.93,0.91,0.55)
+	_reticle.size = Vector2(3,3)
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_reticle)
+
+func _panel() -> Panel:
+	var panel := Panel.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.019,0.033,0.037,0.72)
+	box.border_color = Color(0.33,0.47,0.44,0.60)
+	box.border_width_left = 2
+	box.set_corner_radius_all(2)
+	panel.add_theme_stylebox_override("panel",box)
+	_root.add_child(panel)
+	return panel
 
 func _label(node_name: String, pos: Vector2, size: int) -> Label:
 	var l := Label.new()
@@ -130,7 +164,7 @@ func _label(node_name: String, pos: Vector2, size: int) -> Label:
 	_root.add_child(l)
 	return l
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var game: Node = get_node_or_null("/root/Game")
 	var want: bool = game != null \
 		and int(game.get("state")) == int(GameScript.State.PLAYING)
@@ -140,6 +174,33 @@ func _process(_delta: float) -> void:
 	var vp := get_viewport()
 	if vp != null and vp.get_visible_rect().size != _vp_size:
 		_layout()
+	_tick += delta
+	if _tick >= 0.16:
+		_tick = 0.0
+		var player := get_parent().get_node_or_null("Player") as PlayerController
+		if player != null:
+			_location_label.text = ShiftGuide.room_name(player.global_position)
+		_objective_label.text = ShiftGuide.goal() if _objective_override.is_empty() or _objective_override == str(OBJECTIVES.get(_chapter,"")) else _objective_override
+		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+		_apply_visibility()
+
+func _apply_visibility() -> void:
+	var full := mode == 0
+	var any := mode < 2
+	_objective_back.visible = full
+	_objective_header.visible = full
+	_objective_label.visible = full
+	_clock_back.visible = any
+	_clock_label.visible = any
+	_location_label.visible = any
+	_status_back.visible = any
+	_charge_label.visible = any
+	_charge_bar_bg.visible = any
+	_charge_bar_fill.visible = any
+	_inventory_label.visible = full
+	_controls_label.visible = full
+	_fps_label.visible = show_fps
+	_reticle.visible = show_reticle
 
 # --- Сигналы ---
 
@@ -193,7 +254,7 @@ func _refresh() -> void:
 	_charge_label.add_theme_color_override("font_color",
 		Color(0.95, 0.45, 0.35) if low else Color(0.85, 0.87, 0.90))
 	_charge_bar_fill.color = Color(0.95, 0.45, 0.35) if low else Color(0.80, 0.82, 0.55)
-	_charge_bar_fill.size = Vector2(220.0 * clampf(_charge, 0.0, 100.0) / 100.0, 10.0)
+	_charge_bar_fill.size = Vector2(188.0 * clampf(_charge, 0.0, 100.0) / 100.0, 5.0)
 	_objective_label.text = get_objective_text()
 	_inventory_label.text = _inventory_text()
 	_layout()
@@ -206,12 +267,28 @@ func _layout() -> void:
 		return
 	var rect: Rect2 = vp.get_visible_rect()
 	_vp_size = rect.size
-	_objective_label.size = Vector2(rect.size.x - 240.0, 60.0)
-	_objective_label.position = Vector2(120.0, 24.0)
-	_charge_label.position = Vector2(28.0, rect.size.y - 108.0)
-	_charge_bar_bg.position = Vector2(28.0, rect.size.y - 78.0)
-	_charge_bar_fill.position = Vector2(28.0, rect.size.y - 78.0)
-	_inventory_label.position = Vector2(28.0, rect.size.y - 56.0)
+	var w := minf(440.0,rect.size.x*0.49)
+	_objective_back.position = Vector2(24,22)
+	_objective_back.size = Vector2(w,91)
+	_objective_header.position = Vector2(38,30)
+	_objective_label.position = Vector2(38,52)
+	_objective_label.size = Vector2(w-28,62)
+	_clock_back.position = Vector2(rect.size.x-244,22)
+	_clock_back.size = Vector2(220,79)
+	_clock_label.position = Vector2(rect.size.x-232,26)
+	_clock_label.size = Vector2(192,35)
+	_location_label.position = Vector2(rect.size.x-232,63)
+	_location_label.size = Vector2(192,30)
+	_status_back.position = Vector2(24,rect.size.y-105)
+	_status_back.size = Vector2(246,81)
+	_charge_label.position = Vector2(37,rect.size.y-98)
+	_charge_bar_bg.position = Vector2(37,rect.size.y-66)
+	_charge_bar_fill.position = _charge_bar_bg.position
+	_inventory_label.position = Vector2(37,rect.size.y-54)
+	_controls_label.position = Vector2(rect.size.x-230,rect.size.y-35)
+	_fps_label.position = Vector2(rect.size.x-100,110)
+	_reticle.position = rect.size*0.5-Vector2(1.5,1.5)
+	_apply_visibility()
 
 func _inventory_text() -> String:
 	if _inventory_model.is_empty():

@@ -432,3 +432,8 @@
 - Director / Art — по §9.1 и §11.3 обновлены мебель, приборы и отделка. Источники и изменения перечислены в ASSETS_AND_LICENSES.md.
 - Gameplay / Narrative — расширена сцена с телефоном, исправлены светильники, панели и навигация. Сюжетные флаги, последовательность событий и концовки сохранены.
 - QA — чистый импорт, 760/760 с фиксированным шагом, Windows x64 экспортирован. Проверены загрузка пакета через Godot под Linux и 8 событий. Остаются визуальная проверка в Forward+ и оценка FPS под Windows.
+
+## 2026-12-22 · Director Update · REVIEW
+- Director / UI / Gameplay: original map of the station and grounds, lock states and weather markers, story-driven HUD and dialogue; pause, controls, captions, AA and accessibility options.
+- Art / Audio: four CC0 scanned PBR materials, three ready-made props, new glove materials, 13 spoken player lines and eight re-rendered transmissions. Archive tape B retains prior voice recording. Generated audio is not recorded actors.
+- QA: clean Godot 4.7.2 import, 846/846 automated checks, Windows export and embedded package story/enemy probes. Windows visual playthrough remains outstanding.

@@ -7,6 +7,7 @@ var settings: ShiftSettings
 var in_game := false
 var _root: Control
 var _column: VBoxContainer
+var _outer: VBoxContainer
 var _status: Label
 var _page := "home"
 
@@ -45,15 +46,21 @@ func _layout(heading: String, subtitle: String) -> void:
 		margin.add_theme_constant_override("margin_" + side, 52 if side in ["top","bottom"] else 68)
 	_root.add_child(margin)
 	var outer := VBoxContainer.new()
+	_outer = outer
 	outer.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outer.custom_minimum_size.x = 390 if _page == "home" else 730
 	outer.add_theme_constant_override("separation", 13)
 	margin.add_child(outer)
-	if _page == "home":
+	if _page == "home" and not in_game:
 		_label(outer, "МЕТЕОСТАНЦИЯ  /  17", 15, Color(0.78,0.69,0.49))
 		_label(outer, "SHIFT", 89, Color(0.91,0.93,0.92))
 		_label(outer, "03:17", 60, Color(0.82,0.71,0.48))
 		_label(outer, "Смена приостановлена" if in_game else "Ночная смена   ·   23:00", 18, Color(0.71,0.76,0.76))
+	elif _page == "home" and in_game:
+		_label(outer, "СМЕНА ПРИОСТАНОВЛЕНА", 15, Color(0.78,0.69,0.49))
+		_label(outer, "Пауза", 68, Color(0.91,0.93,0.92))
+		_label(outer, Game.clock_for_chapter(Game.chapter) + "   /   Станция № 17", 21, Color(0.71,0.76,0.76))
+		_label(outer, ShiftGuide.goal(), 18, Color(0.82,0.84,0.81))
 	else:
 		_label(outer, heading, 46, Color(0.92,0.94,0.92))
 		_label(outer, subtitle, 16, Color(0.70,0.75,0.73))
@@ -76,12 +83,14 @@ func _theme() -> Theme:
 		theme.set_color("font_color", kind, Color(0.82,0.87,0.85))
 		theme.set_color("font_hover_color", kind, Color(0.95,0.96,0.93))
 		theme.set_color("font_pressed_color", kind, Color(0.90,0.94,0.91))
-		for pair in [["normal", Color(0.045,0.068,0.073,0.91)], ["hover", Color(0.19,0.19,0.15)], ["pressed", Color(0.26,0.23,0.15)], ["disabled", Color(0.07,0.09,0.10)]]:
+		for pair in [["focus", Color(0.12,0.15,0.14,0.0)], ["normal", Color(0.045,0.068,0.073,0.91)], ["hover", Color(0.19,0.19,0.15)], ["pressed", Color(0.26,0.23,0.15)], ["disabled", Color(0.07,0.09,0.10)]]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = pair[1]
 			box.border_color = Color(0.35,0.38,0.36,0.9)
 			box.set_border_width_all(1)
 			box.set_corner_radius_all(2)
+			if pair[0] == "focus":
+				box.border_color = Color(0.75,0.66,0.45,0.9)
 			if pair[0] == "hover":
 				box.border_color = Color(0.8,0.69,0.46)
 				box.border_width_left = 4
@@ -107,33 +116,65 @@ func _home() -> void:
 	_button(_column, "Вернуться к смене" if in_game else "Начать смену", func(): start_requested.emit())
 	_button(_column, "Настройки", _options)
 	_button(_column, "Управление", _controls)
-	_button(_column, "Авторы", _credits)
+	if not in_game:
+		_button(_column, "Авторы", _credits)
 	_button(_column, "Выйти из игры", _confirm_exit)
 	(_column.get_child(0) as Button).grab_focus()
 
 func _options() -> void:
 	_page = "settings"
 	_layout("Настройки", "Изменения применяются сразу и сохраняются при нажатии «Сохранить»")
+	_section("ЭКРАН И ГРАФИКА")
 	_choice("Режим экрана", "window", ["Оконный", "Полноэкранный"])
 	_choice("Разрешение окна (полный экран — родное)", "resolution", ["1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3840 × 2160"])
 	_choice("Ограничение FPS", "fps", ["30", "60", "120", "144", "Без ограничения"])
 	_choice("Качество графики", "quality", ["Низкое · 75%", "Среднее · 90%", "Высокое · 100% / TAA"])
+	_choice("Сглаживание", "antialias", ["Авто", "Выкл.", "FXAA", "TAA (Forward+)"])
 	var sync := CheckButton.new()
 	sync.text = "Вертикальная синхронизация (VSync)"
 	sync.button_pressed = settings.values["vsync"]
 	sync.toggled.connect(func(on: bool): _change("vsync", on))
 	_column.add_child(sync)
 	_slider("Яркость", "brightness", 0.65, 1.25, 0.05)
+	_section("УПРАВЛЕНИЕ")
 	_slider("Поле зрения", "fov", 65, 100, 1)
 	_slider("Чувствительность мыши", "mouse", 0.5, 4, 0.1)
+	_slider("Покачивание руки", "hand_motion", 0, 1, 0.1)
+	_section("ЗВУК")
 	_slider("Общая громкость", "volume", 0, 1, 0.05)
 	_slider("Громкость речи", "voice", 0, 1, 0.05)
-	_status = _label(_column, "", 14, Color(0.74,0.83,0.76))
-	_button(_column, "Сохранить и вернуться", _save_back)
-	_button(_column, "Вернуть стандартные настройки", func():
+	_toggle("Реплики Максима", "thoughts")
+	_section("ИНТЕРФЕЙС")
+	_choice("HUD", "hud", ["Полный", "Компактный", "Скрытый"])
+	_toggle("Субтитры", "subtitles")
+	_slider("Размер субтитров", "subtitle_size", 16, 26, 1)
+	_toggle("Точка прицеливания", "reticle")
+	_toggle("Счётчик FPS", "fps_counter")
+	# Always-visible footer; saving no longer requires scrolling through every setting.
+	_status = _label(_outer, "", 14, Color(0.74,0.83,0.76))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation",12)
+	_outer.add_child(actions)
+	_button(actions, "Сохранить и вернуться", _save_back)
+	var reset := Button.new()
+	reset.text = "Сбросить"
+	reset.custom_minimum_size = Vector2(180,50)
+	reset.pressed.connect(func():
 		settings.values = ShiftSettings.DEFAULTS.duplicate()
 		settings.apply(get_parent())
 		_options())
+	actions.add_child(reset)
+
+func _section(caption: String) -> void:
+	var l := _label(_column,caption,14,Color(0.81,0.69,0.46))
+	l.custom_minimum_size.y = 31
+
+func _toggle(caption: String,key: String) -> void:
+	var field := CheckButton.new()
+	field.text = caption
+	field.button_pressed = settings.values[key]
+	field.toggled.connect(func(on: bool): _change(key,on))
+	_column.add_child(field)
 
 func _choice(title: String, key: String, choices: Array) -> void:
 	var row := HBoxContainer.new()
@@ -179,7 +220,7 @@ func _save_back() -> void:
 func _controls() -> void:
 	_page = "controls"
 	_layout("Управление", "")
-	_label(_column, "WASD — движение\nМышь — обзор\nShift — бег   /   Ctrl или C — присесть\nE — взаимодействие\nF — вкл./выкл. фонарь\n1 — взять фонарь   /   2 — блокнот\nR — питание радио   /   T — частота\nJ / Tab — журнал\nEsc — меню паузы", 21, Color(0.82,0.86,0.83))
+	_label(_column, "WASD — движение\nМышь — обзор\nShift — бег   /   Ctrl или C — присесть\nE — взаимодействие\nF — вкл./выкл. фонарь\n1 — взять фонарь   /   2 — блокнот\nR — питание радио   /   T — частота\nJ / Tab — журнал   /   M — карта\nEsc — меню паузы", 21, Color(0.82,0.86,0.83))
 	_button(_column, "Назад", _home)
 
 func _credits() -> void:
@@ -198,7 +239,7 @@ func _button(parent: Control, caption: String, callback: Callable) -> void:
 	var b := Button.new()
 	b.text = caption
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(354, 49)
+	b.custom_minimum_size = Vector2(354, 50)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(callback)

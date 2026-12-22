@@ -35,6 +35,28 @@ func run(check: Callable) -> void:
 	check.call(menu._column.get_child_count() >= 10, "comfort: settings menu built")
 	menu.free()
 	ShiftSettings.new().apply(_main,false)
+	var map := _main.get_node("StationMap") as StationMap
+	map.open()
+	check.call(map.is_open() and get_tree().paused and not _player.active,"director: map opens and pauses")
+	map._mode(true)
+	check.call(map._plan.outside and map._yard.disabled,"director: actual map area switch")
+	map.close()
+	check.call(not get_tree().paused and _player.active,"director: map closes and restores movement")
+	check.call(ShiftGuide.goal().contains("график"),"director: contextual intro objective")
+	var speech := CharacterVoice.new()
+	_main.add_child(speech)
+	speech.setup(_player)
+	check.call(speech.next_line() == "arrival","director: arrival line eligible")
+	speech._played["arrival"] = true
+	check.call(speech.next_line().is_empty(),"director: arrival line never repeats")
+	for line: Dictionary in speech._lines:
+		var spoken := load(str(line["audio"])) as AudioStream
+		check.call(spoken != null and spoken.get_length() > 0.2,"director: playable speech " + str(line["id"]))
+	speech.free()
+	var mats := StationMaterials.new()
+	for material: String in ["wall_tile","floor_metal","linen","fabric"]:
+		var pbr := mats.get_mat(material)
+		check.call(pbr.albedo_texture != null and pbr.normal_texture != null and pbr.roughness_texture != null,"director: PBR " + material)
 	Game.set_chapter("finale")
 	var case_ui := _main.get_node("ArchiveCase") as ArchiveCase
 	for id: String in ArchiveCase.NOTES:

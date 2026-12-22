@@ -13,6 +13,7 @@ var _root: Control
 var _alpha: float = 0.0
 var _want_visible: bool = false
 var _blocked: bool = false
+var _panel: PanelContainer
 
 func _ready() -> void:
 	layer = 5
@@ -28,14 +29,25 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_panel = PanelContainer.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025,0.039,0.043,0.81)
+	style.border_color = Color(0.36,0.48,0.45,0.72)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left = 14
+	style.content_margin_right = 14
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	_panel.add_theme_stylebox_override("panel",style)
+	_root.add_child(_panel)
 	var box := HBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	box.position = Vector2(-140, -132)
 	box.add_theme_constant_override("separation", 10)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(box)
+	_panel.add_child(box)
 	_key = Label.new()
-	_key.text = KEY_HINT
+	_key.text = "[" + KEY_HINT + "]"
 	_key.add_theme_font_size_override("font_size", 15)
 	_key.add_theme_color_override("font_color", Color(0.80, 0.84, 0.90))
 	_key.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -52,11 +64,13 @@ func _build() -> void:
 func _process(delta: float) -> void:
 	var target := 1.0 if _want_visible else 0.0
 	_alpha = move_toward(_alpha, target, FADE_SPEED * delta)
+	_panel.position = get_viewport().get_visible_rect().size * 0.5 + Vector2(-_panel.size.x*0.5,64)
 	_root.modulate.a = _alpha
 	_root.visible = _alpha > 0.01
 
 func _on_focused(prompt: String) -> void:
 	_label.text = prompt
+	_panel.reset_size()
 	_want_visible = prompt != ""
 	_blocked = false
 	_apply_tone()

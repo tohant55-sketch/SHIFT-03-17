@@ -33,6 +33,7 @@ var _menu: MainMenu = null
 var _settings := ShiftSettings.new()
 var _started := false
 var _case: ArchiveCase
+var _map: StationMap
 
 func _ready() -> void:
 	if _run_story_probe():
@@ -61,8 +62,13 @@ func _ready() -> void:
 		var ambience := StationAudio.new()
 		add_child(ambience)
 		ambience.setup(_station, _player)
+		var thoughts := CharacterVoice.new()
+		thoughts.name = "CharacterVoice"
+		add_child(thoughts)
+		thoughts.setup(_player)
 		RadioSystem.enable_drama()
 		var held := HeldItems.new()
+		held.name = "HeldItems"
 		add_child(held)
 		held.setup(_player, _flashlight)
 		_settings.read()
@@ -253,11 +259,18 @@ func _build_ui() -> void:
 	_case.name = "ArchiveCase"
 	add_child(_case)
 	_case.bind(self)
+	_map = StationMap.new()
+	_map.name = "StationMap"
+	add_child(_map)
+	_map.bind(_player)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _player or not _player.active or _menu != null or _inspect.is_open() or _case.is_open():
+	if not _player or not _player.active or _menu != null or _inspect.is_open() or _case.is_open() or _map.is_open():
 		return
-	if event.is_action_pressed("journal") and Game.state == Game.State.PLAYING:
+	if event.is_action_pressed("station_map") and Game.state == Game.State.PLAYING:
+		_map.open()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("journal") and Game.state == Game.State.PLAYING:
 		_case.show_journal()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause") and Game.state == Game.State.PLAYING:

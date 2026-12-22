@@ -62,8 +62,7 @@ static func bunk_bed(host: Node3D, body: StaticBody3D, p: Vector3, mats: Station
 			_part(host, Vector3(0.06, 0.06, 0.90), p + Vector3(sx, y - 0.06, 0), frame)
 		_part(host, Vector3(1.90, 0.10, 0.86), p + Vector3(0, y + 0.02, 0), frame)
 		_part(host, Vector3(1.86, 0.12, 0.80), p + Vector3(0, y + 0.12, 0), cloth)
-		_part(host, Vector3(0.38, 0.10, 0.56), p + Vector3(-0.68, y + 0.22, 0),
-			mats.get_mat("linen"))
+		furnish(host, "throw_pillows_01", p + Vector3(-0.66,y + 0.18,0), Vector3(0.44,0.15,0.57), 90.0)
 		_part(host, Vector3(1.10, 0.07, 0.84), p + Vector3(0.30, y + 0.20, 0), cloth)
 	for ry: float in [0.70, 1.05, 1.40]:
 		_part(host, Vector3(0.04, 0.04, 0.30), p + Vector3(0.93, ry, -0.44), frame)
@@ -104,6 +103,7 @@ static func kitchenette(
 	_part(host, Vector3(1.20, 0.70, 0.35), p + Vector3(0, 2.05, 0.15), mats.get_mat("wood"))
 	furnish(host, "vintage_electric_kettle", p + Vector3(0.13, 0.905, -0.07),
 		Vector3(0.31, 0.30, 0.24), 168.0)
+	furnish(host, "plastic_thermos", p + Vector3(0.69,0.905,-0.06),Vector3(0.15,0.32,0.13),18.0)
 	collide(body, Vector3(2.40, 0.90, 0.65), p + Vector3(0, 0.45, 0))
 
 ## ЭЛТ-монитор: корпус, экран (возвращается для групп), ножка. Фасад по -Z.

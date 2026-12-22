@@ -122,7 +122,13 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.9
 		_:
 			m.albedo_color = Color(0.32, 0.34, 0.37)
-	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal", "floor_wood", "door", "snow", "asphalt", "roof"]:
+	if key == "wall_tile":
+		DetailMaterial.apply(m,"square_tiled_wall",0.9,Color(0.52,0.64,0.61),0.42,true)
+	elif key == "floor_metal":
+		DetailMaterial.apply(m,"concrete_floor_worn_001",0.46,Color(0.67,0.71,0.73),0.56,true)
+	elif key in ["fabric","linen"]:
+		DetailMaterial.apply(m,"rough_linen",4.0,Color(0.57,0.62,0.62) if key == "linen" else Color(0.30,0.36,0.35),0.55)
+	elif key in ["wall_panel", "wall_concrete", "ceiling", "floor_concrete", "floor_wood", "door", "snow", "asphalt", "roof"]:
 		_finish_surface(m, key)
 	elif SET_MAP.has(key):
 		_apply_set(m, SET_MAP[key])
@@ -134,7 +140,7 @@ func get_mat(key: String) -> StandardMaterial3D:
 func _load_manifest() -> void:
 	_manifest_loaded = true
 	var path := TEX_ROOT + "manifest.json"
-	if not ResourceLoader.exists(path):
+	if not FileAccess.file_exists(path):
 		return
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:

@@ -15,6 +15,7 @@ const DEFAULTS := {
 	"equip_flashlight": [KEY_1],
 	"equip_notebook": [KEY_2],
 	"journal": [KEY_J, KEY_TAB],
+	"station_map": [KEY_M],
 	"radio": [KEY_R],
 	"radio_tune": [KEY_T],
 	"pause": [KEY_ESCAPE],

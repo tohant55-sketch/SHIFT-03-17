@@ -3,7 +3,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {"resolution": 1, "window": 0, "vsync": true, "fps": 1,
-	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8, "voice": 0.85}
+	"quality": 1, "brightness": 1.0, "fov": 75.0, "mouse": 2.0, "volume": 0.8, "voice": 0.85, "antialias": 0, "hud": 0, "subtitles": true, "subtitle_size": 19.0, "thoughts": true, "reticle": false, "fps_counter": false, "hand_motion": 0.8}
 const RESOLUTIONS := [Vector2i(1280,720), Vector2i(1600,900), Vector2i(1920,1080),
 	Vector2i(2560,1440), Vector2i(3840,2160)]
 const LIMITS := [30, 60, 120, 144, 0]
@@ -21,7 +21,9 @@ func read() -> void:
 	values["window"] = clampi(values["window"], 0, 1)
 	values["fps"] = clampi(values["fps"], 0, LIMITS.size()-1)
 	values["quality"] = clampi(values["quality"], 0, 2)
-	for key: String in ["brightness", "fov", "mouse", "volume", "voice"]:
+	values["antialias"] = clampi(values["antialias"],0,3)
+	values["hud"] = clampi(values["hud"],0,2)
+	for key: String in ["brightness", "fov", "mouse", "volume", "voice", "subtitle_size", "hand_motion"]:
 		if not is_finite(float(values[key])):
 			values[key] = DEFAULTS[key]
 	values["brightness"] = clampf(values["brightness"], 0.65, 1.25)
@@ -29,6 +31,8 @@ func read() -> void:
 	values["mouse"] = clampf(values["mouse"], 0.5, 4)
 	values["volume"] = clampf(values["volume"], 0, 1)
 	values["voice"] = clampf(values["voice"], 0, 1)
+	values["subtitle_size"] = clampf(values["subtitle_size"],16,26)
+	values["hand_motion"] = clampf(values["hand_motion"],0,1)
 
 func save() -> Error:
 	var cfg := ConfigFile.new()
@@ -49,8 +53,12 @@ func apply(main: Node, display := true) -> void:
 		Engine.max_fps = LIMITS[values["fps"]]
 	var quality: int = values["quality"]
 	root.scaling_3d_scale = [0.75, 0.9, 1.0][quality]
-	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-	root.use_taa = quality == 2 and RenderingServer.get_rendering_device() != null
+	var aa: int = values["antialias"]
+	var can_taa := RenderingServer.get_rendering_device() != null
+	root.use_taa = can_taa and (aa == 3 or (aa == 0 and quality == 2))
+	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if aa == 1 or root.use_taa else Viewport.SCREEN_SPACE_AA_FXAA
+	root.msaa_3d = Viewport.MSAA_DISABLED
+	root.texture_mipmap_bias = -0.35 if quality == 2 else -0.12 if quality == 1 else 0.0
 	var player := main.get_node_or_null("Player") as PlayerController
 	if player != null:
 		player.mouse_sensitivity = values["mouse"]
@@ -61,6 +69,22 @@ func apply(main: Node, display := true) -> void:
 		env.adjustment_brightness = values["brightness"]
 		env.ssao_enabled = quality > 0
 		env.volumetric_fog_enabled = quality == 2
+		env.ssil_enabled = quality == 2 and RenderingServer.get_rendering_device() != null
+		env.ssil_intensity = 0.6
+	var hud := main.get_node_or_null("Hud") as Hud
+	if hud != null:
+		hud.mode = values["hud"]
+		hud.show_fps = values["fps_counter"]
+		hud.show_reticle = values["reticle"]
+		hud._apply_visibility()
+	var subs := main.get_node_or_null("Subtitles")
+	if subs != null:
+		subs.captions_enabled = values["subtitles"]
+		subs.caption_size = int(values["subtitle_size"])
+	var held := main.get_node_or_null("HeldItems") as HeldItems
+	if held != null: held.motion_strength = values["hand_motion"]
+	var thoughts := main.get_node_or_null("CharacterVoice") as CharacterVoice
+	if thoughts != null: thoughts.enabled = values["thoughts"]
 	var volume: float = values["volume"]
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
 	AudioServer.set_bus_mute(0, volume <= 0.001)

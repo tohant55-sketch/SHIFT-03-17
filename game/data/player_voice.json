@@ -1,0 +1,106 @@
+[
+  {
+    "id": "arrival",
+    "chapter": "intro",
+    "flag": "",
+    "text": "Так... Ночная смена. Сначала график дежурств, потом генератор. И лучше запомнить, где выход.",
+    "audio": "res://assets/audio/voice/player/arrival.ogg",
+    "duration": 7.123
+  },
+  {
+    "id": "board",
+    "chapter": "intro",
+    "flag": "examined:doc_duty_board",
+    "text": "График на месте. Теперь проверю генератор. Он в другом конце коридора.",
+    "audio": "res://assets/audio/voice/player/board.ogg",
+    "duration": 6.345
+  },
+  {
+    "id": "gen",
+    "chapter": "intro",
+    "flag": "examined:doc_genset",
+    "text": "С генератором всё понятно. Осталось свериться с инструкцией на стенде.",
+    "audio": "res://assets/audio/voice/player/gen.ogg",
+    "duration": 5.437
+  },
+  {
+    "id": "signal",
+    "chapter": "part1",
+    "flag": "",
+    "text": "Слышал что-то в эфире. Попробую другую частоту. Радиорубка должна быть рядом.",
+    "audio": "res://assets/audio/voice/player/signal.ogg",
+    "duration": 6.717
+  },
+  {
+    "id": "docs",
+    "chapter": "part2",
+    "flag": "",
+    "text": "Этот голос... будто знакомый. Надо найти записи старой смены. Начну с жилого блока и журнала в радиорубке.",
+    "audio": "res://assets/audio/voice/player/docs.ogg",
+    "duration": 8.632
+  },
+  {
+    "id": "photo",
+    "chapter": "part2",
+    "flag": "examined:doc_photo",
+    "text": "Подождите... На снимке четверо. Почему четвёртое имя зачёркнуто?",
+    "audio": "res://assets/audio/voice/player/photo.ogg",
+    "duration": 5.042
+  },
+  {
+    "id": "locker",
+    "chapter": "part2",
+    "flag": "examined:doc_locker_note",
+    "text": "Три семнадцать. Почему именно это время?",
+    "audio": "res://assets/audio/voice/player/locker.ogg",
+    "duration": 3.8
+  },
+  {
+    "id": "blackout",
+    "chapter": "part3",
+    "flag": "blackout_part3",
+    "text": "Чёрт. Питание пропало. Спокойно, Максим. Фонарь... и к щиту в генераторной.",
+    "audio": "res://assets/audio/voice/player/blackout.ogg",
+    "duration": 7.73
+  },
+  {
+    "id": "restored",
+    "chapter": "finale",
+    "flag": "",
+    "text": "Свет вернулся. Теперь нужно разобраться, что случилось с прошлой сменой.",
+    "audio": "res://assets/audio/voice/player/restored.ogg",
+    "duration": 5.39
+  },
+  {
+    "id": "cipher",
+    "chapter": "finale",
+    "flag": "read:case_signal",
+    "text": "В перехвате только первые цифры. Продолжение должно быть на наружном посту, возле вышки.",
+    "audio": "res://assets/audio/voice/player/cipher.ogg",
+    "duration": 6.04
+  },
+  {
+    "id": "weather",
+    "chapter": "finale",
+    "flag": "weather_report_sent",
+    "text": "Сводка сохранена. Но... здесь уже есть такой же отчёт. Как это возможно?",
+    "audio": "res://assets/audio/voice/player/weather.ogg",
+    "duration": 6.461
+  },
+  {
+    "id": "archive",
+    "chapter": "finale",
+    "flag": "archive_cipher_solved",
+    "text": "Шкаф открыт. Нужно прослушать записи и восстановить порядок событий.",
+    "audio": "res://assets/audio/voice/player/archive.ogg",
+    "duration": 5.228
+  },
+  {
+    "id": "sequence",
+    "chapter": "finale",
+    "flag": "archive_order_solved",
+    "text": "Теперь всё сходится. Осталось решить, что делать с передатчиком.",
+    "audio": "res://assets/audio/voice/player/sequence.ogg",
+    "duration": 4.949
+  }
+]

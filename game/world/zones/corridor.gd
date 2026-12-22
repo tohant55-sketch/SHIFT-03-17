@@ -21,6 +21,7 @@ func build(mats: StationMaterials) -> void:
 	Battery.spawn(self, Vector3(-1.60, 0.55, 6.60), "battery_vestibule")
 	_skirting()
 	_services()
+	PropKit.furnish(self,"korean_fire_extinguisher_01",Vector3(10.7,0,-1.03),Vector3(0.23,0.66,0.25),180.0)
 	_lamps()
 	_furniture()
 	_observation_notice()

@@ -6,9 +6,20 @@ extends CanvasLayer
 
 var _label: Label
 var _left: float = 0.0
+var captions_enabled := true
+var caption_size := 19
+var _background: Panel
 
 func _ready() -> void:
 	layer = 3
+	_background = Panel.new()
+	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.015,0.023,0.026,0.85)
+	box.set_corner_radius_all(4)
+	_background.add_theme_stylebox_override("panel",box)
+	_background.hide()
+	add_child(_background)
 	_label = Label.new()
 	_label.name = "SubtitleText"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -31,27 +42,36 @@ func _layout() -> void:
 	if vp == null or _label == null:
 		return
 	var rect: Rect2 = vp.get_visible_rect()
-	_label.size = Vector2(rect.size.x - 240.0, 90.0)
-	_label.position = Vector2(120.0, rect.size.y - 150.0)
+	var width := minf(720.0,rect.size.x-250.0)
+	_label.add_theme_font_size_override("font_size",caption_size)
+	_label.size = Vector2(width,86.0)
+	_label.position = Vector2((rect.size.x-width)*0.5,rect.size.y-139.0)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_background.position = _label.position - Vector2(12,5)
+	_background.size = Vector2(width+24,96)
+	_background.visible = _label.visible and captions_enabled
 
 func _process(delta: float) -> void:
+	if not captions_enabled: _label.hide()
 	_layout()
 	if _left > 0.0:
 		_left = maxf(0.0, _left - delta)
 		if _left <= 0.0 and _label != null:
 			_label.visible = false
+			_background.hide()
 
 func _on_subtitle(speaker: String, text: String, duration: float) -> void:
 	if _label == null:
 		return
 	_label.text = text if speaker == "" else "%s: %s" % [speaker, text]
-	_label.visible = true
+	_label.visible = captions_enabled
 	_left = maxf(duration, 0.0)
 
 func _on_radio_finished(_msg_id: String) -> void:
 	_left = 0.0
 	if _label != null:
 		_label.visible = false
+		_background.hide()
 
 func get_subtitle_text() -> String:
 	if _label == null:
