@@ -64,6 +64,7 @@ func all_key_documents_found() -> bool:
 
 # --- Управление состоянием ---
 func start_new_game() -> void:
+	key_documents_total = 0
 	state = State.PLAYING
 	story_flags.clear()
 	found_key_documents.clear()

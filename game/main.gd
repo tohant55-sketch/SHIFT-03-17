@@ -30,6 +30,9 @@ var _hud: Hud
 var _events: EventSystem
 var _enemy: EnemyDirector
 var _menu: MainMenu = null
+var _settings := ShiftSettings.new()
+var _started := false
+var _case: ArchiveCase
 
 func _ready() -> void:
 	if _run_story_probe():
@@ -55,11 +58,18 @@ func _ready() -> void:
 	# V6: главное меню — только в обычном запуске (main.tscn корневая сцена).
 	# Тесты и capture-сцены вкладывают main в свой узел и меню не получают.
 	if get_parent() == get_tree().root or OS.get_environment("SHIFT_MENU_FORCE") == "1":
+		var ambience := StationAudio.new()
+		add_child(ambience)
+		ambience.setup(_station, _player)
+		_settings.read()
+		_settings.apply(self)
 		_open_menu()
 
 func _open_menu() -> void:
 	_player.set_active(false)
 	_menu = MainMenu.new()
+	_menu.settings = _settings
+	_menu.in_game = _started
 	_menu.name = "MainMenu"
 	add_child(_menu)
 	_menu.start_requested.connect(_on_menu_start)
@@ -72,6 +82,7 @@ func _open_menu() -> void:
 		get_tree().paused = true
 
 func _on_menu_start() -> void:
+	_started = true
 	get_tree().paused = false
 	if _hud != null:
 		_hud.visible = true
@@ -95,8 +106,8 @@ func _spawn_player() -> void:
 	var cam := _player.get_camera()
 	if cam != null and cam.attributes == null:
 		var ca := CameraAttributesPractical.new()
-		ca.auto_exposure_enabled = true
-		ca.auto_exposure_speed = 2.5
+		ca.auto_exposure_enabled = false
+		ca.exposure_multiplier = 0.82
 		cam.attributes = ca
 
 func _setup_inventory() -> void:
@@ -234,12 +245,17 @@ func _build_ui() -> void:
 	_inspect.name = "InspectPanel"
 	add_child(_inspect)
 	_inspect.bind(_player, _interaction)
+	_case = ArchiveCase.new()
+	_case.name = "ArchiveCase"
+	add_child(_case)
+	_case.bind(self)
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Esc освобождает курсор (меню паузы — W4.4); при открытом осмотре
-	# клавишу обрабатывает InspectPanel и до сюда событие не доходит.
-	if event.is_action_pressed("pause") and _player:
-		_player.set_active(not _player.active)
-	elif event is InputEventMouseButton and _player and not _player.active:
-		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_player.set_active(true)
+	if not _player or not _player.active or _menu != null or _inspect.is_open() or _case.is_open():
+		return
+	if event.is_action_pressed("journal") and Game.state == Game.State.PLAYING:
+		_case.show_journal()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause") and Game.state == Game.State.PLAYING:
+		_open_menu()
+		get_viewport().set_input_as_handled()

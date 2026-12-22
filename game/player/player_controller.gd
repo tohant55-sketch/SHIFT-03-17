@@ -105,7 +105,7 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and active and _focused:
-		apply_mouse_look(event.relative)
+		apply_mouse_look(event.screen_relative)
 
 func _notification(what: int) -> void:
 	match what:

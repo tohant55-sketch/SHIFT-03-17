@@ -23,6 +23,7 @@ func build(mats: StationMaterials) -> void:
 	_table()
 	_kitchenette()
 	_lamps()
+	_letter()
 
 func _bunks() -> void:
 	# V3: полноценные двухъярусные койки PropKit вместо постаментов.
@@ -71,3 +72,9 @@ func _lamps() -> void:
 	bedside.light_energy = 0.7
 	bedside.omni_range = 2.8
 	add_child(bedside)
+
+func _letter() -> void:
+	var note: Array = ArchiveCase.NOTES["case_letter"]
+	var item := Factory.examinable(self, Vector3(-6.07, 1.34, 6.86), Vector3(0.23,0.31,0.05),
+		Color(0.63,0.56,0.40), "case_letter", note[0], note[1], "", false, false)
+	PropKit.print_on(item, "ЛИЧНОЕ", Vector3(0,0,-0.03), Vector3(0,180,0), 0.0007)

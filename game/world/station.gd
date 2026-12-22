@@ -64,7 +64,7 @@ func _environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.28, 0.32, 0.38)
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.36
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.25, 0.30, 0.38)
 	env.fog_density = 0.006
@@ -81,14 +81,14 @@ func _environment() -> void:
 	env.ssao_enabled = true
 	env.ssao_intensity = 1.35
 	env.ssao_radius = 0.6
-	env.glow_enabled = true
+	env.glow_enabled = false
 	env.glow_intensity = 0.19
 	env.glow_strength = 0.85
 	env.glow_bloom = 0.035
 	env.glow_hdr_threshold = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 0.975
+	env.adjustment_contrast = 0.94
 	env.adjustment_saturation = 0.90
 	var we := WorldEnvironment.new()
 	we.name = "StationEnvironment"

@@ -20,6 +20,7 @@ func build(mats: StationMaterials) -> void:
 	add_child(_body)
 	Battery.spawn(self, Vector3(-9.50, 0.87, -6.80), "battery_radio")
 	_operator_desk()
+	_signal_note()
 	# Мировой узел приёмника (W1.8): R/T в радиусе Examinable radio_receiver.
 	var radio_ctl := RadioReceiverScript.new()
 	radio_ctl.name = "RadioControl"
@@ -114,3 +115,9 @@ func _lamps() -> void:
 	desk.light_energy = 0.72
 	desk.omni_range = 3.4
 	add_child(desk)
+
+func _signal_note() -> void:
+	var note: Array = ArchiveCase.NOTES["case_signal"]
+	var item := Factory.examinable(self, Vector3(-4.22, 1.14, -7.16), Vector3(0.36, 0.09, 0.24),
+		Color(0.68,0.56,0.38), "case_signal", note[0], note[1], "", false, false)
+	PropKit.print_on(item, "ПЕРЕХВАТ", Vector3(0,0.048,0), Vector3(-90,0,0), 0.001)

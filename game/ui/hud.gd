@@ -29,7 +29,7 @@ const OBJECTIVES := {
 }
 
 const CONTROLS_TEXT := "WASD · Shift · Ctrl/C · мышь · E — взаимодействие · " \
-	+ "F — фонарь · Esc — курсор"
+	+ "F — фонарь · J — журнал · Esc — пауза"
 
 var _root: Control
 var _clock_label: Label

@@ -32,8 +32,8 @@ func _build_light() -> void:
 	_light.name = "Spot"
 	_light.spot_range = 16.0
 	_light.spot_angle = 38.0
-	_light.spot_angle_attenuation = 1.3
-	_light.light_energy = 2.6
+	_light.spot_angle_attenuation = 1.65
+	_light.light_energy = 1.85
 	_light.light_color = Color(0.93, 0.93, 0.86)
 	# RK-10 / V1: тени фонарика включаются только в Forward+ (реальный GPU);
 	# в gl_compatibility (CI, llvmpipe) остаёмся без теней ради скорости софта.

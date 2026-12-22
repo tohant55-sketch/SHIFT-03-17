@@ -148,8 +148,8 @@ static func ceiling_lamp(
 	light.spot_angle = 78.0
 	light.spot_angle_attenuation = 0.85
 	light.light_color = Color(0.86, 0.80, 0.66) if warm else Color(0.74, 0.82, 0.92)
-	light.light_energy = energy
-	light.light_specular = 0.38
+	light.light_energy = energy * 0.72
+	light.light_specular = 0.24
 	light.shadow_blur = 1.6
 	light.spot_range = 7.5
 	light.shadow_enabled = false
@@ -183,17 +183,17 @@ static func pipe(
 static func door_leaf(host: Node3D, width: float, height: float, mats: StationMaterials) -> void:
 	var t := 0.05
 	decor(host, Vector3(width - 0.06, height - 0.06, t), Vector3(0, height * 0.5, 0),
-		mats.get_mat("wall_panel"))
+		mats.get_mat("door"))
 	for sx: float in [-1.0, 1.0]:
 		decor(host, Vector3(0.07, height - 0.04, t + 0.012),
-			Vector3(sx * (width * 0.5 - 0.045), height * 0.5, 0), mats.get_mat("wall_panel"))
+			Vector3(sx * (width * 0.5 - 0.045), height * 0.5, 0), mats.get_mat("door"))
 	decor(host, Vector3(width - 0.06, 0.12, t + 0.012), Vector3(0, height - 0.10, 0),
-		mats.get_mat("wall_panel"))
+		mats.get_mat("door"))
 	decor(host, Vector3(width - 0.06, 0.16, t + 0.016), Vector3(0, 0.14, 0),
 		mats.get_mat("metal_dark"))
 	for py: float in [height * 0.66, height * 0.34]:
 		decor(host, Vector3(width - 0.30, height * 0.22, t + 0.006), Vector3(0, py, 0),
-			mats.get_mat("metal_painted"))
+			mats.get_mat("door"))
 	decor(host, Vector3(0.05, 0.14, 0.03),
 		Vector3(width * 0.5 - 0.10, 1.05, t * 0.5 + 0.02), mats.get_mat("metal_dark"))
 	pipe(host, Vector3(width * 0.5 - 0.10, 1.05, t * 0.5 + 0.03),

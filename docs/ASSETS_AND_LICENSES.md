@@ -107,3 +107,12 @@
 | [vintage_electric_kettle](https://polyhaven.com/a/vintage_electric_kettle) | SV Garip | `vintage_electric_kettle.glb` |
 | [vintage_radio_transceiver](https://polyhaven.com/a/vintage_radio_transceiver) | Mateusz Sadek | `vintage_radio_transceiver.glb` |
 | [wall_clock](https://polyhaven.com/a/wall_clock) | PierreB3D | `wall_clock.glb` |
+
+### Comfort pass · дополнительные PBR-материалы
+
+Все три материала Poly Haven (CC0), 1K, diffuse / normal GL / roughness:
+- [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal) — дверные полотна.
+- [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) — полы коридора и служебных комнат.
+- [Dark Wooden Planks](https://polyhaven.com/a/dark_wooden_planks) — деревянные полы.
+
+Ветер, гул оборудования и радиошум — оригинальные процедурные записи проекта; воспроизводимый генератор `tools/assetgen/ambient_audio.py`.

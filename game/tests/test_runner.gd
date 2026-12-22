@@ -19,6 +19,7 @@ const TestNarrative := preload("res://tests/test_narrative.gd")
 const TestEvents := preload("res://tests/test_events.gd")
 const TestEventsCritical := preload("res://tests/test_events_critical.gd")
 const TestEnemy := preload("res://tests/test_enemy.gd")
+const TestComfort := preload("res://tests/test_comfort.gd")
 const TestEnemyScenes := preload("res://tests/test_enemy_scenes.gd")
 
 var _passed: int = 0
@@ -168,6 +169,12 @@ func _ready() -> void:
 	else:
 		_check(false, "runner: enemy scenes module script compiled")
 	es.free()
+
+	_mark("module TestComfort")
+	var comfort := TestComfort.new()
+	add_child(comfort)
+	await comfort.run(Callable(self, "_check"))
+	comfort.free()
 
 	_mark("report")
 	_report()

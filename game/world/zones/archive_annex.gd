@@ -18,6 +18,7 @@ func build(mats: StationMaterials) -> void:
 	_shelving()
 	_boxes()
 	_lamp()
+	_case_files()
 
 func _shelving() -> void:
 	# V3: стеллажи со стойками и полками вместо сплошных коробов.
@@ -39,3 +40,25 @@ func _boxes() -> void:
 
 func _lamp() -> void:
 	Kit.ceiling_lamp(self, Vector3(-1.00, 0, -4.60), 3.00, 0.6, false, _mats)
+
+func _case_files() -> void:
+	var factory := preload("res://interaction/interactable_factory.gd")
+	var locations := {
+		"archive_manifest": Vector3(-2.20, 1.40, -6.25),
+		"archive_cipher": Vector3(-2.20, 1.43, -3.50),
+		"archive_tape_a": Vector3(0.23, 1.40, -2.95),
+		"archive_tape_c": Vector3(-2.20, 1.40, -5.05),
+		"archive_tape_b": Vector3(0.23, 1.40, -5.85),
+	}
+	for id: String in locations:
+		var note: Array = ArchiveCase.NOTES[id]
+		var item := factory.examinable(self, locations[id], Vector3(0.16, 0.21, 0.28),
+			Color(0.58,0.50,0.34), id, note[0], note[1], "", false, false)
+		PropKit.print_on(item, id.right(1).to_upper() if id.begins_with("archive_tape") else ("СПИСОК" if id == "archive_manifest" else "ШИФР"),
+			Vector3(-0.085 if locations[id].x > 0 else 0.085, 0, 0),
+			Vector3(0, -90 if locations[id].x > 0 else 90, 0), 0.00155)
+	var terminal := factory.examinable(self, Vector3(-0.91, 1.03, -6.93),
+		Vector3(0.65,0.48,0.32), Color(0.19,0.26,0.25), "archive_terminal",
+		"Архивный шкаф", "Служебный замок. Сопоставьте цифры и записи.", "", false, false)
+	PropKit.print_on(terminal, "ДЕЛО 17", Vector3(0,0.06,0.17), Vector3.ZERO, 0.0019,
+		Color(0.8,0.85,0.68))

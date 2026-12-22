@@ -20,6 +20,7 @@ func build(mats: StationMaterials) -> void:
 	_path()
 	_fence()
 	_radio_tower()
+	_signal_log()
 	_fuel_tank()
 	_lighting()
 	add_child(Blizzard.new())
@@ -148,3 +149,12 @@ func _lighting() -> void:
 	lamp.shadow_enabled = false
 	lamp.add_to_group(LightBudget.GROUP)
 	add_child(lamp)
+
+func _signal_log() -> void:
+	var p := L.TOWER_POS + Vector3(2.4,0,2.1)
+	Kit.box(self, _body, Vector3(0.62,1.08,0.42), p + Vector3(0,0.54,0), _mats.get_mat("metal_painted"))
+	var note: Array = ArchiveCase.NOTES["case_tower"]
+	var factory := preload("res://interaction/interactable_factory.gd")
+	var item := factory.examinable(self, p + Vector3(0,1.12,0), Vector3(0.46,0.08,0.30),
+		Color(0.62,0.54,0.35), "case_tower", note[0], note[1], "", false, false)
+	PropKit.print_on(item, "ПОСТ 17", Vector3(0,0.045,0), Vector3(-90,0,0), 0.0013)

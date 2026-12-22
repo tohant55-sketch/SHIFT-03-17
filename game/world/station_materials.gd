@@ -116,7 +116,7 @@ func get_mat(key: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.9
 		_:
 			m.albedo_color = Color(0.32, 0.34, 0.37)
-	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal"]:
+	if key in ["wall_panel", "wall_concrete", "wall_tile", "ceiling", "floor_concrete", "floor_metal", "floor_wood", "door"]:
 		_finish_surface(m, key)
 	elif SET_MAP.has(key):
 		_apply_set(m, SET_MAP[key])
@@ -176,7 +176,13 @@ func _apply_set(m: StandardMaterial3D, set_name: String) -> bool:
 # Мировые координаты сохраняют рисунок на стыках сегментов над дверями.
 func _finish_surface(m: StandardMaterial3D, key: String) -> void:
 	var floor_mat := key.begins_with("floor_")
-	var base := "res://assets/station/" + ("stone" if floor_mat else "plaster")
+	var finish := "plaster"
+	match key:
+		"floor_concrete": finish = "lino"
+		"floor_metal": finish = "stone"
+		"floor_wood": finish = "planks"
+		"door": finish = "door"
+	var base := "res://assets/station/" + finish
 	m.albedo_texture = load(base + "_Diffuse.jpg")
 	m.normal_texture = load(base + "_nor_gl.jpg")
 	m.roughness_texture = load(base + "_Rough.jpg")
@@ -187,10 +193,12 @@ func _finish_surface(m: StandardMaterial3D, key: String) -> void:
 	m.metallic_specular = 0.25
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
+	m.uv1_world_triplanar = key != "door"
 	m.uv1_scale = Vector3.ONE * (0.32 if floor_mat else 0.24)
 	match key:
 		"wall_tile": m.albedo_color = Color(0.38, 0.54, 0.52)
 		"ceiling": m.albedo_color = Color(0.64, 0.66, 0.65)
-		"floor_concrete", "floor_metal": m.albedo_color = Color(0.69, 0.75, 0.79)
+		"floor_concrete", "floor_metal": m.albedo_color = Color(0.58, 0.62, 0.64)
+		"floor_wood": m.albedo_color = Color(0.73, 0.71, 0.68)
+		"door": m.albedo_color = Color(0.56, 0.66, 0.63)
 		_: m.albedo_color = Color(0.82, 0.87, 0.85)

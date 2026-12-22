@@ -73,7 +73,7 @@ func build() -> void:
 	# (филенки, обвязка, kick-планка, ручка-рычаг, петли) вместо одного бокса.
 	var vis := Node3D.new()
 	vis.name = "LeafVisual"
-	vis.position = _leaf_offset()
+	vis.position = _leaf_offset() - Vector3.UP * height * 0.5
 	if not along_x:
 		vis.rotation_degrees = Vector3(0.0, 90.0, 0.0)
 	_leaf_body.add_child(vis)
