@@ -64,6 +64,8 @@ func _open_menu() -> void:
 	add_child(_menu)
 	_menu.start_requested.connect(_on_menu_start)
 	_menu.quit_requested.connect(func() -> void: get_tree().quit())
+	if _hud != null:
+		_hud.visible = false
 	# Сюжетные часы и директор не тикают, пока игрок в меню
 	# (capture-съемка меню идёт без паузы: SHIFT_NO_PAUSE=1).
 	if OS.get_environment("SHIFT_NO_PAUSE") == "":
@@ -71,6 +73,8 @@ func _open_menu() -> void:
 
 func _on_menu_start() -> void:
 	get_tree().paused = false
+	if _hud != null:
+		_hud.visible = true
 	if _menu != null:
 		_menu.queue_free()
 		_menu = null
