@@ -1,0 +1,1111 @@
+name: Build Windows
+
+# Сборка SHIFT 03:17 для Windows на раннере с полным интернетом.
+# Песочница NOVA не может скачать Godot/шаблоны (egress), поэтому сборка идёт здесь.
+# Шаги: импорт проекта -> headless-тесты -> экспорт Windows EXE -> артефакт.
+
+on:
+  push:
+    branches: [ "arena/3d52c6a0-shift-03-17" ]
+    paths:
+      - "game/**"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_RELEASE: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+  GODOT_BIN: "Godot_v4.7.2-stable_linux.x86_64"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot engine + templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_RELEASE }}-v1
+
+      - name: Download Godot + export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
+          cd ~/godot
+          echo "Downloading Godot editor..."
+          curl -fL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -o godot.zip
+          echo "Downloading export templates (~1.2 GB)..."
+          curl -fL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -o templates.tpz -d /tmp/templates
+          cp -r /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          echo "Templates installed:"
+          ls ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/ | head
+
+      - name: Setup godot command
+        run: |
+          set -euo pipefail
+          chmod +x "$HOME/godot/${GODOT_BIN}"
+          ln -sf "$HOME/godot/${GODOT_BIN}" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Import project
+        run: |
+          set -o pipefail
+          godot --headless --path game --import 2>&1 | tee import.log
+
+      # Логи раннера недоступны из песочницы NOVA, поэтому ошибки движка
+      # публикуются аннотациями — их читает Check Runs API.
+      - name: Import diagnostics
+        if: always()
+        run: |
+          grep -nEi "error|failed|cannot|invalid|could not" import.log | head -25 \
+            | while IFS= read -r l; do echo "::warning::IMPORT_LOG $l"; done || true
+
+      - name: Run headless tests
+        run: |
+          set -o pipefail
+          # W3.1: модуль test_events.gd играет два полных прохождения (23:00 → 04:00)
+          # реальными механиками и выжидает полный проигрыш радиореплики, поэтому
+          # запас времени увеличен с 600 до 900 секунд. Проверки не ослаблены.
+          timeout -k 10 900 godot --headless --path game res://tests/test_runner.tscn 2>&1 | tee tests.log
+
+      - name: Test diagnostics
+        if: always()
+        run: |
+          # Единые notice (строки через "|"): построчные ::warning:: теряются —
+          # в run 50495083658 первая строка лога с корневой ошибкой не дошла.
+          HEAD40=$(head -40 tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_HEAD40 $HEAD40"
+          ERRALL=$(grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -40 | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_ERR_ALL $ERRALL"
+          FAILS=$(grep -cE "^FAIL: " tests.log || true)
+          MARK=$(grep -E "^=== " tests.log | tail -1 || true)
+          echo "::notice::TEST_COUNTS fail_lines=$FAILS last_mark=$MARK"
+          # W3.2: список проваленных проверок и хвост лога — без них известно
+          # только число провалов (run 50529614285: fail_lines=29 без имён).
+          FAILS_ALL=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_FAILS $FAILS_ALL"
+          TAIL60=$(tail -60 tests.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::TEST_TAIL60 $TAIL60"
+          # W3.2: фактический снимок состояния по каждой проваленной enemy-проверке
+          # (enemy_test_base.gd печатает FAIL_CTX). Имена проверок без фактов
+          # оставляли 18 провалов недоказуемыми (run 50542194660).
+          CTX=$(grep -E "^FAIL_CTX: " tests.log | head -6 | cut -c1-900 | tr "\n" "|" | cut -c1-5800)
+          echo "::notice::TEST_FAILCTX $CTX"
+          CTXN=$(grep -cE "^FAIL_CTX: " tests.log || true)
+          echo "::notice::TEST_FAILCTX_COUNT $CTXN"
+          grep -nEi "FAIL|error|failed|cannot|invalid|could not|nonexistent" tests.log | head -30 \
+            | while IFS= read -r l; do echo "::warning::TEST_LOG $l"; done || true
+          tail -15 tests.log \
+            | while IFS= read -r l; do echo "::warning::TEST_TAIL $l"; done || true
+
+      # W3.2: бут реальной партии (main.tscn) в headless — тот же сценарий, что
+      # Windows Boot smoke, но на Linux и до экспорта. В W3.2 в партии впервые
+      # работает включённый EnemyDirector, поэтому сценарий проверяется отдельно
+      # от тестов: в tests/event_test_base.gd директор изолирован (выключен).
+      - name: Enemy boot smoke (headless, Linux)
+        run: |
+          set -o pipefail
+          RC=0
+          timeout -k 10 180 godot --headless --path game --quit-after 180 \
+            > boot_smoke.log 2>&1 || RC=$?
+          echo "linux boot smoke rc=$RC bytes=$(wc -c < boot_smoke.log)"
+          BOOT_HEAD=$(head -40 boot_smoke.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_HEAD $BOOT_HEAD"
+          BOOT_ERR=$(grep -nEi "error|failed|cannot|invalid|could not|nonexistent|script" boot_smoke.log \
+            | head -40 | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_ERR $BOOT_ERR"
+          BOOT_TAIL=$(tail -25 boot_smoke.log | tr "\n" "|" | cut -c1-6000)
+          echo "::notice::BOOT_SMOKE_TAIL $BOOT_TAIL"
+          test "$RC" -eq 0
+
+      - name: Export Windows EXE
+        run: |
+          set -euo pipefail
+          mkdir -p build/out
+          godot --headless --path game --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/out/SHIFT_03-17.exe"
+          ls -la build/out/
+
+      # W3.1 (docs/W3-1-PLAN.md §12.4): метаданные EXE публикуются аннотацией
+      # ::notice:: — сырые логи и ZIP-артефакт из песочницы недоступны, а Check
+      # Runs API читает аннотации. Размер архива фиксируется отдельно через API.
+      - name: Publish EXE metadata
+        if: always()
+        run: |
+          # Диагностика: шаг обязан публиковать то, что есть, даже если экспорт не
+          # состоялся (ключ preset'а в Godot 4.7 — binary_format/embed_pck).
+          # Раннер Actions вызывает bash с -e, а pipefail ронял шаг на du по
+          # отсутствующему build/out — поэтому флаги сняты явно.
+          set +e +u +o pipefail
+          EXE="build/out/SHIFT_03-17.exe"
+          PCK="build/out/SHIFT_03-17.pck"
+          EMBED=$(grep -E '^(binary_format/)?embed_pck=' game/export_presets.cfg 2>/dev/null | head -1 | cut -d'=' -f2)
+          [ -n "$EMBED" ] || EMBED="unknown"
+          SIZE=0
+          SHA="unavailable"
+          PCK_PRESENT=false
+          PCK_SIZE=0
+          if [ -f "$EXE" ]; then
+            SIZE=$(stat -c%s "$EXE")
+            SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
+          fi
+          if [ -f "$PCK" ]; then
+            PCK_PRESENT=true
+            PCK_SIZE=$(stat -c%s "$PCK")
+          fi
+          DIR_SIZE=$(du -sb build/out 2>/dev/null | cut -f1)
+          [ -n "$DIR_SIZE" ] || DIR_SIZE=0
+          echo "::notice::EXE_META {\"name\":\"SHIFT_03-17.exe\",\"size_bytes\":$SIZE,\"sha256\":\"$SHA\",\"embed_pck\":\"$EMBED\",\"external_pck\":$PCK_PRESENT,\"external_pck_bytes\":$PCK_SIZE,\"out_dir_bytes\":$DIR_SIZE}"
+          exit 0
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-windows
+          path: build/out/
+          if-no-files-found: error
+
+      # --- W1.3: визуальная приёмка ---
+      # 1) Надёжный путь: движок в headless выгружает реальную геометрию сцены,
+      #    офлайн-растеризатор рисует виды. GPU на раннере нет, а программный
+      #    OpenGL рисует кадр минутами, поэтому это основной источник картинок.
+      - name: Dump station geometry (headless)
+        env:
+          GEOM_DIR: ${{ github.workspace }}/shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$GEOM_DIR"
+          godot --headless --path game res://tools/dump_geometry.tscn
+          test -s "$GEOM_DIR/station_geometry.json"
+
+      - name: Render zone views offline
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet numpy pillow
+          python3 tools/render_station_views.py shots/station_geometry.json shots
+          for z in exterior corridor radio generator living archive plan; do
+            test -s "shots/$z.png"
+          done
+          ls -la shots/
+
+      - name: Publish zone views to docs
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots/W1-3
+          cp shots/*.png docs/screenshots/W1-3/
+          cp shots/station_geometry.json docs/screenshots/W1-3/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/W1-3
+          if git diff --cached --quiet; then
+            echo "Zone views unchanged"
+            exit 0
+          fi
+          git commit -m "W1.3: виды зон из дампа геометрии Godot [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload zone views
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-screenshots
+          path: shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # 2) Дополнительно: попытка настоящего рендера движком под Xvfb/llvmpipe.
+      #    Не блокирует приёмку — программный GL может не успеть за отведённое время.
+      - name: Install software rendering stack (Xvfb + Mesa)
+        if: always()
+        continue-on-error: true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libxkbcommon0 libasound2t64 \
+            libpulse0 libfontconfig1 libudev1
+
+      - name: Capture engine screenshots (software GL, best effort)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/engine_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_views.tscn 2>&1 | tee capture.log
+          ls -la "$SHOTS_DIR"
+
+      - name: Capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture.log ]; then
+            tail -20 capture.log | while IFS= read -r l; do echo "::warning::CAPTURE_LOG $l"; done || true
+          fi
+
+      - name: Capture menu & figure screenshots (software GL)
+        if: always()
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/vo_shots
+        run: |
+          set +e
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_menu.tscn \
+            > capture_menu.log 2>&1
+          echo "MENU rc=$? bytes=$(wc -c < capture_menu.log)"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_figure.tscn \
+            > capture_figure.log 2>&1
+          echo "FIGURE rc=$? bytes=$(wc -c < capture_figure.log)"
+          ls -la "$SHOTS_DIR" || true
+
+      - name: Menu/figure capture diagnostics
+        if: always()
+        run: |
+          set +e
+          for f in capture_menu.log capture_figure.log; do
+            if [ -f "$f" ]; then
+              grep -E "MENU_SHOT|FIGURE_SHOT|SCRIPT ERROR|Parse Error" "$f" | tail -6 \
+                | while IFS= read -r l; do echo "::warning::VO_CAPTURE $l"; done || true
+            else
+              echo "::warning::VO_CAPTURE no $f"
+            fi
+          done || true
+
+      - name: Publish VO engine screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          if [ ! -d engine_shots ] && [ ! -d vo_shots ]; then
+            echo "No engine screenshots produced"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p docs/screenshots/VO/engine
+          cp engine_shots/*.png docs/screenshots/VO/engine/ 2>/dev/null || true
+          cp engine_shots/capture_report.json docs/screenshots/VO/engine/ 2>/dev/null || true
+          cp vo_shots/*.png docs/screenshots/VO/engine/ 2>/dev/null || true
+          git add docs/screenshots/VO
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.3: скриншоты движка из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      # --- W1.4: визуальная приёмка взаимодействия ---
+      # Реальная игра (main.tscn): подсказка, открытая дверь, запертый архив,
+      # панель осмотра, рубильник. Шаг блокирующий: кадры — часть приёмки.
+      - name: Capture interaction screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/interaction_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_interaction.tscn 2>&1 \
+            | tee capture_interaction.log
+          for t in door_prompt door_open archive_locked archive_refused \
+            examine_prompt inspect_panel switch_prompt switch_off; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/interaction_report.json"
+
+      - name: Interaction capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_interaction.log ]; then
+            grep -E "_DIAG|SHOT|FAIL" capture_interaction.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_LOG $l"; done || true
+            tail -12 capture_interaction.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INT_TAIL $l"; done || true
+          fi
+
+      - name: Publish interaction screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d interaction_shots ] || [ -z "$(ls -A interaction_shots 2>/dev/null)" ]; then
+            echo "No interaction screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-4/engine
+          cp interaction_shots/*.png docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          cp interaction_shots/interaction_report.json docs/screenshots/W1-4/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-4/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.4: скриншоты взаимодействия из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload interaction screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-interaction
+          path: interaction_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # --- W1.5: визуальная приёмка фонаря ---
+      # Реальная игра: тёмная генераторная, пара кадров выкл/вкл с проверкой
+      # роста яркости (луч реально осветил геометрию), батарея, нулевой заряд.
+      - name: Capture flashlight screenshots (software GL)
+        timeout-minutes: 10
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/flashlight_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          xvfb-run -a -s "-screen 0 1440x900x24" \
+            godot --path game --display-driver x11 --rendering-driver opengl3 \
+            --rendering-method gl_compatibility --audio-driver Dummy --windowed \
+            --resolution 1280x720 res://tools/capture_flashlight.tscn 2>&1 \
+            | tee capture_flashlight.log
+          for t in flashlight_off_dark flashlight_on_lit battery_prompt \
+            battery_taken flashlight_zero archive_beam; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/flashlight_report.json"
+
+      - name: Flashlight capture diagnostics
+        if: always()
+        run: |
+          if [ -f capture_flashlight.log ]; then
+            grep -E "_DIAG|SHOT|FAIL" capture_flashlight.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_FL_LOG $l"; done || true
+            tail -12 capture_flashlight.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_FL_TAIL $l"; done || true
+          fi
+
+      - name: Publish flashlight screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d flashlight_shots ] || [ -z "$(ls -A flashlight_shots 2>/dev/null)" ]; then
+            echo "No flashlight screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-5/engine
+          cp flashlight_shots/*.png docs/screenshots/W1-5/engine/ 2>/dev/null || true
+          cp flashlight_shots/flashlight_report.json docs/screenshots/W1-5/engine/ 2>/dev/null || true
+          git add docs/screenshots/W1-5/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.5: скриншоты фонаря из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload flashlight screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-flashlight
+          path: flashlight_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Probe inventory capture headless
+        timeout-minutes: 4
+        env:
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 5 150 script -q -e -c \
+            "godot --headless --path game --audio-driver Dummy res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inv_probe.log 2>&1 || RC=$?
+          echo "probe rc=$RC bytes=$(wc -c < capture_inv_probe.log)"
+          echo "::warning::PROBE_LS $(ls -la "$SHOTS_DIR" 2>/dev/null | tr '\n' ' ')"
+          tail -30 capture_inv_probe.log \
+            | while IFS= read -r l; do echo "::warning::INV_PROBE_TAIL $l"; done || true
+          if [ -f "$SHOTS_DIR/progress.txt" ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < "$SHOTS_DIR/progress.txt"
+          fi
+          exit 0
+
+      - name: Capture inventory screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/inventory_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_inventory.tscn" \
+            /dev/null > capture_inventory.log 2>&1 || RC=$?
+          echo "capture_inventory rc=$RC log_bytes=$(wc -c < capture_inventory.log)"
+          tail -40 capture_inventory.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in item_in_world panel_refused item_taken panel_open_used; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/inventory_report.json"
+
+      - name: Inventory capture diagnostics
+        if: always()
+        run: |
+          echo "::warning::INV_LS $(ls -la inventory_shots 2>/dev/null | tr '\n' ' ')"
+          if [ -f inventory_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::INV_PROG $l"; done < inventory_shots/progress.txt
+          fi
+          if [ -f capture_inventory.log ]; then
+            grep -E "INV_DIAG|FAIL" capture_inventory.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_LOG $l"; done || true
+            tail -12 capture_inventory.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_INV_TAIL $l"; done || true
+          fi
+
+      - name: Publish inventory screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d inventory_shots ] || [ -z "$(ls -A inventory_shots 2>/dev/null)" ]; then
+            echo "No inventory screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-6/engine
+          cp inventory_shots/*.png docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          cp inventory_shots/inventory_report.json docs/screenshots/W1-6/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-6/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.6: скриншоты инвентаря из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload inventory screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-inventory
+          path: inventory_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Capture HUD screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/hud_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_hud.tscn" \
+            /dev/null > capture_hud.log 2>&1 || RC=$?
+          echo "capture_hud rc=$RC log_bytes=$(wc -c < capture_hud.log)"
+          tail -40 capture_hud.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in hud_initial hud_drain_light hud_item; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/hud_report.json"
+
+      - name: HUD capture diagnostics
+        if: always()
+        run: |
+          if [ -f hud_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::HUD_PROG $l"; done < hud_shots/progress.txt
+          fi
+          if [ -f capture_hud.log ]; then
+            grep -E "HUD_DIAG|FAIL" capture_hud.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_HUD_LOG $l"; done || true
+          fi
+
+      - name: Publish HUD screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d hud_shots ] || [ -z "$(ls -A hud_shots 2>/dev/null)" ]; then
+            echo "No HUD screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-7/engine
+          cp hud_shots/*.png docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          cp hud_shots/hud_report.json docs/screenshots/W1-7/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-7/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.7: скриншоты HUD из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload HUD screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-hud
+          path: hud_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # --- W1.8: съёмка радиоприёмника (визуальное дополнение к test_radio) ---
+      - name: Capture radio screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/radio_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_radio.tscn" \
+            /dev/null > capture_radio.log 2>&1 || RC=$?
+          echo "capture_radio rc=$RC log_bytes=$(wc -c < capture_radio.log)"
+          tail -40 capture_radio.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in radio_off radio_on_canon radio_tuned; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/radio_report.json"
+
+      - name: Radio capture diagnostics
+        if: always()
+        run: |
+          if [ -f radio_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::RADIO_PROG $l"; done < radio_shots/progress.txt
+          fi
+          if [ -f capture_radio.log ]; then
+            echo "::warning::CAPTURE_RADIO_LOG log_bytes=$(wc -c < capture_radio.log)"
+            head -25 capture_radio.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_HEAD $l"; done || true
+            grep -E "RADIO_DIAG|RADIO_PROG|FAIL|ERROR|error|Cannot|Unable" capture_radio.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_RADIO_LOG $l"; done || true
+          else
+            echo "::warning::CAPTURE_RADIO_LOG no capture_radio.log"
+          fi
+
+      - name: Publish radio screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [ ! -d radio_shots ] || [ -z "$(ls -A radio_shots 2>/dev/null)" ]; then
+            echo "No radio screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W1-8/engine
+          cp radio_shots/*.png docs/screenshots/W1-8/engine/ 2>/dev/null || true
+          cp radio_shots/radio_report.json docs/screenshots/W1-8/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W1-8/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W1.8: скриншоты радио из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload radio screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-radio
+          path: radio_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # W3.2 (docs/W3-2-PLAN.md §12.3): четыре кадра проявлений в реальном
+      # main.tscn — силуэт за окном спальной, фигура в конце коридора, «03:17» на
+      # экране радиорубки и финальная фигура на пути к архиву. Съёмка доказывает
+      # читаемость силуэта и текста в software GL (R-W32-5), функциональные факты
+      # проверяют tests/test_enemy.gd и tests/test_enemy_scenes.gd.
+      - name: Capture enemy screenshots (software GL)
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          SHOTS_DIR: ${{ github.workspace }}/enemy_shots
+        run: |
+          set -euo pipefail
+          mkdir -p "$SHOTS_DIR"
+          RC=0
+          timeout -k 10 300 script -q -e -c \
+            "xvfb-run -a -s \"-screen 0 1440x900x24\" godot --path game --display-driver x11 --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --windowed --resolution 1280x720 res://tools/capture_enemy.tscn" \
+            /dev/null > capture_enemy.log 2>&1 || RC=$?
+          echo "capture_enemy rc=$RC log_bytes=$(wc -c < capture_enemy.log)"
+          tail -40 capture_enemy.log \
+            | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_LOG $l"; done || true
+          ls -la "$SHOTS_DIR" || true
+          test "$RC" -eq 0
+          for t in window_figure corridor_steps computer_message finale_intercept; do
+            test -s "$SHOTS_DIR/$t.png"
+          done
+          test -s "$SHOTS_DIR/enemy_report.json"
+
+      - name: Enemy capture diagnostics
+        if: always()
+        run: |
+          if [ -f enemy_shots/progress.txt ]; then
+            while IFS= read -r l; do echo "::warning::ENEMY_PROG $l"; done < enemy_shots/progress.txt
+          fi
+          if [ -f capture_enemy.log ]; then
+            echo "::warning::CAPTURE_ENEMY_LOG log_bytes=$(wc -c < capture_enemy.log)"
+            head -25 capture_enemy.log \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_HEAD $l"; done || true
+            grep -E "ENEMY_DIAG|ENEMY_PROG|FAIL|ERROR|error|Cannot|Unable" capture_enemy.log | tail -30 \
+              | while IFS= read -r l; do echo "::warning::CAPTURE_ENEMY_LOG $l"; done || true
+          else
+            echo "::warning::CAPTURE_ENEMY_LOG no capture_enemy.log"
+          fi
+
+      - name: Publish enemy screenshots
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e +u +o pipefail
+          if [ ! -d enemy_shots ] || [ -z "$(ls -A enemy_shots 2>/dev/null)" ]; then
+            echo "No enemy screenshots produced"
+            exit 0
+          fi
+          mkdir -p docs/screenshots/W3-2/engine
+          cp enemy_shots/*.png docs/screenshots/W3-2/engine/ 2>/dev/null || true
+          cp enemy_shots/enemy_report.json docs/screenshots/W3-2/engine/ 2>/dev/null || true
+          git fetch -q origin arena/3d52c6a0-shift-03-17 || true
+          git reset -q --mixed origin/arena/3d52c6a0-shift-03-17 || true
+          git add docs/screenshots/W3-2/engine
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "W3.2: скриншоты проявлений из CI-рендера [skip ci]"
+          git push origin HEAD:arena/3d52c6a0-shift-03-17
+
+      - name: Upload enemy screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIFT_03-17-enemy
+          path: enemy_shots/
+          retention-days: 30
+          if-no-files-found: warn
+
+  smoke-windows:
+    name: Windows runtime smoke
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SHIFT_03-17-windows
+          path: dist
+
+      # W3.2 (docs/W3-2-PLAN.md §12.2, D-12): зонд данных противника внутри
+      # собранного EXE. Проверяет, что data/enemy_events.json попал в PCK, прошёл
+      # валидатор EnemyData (§4), покрытие §6.2 полное, геометрия точек согласована с
+      # StationLayout, а политика и присутствие соответствуют §3/§6.4. Маркер
+      # читается из файла --enemy-probe-out, токен исключает устаревший результат.
+      - name: Enemy data probe (headless)
+        shell: pwsh
+        run: |
+          set +e +u +o pipefail
+          $exe = "dist/SHIFT_03-17.exe"
+          $out = Join-Path (Get-Location).Path "enemy_probe.json"
+          $token = [guid]::NewGuid().ToString("N")
+          if (Test-Path $out) { Remove-Item $out -Force }
+          $exeArgs = @("--headless","--quit-after","180","--","--enemy-probe",
+            "--enemy-probe-token=$token","--enemy-probe-out=$out")
+          $p = Start-Process -FilePath $exe -ArgumentList $exeArgs -PassThru -Wait `
+            -NoNewWindow -RedirectStandardOutput enemy_probe_stdout.txt `
+            -RedirectStandardError enemy_probe_stderr.txt
+          Write-Host "enemy probe exit code: $($p.ExitCode)"
+          if (-not (Test-Path $out)) {
+            if (Test-Path enemy_probe_stdout.txt) {
+              Get-Content enemy_probe_stdout.txt -Tail 20 | ForEach-Object { Write-Host "::warning::ENEMY_PROBE_OUT $_" }
+            }
+            if (Test-Path enemy_probe_stderr.txt) {
+              Get-Content enemy_probe_stderr.txt -Tail 20 | ForEach-Object { Write-Host "::warning::ENEMY_PROBE_ERR $_" }
+            }
+            Write-Error "ENEMY_PROBE output file missing"
+            exit 1
+          }
+          $raw = (Get-Content -Raw $out).Trim()
+          Write-Host "::notice::ENEMY_PROBE $($raw.Substring(0, [Math]::Min(6000, $raw.Length)))"
+          $j = $raw | ConvertFrom-Json
+          if ($j.token -ne $token) { Write-Error "ENEMY_PROBE token mismatch (stale result)"; exit 1 }
+          if ($p.ExitCode -ne 0) { Write-Error "ENEMY_PROBE exit code $($p.ExitCode)"; exit 1 }
+          if (-not $j.enemy_json_found) { Write-Error "enemy_events.json missing from PCK"; exit 1 }
+          if ($j.fallback_used) { Write-Error "fallback data used — enemy_events.json not in PCK"; exit 1 }
+          if ($j.data_error) { Write-Error "enemy data error"; exit 1 }
+          if ($j.schema -ne 1) { Write-Error "unexpected schema $($j.schema)"; exit 1 }
+          if ($j.events -ne 8) { Write-Error "unexpected event count $($j.events)"; exit 1 }
+          if (-not $j.events_valid) { Write-Error "enemy events not valid"; exit 1 }
+          if (@($j.missing_required).Count -ne 0) { Write-Error "missing required events: $($j.missing_required -join ',')"; exit 1 }
+          if (@($j.errors).Count -ne 0) { Write-Error "enemy data errors: $($j.errors -join ' | ')"; exit 1 }
+          if ($j.kinds.figure -ne 5) { Write-Error "unexpected figure kind count $($j.kinds.figure)"; exit 1 }
+          if ($j.kinds.door -ne 1) { Write-Error "unexpected door kind count $($j.kinds.door)"; exit 1 }
+          if ($j.kinds.computer -ne 1) { Write-Error "unexpected computer kind count $($j.kinds.computer)"; exit 1 }
+          if ($j.kinds.observe -ne 1) { Write-Error "unexpected observe kind count $($j.kinds.observe)"; exit 1 }
+          foreach ($point in @("6.2.1","6.2.2","6.2.3","6.2.4","6.2.5","6.2.6")) {
+            if ([string]::IsNullOrEmpty($j.gdd_coverage.$point)) { Write-Error "GDD $point not covered"; exit 1 }
+          }
+          if (-not $j.layout_ok) { Write-Error "layout references not ok"; exit 1 }
+          if (-not $j.windows_valid) { Write-Error "window anchors not valid"; exit 1 }
+          if (-not $j.doors_valid) { Write-Error "door references not valid"; exit 1 }
+          if (-not $j.zones_valid) { Write-Error "zone references not valid"; exit 1 }
+          if (-not $j.geometry_valid) { Write-Error "manifestation geometry not valid"; exit 1 }
+          if (-not $j.presence.thresholds_ok) { Write-Error "presence thresholds not ordered"; exit 1 }
+          if ($j.presence.floor_chapters -ne 5) { Write-Error "presence floor chapters $($j.presence.floor_chapters) != 5"; exit 1 }
+          if (-not $j.policy_ok) { Write-Error "policy not valid"; exit 1 }
+          if ($j.figure_height -ne 1.85) { Write-Error "unexpected figure height $($j.figure_height)"; exit 1 }
+          if ($j.audio_pending -ne 8) { Write-Error "unexpected audio_pending $($j.audio_pending)"; exit 1 }
+          if (-not $j.ok) { Write-Error "ENEMY_PROBE report not ok"; exit 1 }
+          Write-Host "ENEMY_PROBE OK — production enemy data present in the exported EXE"
+
+      - name: Boot smoke test (headless, 180 frames)
+        shell: pwsh
+        run: |
+          # W3.2: stdout/stderr EXE перехватываются и публикуются аннотациями —
+          # сырые логи job из песочницы недоступны, а код завершения сам по себе
+          # причину не называет (run 50522998997: exit 1 без объяснения).
+          $exe = "dist/SHIFT_03-17.exe"
+          if (-not (Test-Path $exe)) { Write-Error "EXE not found"; exit 1 }
+          $p = Start-Process -FilePath $exe -ArgumentList "--headless","--quit-after","180" `
+            -PassThru -Wait -NoNewWindow -RedirectStandardOutput boot_out.txt `
+            -RedirectStandardError boot_err.txt
+          Write-Host "EXE exit code: $($p.ExitCode)"
+          Write-Host "::notice::BOOT_EXE_EXIT exit=$($p.ExitCode)"
+          if (Test-Path boot_out.txt) {
+            $raw = (Get-Content -Raw boot_out.txt)
+            if ($raw) {
+              $flat = ($raw -replace "\r?\n", "|")
+              Write-Host "::notice::BOOT_EXE_OUT $($flat.Substring(0, [Math]::Min(6000, $flat.Length)))"
+            }
+          }
+          if (Test-Path boot_err.txt) {
+            $raw = (Get-Content -Raw boot_err.txt)
+            if ($raw) {
+              $flat = ($raw -replace "\r?\n", "|")
+              Write-Host "::notice::BOOT_EXE_ERR $($flat.Substring(0, [Math]::Min(6000, $flat.Length)))"
+            }
+          }
+          if ($p.ExitCode -ne 0) { Write-Error "Windows boot smoke failed (exit $($p.ExitCode))"; exit 1 }
+          Write-Host "Windows boot smoke OK — game boots and runs without crash"
+
+      # W3.1 (docs/W3-1-PLAN.md §12.3): зонд production-данных внутри собранного
+      # EXE. Маркер читается из файла --story-probe-out (stdout у release-EXE с
+      # export_console_wrapper=0 не гарантирован), токен исключает принятие
+      # устаревшего результата. Полезная нагрузка публикуется аннотацией, так как
+      # сырые логи недоступны из песочницы. Любое отклонение — провал smoke.
+      - name: Story data probe (headless)
+        shell: pwsh
+        run: |
+          # W3.1 (docs/W3-1-PLAN.md §12.3): зонд production-данных внутри
+          # собранного EXE. Маркер читается из файла --story-probe-out (stdout у
+          # release-EXE не гарантирован), токен исключает принятие устаревшего
+          # результата. Полезная нагрузка публикуется аннотацией ::notice::, так
+          # как сырые логи из песочницы недоступны. Любое отклонение — провал.
+          $exe = "dist/SHIFT_03-17.exe"
+          $out = Join-Path (Get-Location).Path "story_probe.json"
+          $token = [guid]::NewGuid().ToString("N")
+          if (Test-Path $out) { Remove-Item $out -Force }
+          $exeArgs = @("--headless","--quit-after","180","--","--story-probe",
+            "--story-probe-token=$token","--story-probe-out=$out")
+          $p = Start-Process -FilePath $exe -ArgumentList $exeArgs -PassThru -Wait `
+            -NoNewWindow -RedirectStandardOutput probe_stdout.txt `
+            -RedirectStandardError probe_stderr.txt
+          Write-Host "probe exit code: $($p.ExitCode)"
+          if ((Test-Path probe_stdout.txt) -and (Select-String -Path probe_stdout.txt -Pattern "STORY_PROBE" -Quiet)) {
+            Write-Host "STORY_PROBE marker present in stdout"
+          } else {
+            Write-Host "STORY_PROBE marker absent in stdout (release build) — file is the source"
+          }
+          if (-not (Test-Path $out)) {
+            if (Test-Path probe_stdout.txt) {
+              Get-Content probe_stdout.txt -Tail 20 | ForEach-Object { Write-Host "::warning::PROBE_OUT $_" }
+            }
+            if (Test-Path probe_stderr.txt) {
+              Get-Content probe_stderr.txt -Tail 20 | ForEach-Object { Write-Host "::warning::PROBE_ERR $_" }
+            }
+            Write-Error "STORY_PROBE output file missing"
+            exit 1
+          }
+          $raw = (Get-Content -Raw $out).Trim()
+          Write-Host "::notice::STORY_PROBE $raw"
+          $j = $raw | ConvertFrom-Json
+          if ($j.token -ne $token) { Write-Error "STORY_PROBE token mismatch (stale result)"; exit 1 }
+          if ($p.ExitCode -ne 0) { Write-Error "STORY_PROBE exit code $($p.ExitCode)"; exit 1 }
+          if ($j.fallback_used) { Write-Error "fallback data used — story.json not in PCK"; exit 1 }
+          if (-not $j.story_json_found) { Write-Error "story.json missing from PCK"; exit 1 }
+          if ($j.data_error) { Write-Error "story data error: $($j.data_error)"; exit 1 }
+          if ($j.schema -ne 1) { Write-Error "unexpected schema $($j.schema)"; exit 1 }
+          if ($j.beats -ne 3) { Write-Error "unexpected beat count $($j.beats)"; exit 1 }
+          if (-not $j.beats_valid) { Write-Error "beats not valid"; exit 1 }
+          if (@($j.missing_required).Count -ne 0) { Write-Error "missing required beats: $($j.missing_required -join ',')"; exit 1 }
+          if (@($j.errors).Count -ne 0) { Write-Error "data errors: $($j.errors -join ' | ')"; exit 1 }
+          if ($j.sequence.radio_id -ne "r_part3_maxim") { Write-Error "unexpected radio_id $($j.sequence.radio_id)"; exit 1 }
+          if ($j.sequence.blackout_flag -ne "blackout_part3") { Write-Error "unexpected blackout_flag $($j.sequence.blackout_flag)"; exit 1 }
+          if (-not $j.quests_json.found) { Write-Error "quests.json missing from PCK"; exit 1 }
+          if ($j.quests_json.source -ne "file") { Write-Error "quests.json not read from file"; exit 1 }
+          if (-not $j.quests_json.beats_compatible) { Write-Error "story beats incompatible with quests.json"; exit 1 }
+          if ($j.quests_json.quest_system_count -ne $j.quests_json.file_quest_count) { Write-Error "QuestSystem count $($j.quests_json.quest_system_count) != file count $($j.quests_json.file_quest_count)"; exit 1 }
+          if ($j.quests_json.file_quest_count -lt 5) { Write-Error "unexpected quest count $($j.quests_json.file_quest_count)"; exit 1 }
+          if (-not $j.radio_json.found) { Write-Error "radio.json missing from PCK"; exit 1 }
+          if ($j.radio_json.source -ne "file") { Write-Error "radio.json not read from file"; exit 1 }
+          if (-not $j.radio_json.required_message_in_file) { Write-Error "r_part3_maxim absent in radio.json"; exit 1 }
+          if (-not $j.radio_json.required_message_loaded) { Write-Error "r_part3_maxim not loaded by RadioSystem"; exit 1 }
+          if (-not $j.ok) { Write-Error "STORY_PROBE report not ok"; exit 1 }
+          Write-Host "STORY_PROBE OK — production story data present in the exported EXE"
+
+
+  # Отдельная копия ИСХОДНОГО проекта Godot для открытия в редакторе (не EXE).
+  # Job независим от build: тесты W3.2 в основном job могут быть красными, а
+  # проверка упаковки обязана выполняться всегда. Проверяется РАСПАКОВАННЫЙ архив
+  # в чистом каталоге настоящим движком той же версии, что и в project.godot.
+  source-package:
+    name: Godot source package (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      W31_SHA: "fc53bb1036939f070fca4fde4b29107ad2870a77"
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [ HEAD, W31 ]
+    steps:
+      - name: Checkout (полная история — нужен W31_SHA)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Godot engine (только редактор)
+        id: cache-godot-pkg
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-engine-only-${{ env.GODOT_RELEASE }}-v1
+
+      - name: Download Godot editor
+        if: steps.cache-godot-pkg.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot
+          cd ~/godot
+          curl -fL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -o godot.zip
+
+      - name: Setup godot command
+        run: |
+          set -euo pipefail
+          chmod +x "$HOME/godot/${GODOT_BIN}"
+          ln -sf "$HOME/godot/${GODOT_BIN}" "$HOME/godot/godot"
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Install software rendering stack (Xvfb + Mesa)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libxcursor1 \
+            libxinerama1 libxrandr2 libxi6 libxkbcommon0 libasound2t64 \
+            libpulse0 libfontconfig1 libudev1
+
+      # Версия движка печатается ПОСЛЕ установки библиотек: до неё запуск бинарника
+      # редактора падал на отсутствующих GL/X-библиотеках (run 51054432247).
+      - name: Engine version
+        run: |
+          set -o pipefail
+          godot --headless --version || godot --version || echo "версию напечатать не удалось"
+
+      - name: Build source archive
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.label }}" = "HEAD" ]; then
+            SHA="${GITHUB_SHA}"; TOP="SHIFT_03-17_GODOT_PROJECT"
+            INFO="docs/package/INFO_HEAD.md"; README_FROM=""
+          else
+            SHA="${W31_SHA}"; TOP="SHIFT_03-17_GODOT_PROJECT_W31_VERIFIED"
+            INFO="docs/package/INFO_W31.md"; README_FROM="--readme-from ${GITHUB_SHA}"
+          fi
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "TOP=$TOP" >> "$GITHUB_ENV"
+          mkdir -p dist_user
+          # shellcheck disable=SC2086
+          python3 tools/package_source_project.py --sha "$SHA" --check \
+            --info "$INFO" $README_FROM --top "$TOP" \
+            --out "dist_user/$TOP.zip" | tee pkg.log
+          sha256sum "dist_user/$TOP.zip" > dist_user/SHA256SUMS.txt
+          cat dist_user/SHA256SUMS.txt
+          DIG=$(cut -c1-200 dist_user/SHA256SUMS.txt | tr "\n" "|")
+          echo "::notice::PKG_${{ matrix.label }}_DIGEST $DIG sha=$SHA godot=${GODOT_RELEASE}"
+
+      # Проверка РАСПАКОВАННОЙ копии в чистом каталоге: импорт, headless-запуск,
+      # открытие в редакторе, оконный запуск (эквивалент F5) и автотесты.
+      # Для HEAD провалы W3.2 ожидаемы и публикуются составом (этап в работе), для
+      # W31 требуется ноль провалов — иначе job красный.
+      - name: Verify archive in a clean environment
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+        run: |
+          # set +e обязателен: GitHub Actions выполняет run: как `bash -e {0}`, и
+          # конвейер grep|tr|cut с нулём совпадений (rc=1) обрывал шаг молча —
+          # так в run 51058198233/51059379848 ветка W31 теряла публикацию фактов
+          # (у HEAD совпадения были, поэтому он проходил).
+          set -uo pipefail
+          set +e
+          STATUS=0
+          ERRRE="SCRIPT ERROR|Parse Error|Compile Error|Failed to load|Could not resolve|Nonexistent|Cannot open"
+          dir="/tmp/verify/${TOP}"
+          rm -rf /tmp/verify
+          mkdir -p /tmp/verify
+          unzip -q "dist_user/${TOP}.zip" -d /tmp/verify
+          if [ ! -f "$dir/project.godot" ]; then
+            echo "::notice::PKG_${{ matrix.label }}_FATAL project.godot не найден в $dir"
+            exit 1
+          fi
+          files=$(find "$dir" -type f | wc -l)
+          cache=".godot отсутствует"
+          [ -e "$dir/.godot" ] && cache="ВНИМАНИЕ .godot внутри архива"
+          leaked=$(find "$dir" -type f \( -name "*.exe" -o -name "*.pck" -o -name "*.zip" \) | wc -l)
+          echo "${{ matrix.label }}: файлов=$files $cache бинарников=$leaked"
+
+          RC=0
+          timeout -k 10 300 godot --headless --path "$dir" --import > imp.log 2>&1 || RC=$?
+          E1=$(grep -cE "$ERRRE" imp.log || true)
+          echo "::notice::PKG_${{ matrix.label }}_IMPORT rc=$RC errors=$E1 files=$files $cache binaries=$leaked"
+          { [ "$RC" -eq 0 ] && [ "$E1" -eq 0 ] && [ "$leaked" -eq 0 ]; } || STATUS=1
+
+          RC=0
+          timeout -k 10 240 godot --headless --path "$dir" --quit-after 180 > boot.log 2>&1 || RC=$?
+          E2=$(grep -cE "$ERRRE" boot.log || true)
+          B=$(head -8 boot.log | tr "\n" "|" | cut -c1-700)
+          echo "::notice::PKG_${{ matrix.label }}_BOOT rc=$RC errors=$E2 head=$B"
+          { [ "$RC" -eq 0 ] && [ "$E2" -eq 0 ]; } || STATUS=1
+
+          RC=0
+          xvfb-run -a -s "-screen 0 1440x900x24" timeout -k 10 300 \
+            godot --path "$dir" --editor --quit-after 120 --display-driver x11 \
+            --rendering-driver opengl3 --rendering-method gl_compatibility \
+            --audio-driver Dummy > editor.log 2>&1 || RC=$?
+          E3=$(grep -cE "$ERRRE" editor.log || true)
+          T=$(tail -5 editor.log | tr "\n" "|" | cut -c1-600)
+          echo "::notice::PKG_${{ matrix.label }}_EDITOR rc=$RC errors=$E3 tail=$T"
+          [ "$E3" -eq 0 ] || STATUS=1
+
+          RC=0
+          xvfb-run -a -s "-screen 0 1440x900x24" timeout -k 10 300 \
+            godot --path "$dir" --quit-after 400 --display-driver x11 \
+            --rendering-driver opengl3 --rendering-method gl_compatibility \
+            --audio-driver Dummy --windowed --resolution 1280x720 > f5.log 2>&1 || RC=$?
+          E4=$(grep -cE "$ERRRE" f5.log || true)
+          T4=$(tail -5 f5.log | tr "\n" "|" | cut -c1-600)
+          GL=$(grep -oE "OpenGL API [^|]*" f5.log | head -1 || true)
+          echo "::notice::PKG_${{ matrix.label }}_F5 rc=$RC errors=$E4 gl=$GL tail=$T4"
+          { [ "$RC" -eq 0 ] && [ "$E4" -eq 0 ]; } || STATUS=1
+
+          echo "::notice::PKG_${{ matrix.label }}_STATUS status=$STATUS"
+          # Статус проверяет отдельный шаг: если этот шаг будет убит, аннотации с
+          # фактами уже опубликованы, а причина видна по отсутствию файла статуса.
+          echo "$STATUS" > verify_status.txt
+
+      # Автотесты распакованной копии — отдельный шаг с маркерами «до» и «после»:
+      # в run 51058198233 ветка W31 оборвалась через 2.5 мин, сразу после фазы F5 и
+      # до публикации PKG_W31_TESTS, а логи job из песочницы недоступны — без
+      # маркеров причина обрыва не видна. Для W31 провалы недопустимы (strict), для
+      # HEAD состав провалов W3.2 публикуется, но job не краснеет (этап в работе).
+      - name: Run tests on the extracted copy
+        continue-on-error: true
+        run: |
+          # set +e — см. комментарий в шаге проверки: при нуле провалов (W31)
+          # grep возвращает 1, и с errexit шаг обрывался до публикации итогов.
+          set -uo pipefail
+          set +e
+          dir="/tmp/verify/${TOP}"
+          MEM=$(free -m | awk 'NR==2{print "total="$2" avail="$7}')
+          echo "::notice::PKG_${{ matrix.label }}_TESTS_START dir=$dir $MEM"
+          RC=0
+          timeout -k 10 1200 godot --headless --path "$dir" res://tests/test_runner.tscn \
+            > tests.log 2>&1 || RC=$?
+          BYTES=$(wc -c < tests.log 2>/dev/null || echo 0)
+          echo "::notice::PKG_${{ matrix.label }}_TESTS_RC rc=$RC bytes=$BYTES"
+          FL=$(grep -cE "^FAIL: " tests.log || true)
+          PL=$(grep -cE "^PASS: " tests.log || true)
+          SUM=$(grep -oE "TEST_SUMMARY \{[^}]*\}" tests.log | tail -1 || true)
+          NAMES=$(grep -E "^FAIL: " tests.log | tr "\n" "|" | cut -c1-1500 || true)
+          TAIL=$(tail -6 tests.log | tr "\n" "|" | cut -c1-700 || true)
+          HEADLOG=$(head -4 tests.log | tr "\n" "|" | cut -c1-500 || true)
+          echo "::notice::PKG_${{ matrix.label }}_TESTHEAD $HEADLOG"
+          echo "::notice::PKG_${{ matrix.label }}_TESTS rc=$RC fail_lines=$FL pass_lines=$PL summary=$SUM"
+          echo "::notice::PKG_${{ matrix.label }}_TESTFAILS $NAMES"
+          echo "::notice::PKG_${{ matrix.label }}_TESTTAIL $TAIL"
+          TST=0
+          if [ "${{ matrix.label }}" = "W31" ] && { [ "$RC" -ne 0 ] || [ "$FL" -ne 0 ]; }; then TST=1; fi
+          echo "$TST" > tests_status.txt
+
+      - name: Enforce verification status
+        if: always()
+        run: |
+          set -uo pipefail
+          set +e
+          BAD=0
+          if [ ! -f verify_status.txt ]; then
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE нет verify_status.txt — шаг проверки оборвался"
+            BAD=1
+          else
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE verify=$(cat verify_status.txt)"
+            [ "$(cat verify_status.txt)" -eq 0 ] || BAD=1
+          fi
+          if [ ! -f tests_status.txt ]; then
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE нет tests_status.txt — прогон тестов оборвался"
+            BAD=1
+          else
+            echo "::notice::PKG_${{ matrix.label }}_ENFORCE tests=$(cat tests_status.txt)"
+            [ "$(cat tests_status.txt)" -eq 0 ] || BAD=1
+          fi
+          test "$BAD" -eq 0
+
+      - name: Upload source package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.TOP }}
+          path: |
+            dist_user/${{ env.TOP }}.zip
+            dist_user/SHA256SUMS.txt
+          if-no-files-found: error

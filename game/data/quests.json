@@ -1,0 +1,39 @@
+{
+  "quests": [
+    {
+      "id": "q_intro_prep",
+      "chapter": "intro",
+      "objective": "Необходимо проверить генератор, включить освещение, изучить инструкции и подготовить оборудование.",
+      "conditions": [ { "type": "flag", "id": "beat_part1" } ],
+      "completes_chapter": "part1"
+    },
+    {
+      "id": "q_part1_signals",
+      "chapter": "part1",
+      "objective": "Игрок начинает получать странные радиосигналы.",
+      "conditions": [ { "type": "flag", "id": "beat_part2" } ],
+      "completes_chapter": "part2"
+    },
+    {
+      "id": "q_part2_docs",
+      "chapter": "part2",
+      "objective": "Игрок обнаруживает старые документы и фотографии сотрудников, работавших на станции в 2016 году.",
+      "conditions": [ { "type": "flag", "id": "beat_part3" } ],
+      "completes_chapter": "part3"
+    },
+    {
+      "id": "q_part3_power",
+      "chapter": "part3",
+      "objective": "Игрок должен самостоятельно восстановить питание и проверить состояние генератора.",
+      "conditions": [ { "type": "puzzle", "id": "power" } ],
+      "completes_chapter": "finale"
+    },
+    {
+      "id": "q_finale_decision",
+      "chapter": "finale",
+      "objective": "Игрок должен решить, что делать с работающей радиосистемой.",
+      "conditions": [ { "type": "decision" } ],
+      "completes_chapter": ""
+    }
+  ]
+}

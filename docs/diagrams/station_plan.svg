@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="820" viewBox="0 0 1180 820" font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="0.0" y="0.0" width="1180.0" height="820.0" fill="#f4f7fa" stroke="#f4f7fa" stroke-width="0"/>
+<text x="40.0" y="46.0" font-size="26" fill="#1d2b38" font-weight="bold">SHIFT 03:17 — планировка метеостанции (W1.3)</text>
+<text x="40.0" y="72.0" font-size="14" fill="#41566b">Единое связное пространство: 5 зон + закрытый архив. Размеры в метрах, вид сверху, север сверху.</text>
+<rect x="110.8" y="130.8" width="686.4" height="488.8" fill="#dbe6f0" stroke="#8fa6bb" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="126.4" y="151.6" font-size="13" fill="#3d5568">Наружная территория (участок 60×60 м, показан фрагмент)</text>
+<rect x="151.1" y="171.1" width="219.7" height="159.9" fill="#9fb8cf" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="260.9" y="241.0" font-size="14" fill="#16232f" text-anchor="middle" font-weight="bold">Радиорубка</text>
+<text x="260.9" y="261.0" font-size="12" fill="#33475b" text-anchor="middle">8.45×6.15 м · 52.0 м²</text>
+<text x="260.9" y="277.0" font-size="11" fill="#4a6076" text-anchor="middle">потолок 3.00 м</text>
+<rect x="376.0" y="171.1" width="104.0" height="159.9" fill="#8e9aa6" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="428.0" y="241.0" font-size="12" fill="#16232f" text-anchor="middle" font-weight="bold">Архив</text>
+<text x="428.0" y="259.0" font-size="11" fill="#33475b" text-anchor="middle">4.00×6.15 м</text>
+<text x="428.0" y="275.0" font-size="11" fill="#33475b" text-anchor="middle">24.6 м²</text>
+<text x="428.0" y="291.0" font-size="10" fill="#4a6076" text-anchor="middle">потолок 3.00 м</text>
+<rect x="485.2" y="171.1" width="271.7" height="159.9" fill="#a8b2bb" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="621.1" y="241.0" font-size="14" fill="#16232f" text-anchor="middle" font-weight="bold">Генераторная</text>
+<text x="621.1" y="261.0" font-size="12" fill="#33475b" text-anchor="middle">10.45×6.15 м · 64.3 м²</text>
+<text x="621.1" y="277.0" font-size="11" fill="#4a6076" text-anchor="middle">потолок 3.80 м</text>
+<rect x="151.1" y="336.2" width="605.8" height="67.6" fill="#b9c9d8" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="454.0" y="360.0" font-size="14" fill="#16232f" text-anchor="middle" font-weight="bold">Главный коридор</text>
+<text x="454.0" y="380.0" font-size="12" fill="#33475b" text-anchor="middle">23.30×2.60 м · 60.6 м²</text>
+<text x="454.0" y="396.0" font-size="11" fill="#4a6076" text-anchor="middle">потолок 2.80 м</text>
+<rect x="151.1" y="409.0" width="245.7" height="159.9" fill="#c3b8a8" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="273.9" y="478.9" font-size="14" fill="#16232f" text-anchor="middle" font-weight="bold">Жилой блок</text>
+<text x="273.9" y="498.9" font-size="12" fill="#33475b" text-anchor="middle">9.45×6.15 м · 58.1 м²</text>
+<text x="273.9" y="515.0" font-size="11" fill="#4a6076" text-anchor="middle">потолок 3.00 м</text>
+<rect x="402.0" y="409.0" width="130.0" height="159.9" fill="#b9c9d8" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="467.0" y="478.9" font-size="12" fill="#16232f" text-anchor="middle" font-weight="bold">Тамбур</text>
+<text x="467.0" y="496.9" font-size="11" fill="#33475b" text-anchor="middle">5.00×6.15 м</text>
+<text x="467.0" y="513.0" font-size="11" fill="#33475b" text-anchor="middle">30.8 м²</text>
+<text x="467.0" y="529.0" font-size="10" fill="#4a6076" text-anchor="middle">потолок 2.80 м</text>
+<rect x="537.2" y="409.0" width="219.7" height="159.9" fill="#a8b2bb" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="647.1" y="478.9" font-size="14" fill="#16232f" text-anchor="middle" font-weight="bold">Мастерская</text>
+<text x="647.1" y="498.9" font-size="12" fill="#33475b" text-anchor="middle">8.45×6.15 м · 52.0 м²</text>
+<text x="647.1" y="515.0" font-size="11" fill="#4a6076" text-anchor="middle">потолок 3.20 м</text>
+<line x1="246.0" y1="333.6" x2="277.2" y2="333.6" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="246.0" y1="333.6" x2="277.2" y2="333.6" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="261.6" cy="333.6" r="4" fill="#1e8449"/>
+<text x="261.6" y="323.6" font-size="10" fill="#1e8449" text-anchor="middle">1.20×2.15</text>
+<line x1="413.7" y1="333.6" x2="442.3" y2="333.6" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="413.7" y1="333.6" x2="442.3" y2="333.6" stroke="#b03a2e" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="428.0" cy="333.6" r="4" fill="#b03a2e"/>
+<text x="428.0" y="323.6" font-size="10" fill="#b03a2e" text-anchor="middle">1.10×2.15</text>
+<line x1="600.9" y1="333.6" x2="639.9" y2="333.6" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="600.9" y1="333.6" x2="639.9" y2="333.6" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="620.4" cy="333.6" r="4" fill="#1e8449"/>
+<text x="620.4" y="323.6" font-size="10" fill="#1e8449" text-anchor="middle">1.50×2.30</text>
+<line x1="256.4" y1="406.4" x2="287.6" y2="406.4" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="256.4" y1="406.4" x2="287.6" y2="406.4" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="272.0" cy="406.4" r="4" fill="#1e8449"/>
+<text x="272.0" y="426.4" font-size="10" fill="#1e8449" text-anchor="middle">1.20×2.15</text>
+<line x1="443.6" y1="406.4" x2="490.4" y2="406.4" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="443.6" y1="406.4" x2="490.4" y2="406.4" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="467.0" cy="406.4" r="4" fill="#1e8449"/>
+<text x="467.0" y="426.4" font-size="10" fill="#1e8449" text-anchor="middle">1.80×2.30</text>
+<line x1="630.8" y1="406.4" x2="662.0" y2="406.4" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="630.8" y1="406.4" x2="662.0" y2="406.4" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="646.4" cy="406.4" r="4" fill="#1e8449"/>
+<text x="646.4" y="426.4" font-size="10" fill="#1e8449" text-anchor="middle">1.20×2.15</text>
+<line x1="448.8" y1="572.8" x2="485.2" y2="572.8" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="448.8" y1="572.8" x2="485.2" y2="572.8" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="467.0" cy="572.8" r="4" fill="#1e8449"/>
+<text x="467.0" y="596.8" font-size="10" fill="#1e8449" text-anchor="middle">1.40×2.20</text>
+<line x1="760.8" y1="471.4" x2="760.8" y2="502.6" stroke="#f4f7fa" stroke-width="7"/>
+<line x1="760.8" y1="471.4" x2="760.8" y2="502.6" stroke="#1e8449" stroke-width="3.5" stroke-dasharray="5 3"/>
+<circle cx="760.8" cy="487.0" r="4" fill="#1e8449"/>
+<text x="772.8" y="491.0" font-size="10" fill="#1e8449">1.20×2.15</text>
+<text x="40.0" y="646.0" font-size="15" fill="#1d2b38" font-weight="bold">Зоны (5 обязательных + архив)</text>
+<rect x="40.0" y="657.0" width="18.0" height="18.0" fill="#dbe6f0" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="66.0" y="672.0" font-size="13" fill="#22323f">Наружная территория</text>
+<rect x="400.0" y="657.0" width="18.0" height="18.0" fill="#b9c9d8" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="426.0" y="672.0" font-size="13" fill="#22323f">Главный коридор</text>
+<rect x="760.0" y="657.0" width="18.0" height="18.0" fill="#9fb8cf" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="786.0" y="672.0" font-size="13" fill="#22323f">Радиорубка</text>
+<rect x="40.0" y="687.0" width="18.0" height="18.0" fill="#a8b2bb" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="66.0" y="702.0" font-size="13" fill="#22323f">Генераторная</text>
+<rect x="400.0" y="687.0" width="18.0" height="18.0" fill="#c3b8a8" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="426.0" y="702.0" font-size="13" fill="#22323f">Жилой блок</text>
+<rect x="760.0" y="687.0" width="18.0" height="18.0" fill="#8e9aa6" stroke="#2c3e50" stroke-width="1.5"/>
+<text x="786.0" y="702.0" font-size="13" fill="#22323f">Архив (закрыт до 04:00)</text>
+<text x="40.0" y="742.0" font-size="12" fill="#1e8449">— — проём открыт (7 шт., свободный проход)</text>
+<text x="400.0" y="742.0" font-size="12" fill="#b03a2e">— — проём заперт (архив, 04:00 по GDD)</text>
+<text x="40.0" y="764.0" font-size="12" fill="#41566b">Стены: наружные 0.30 м, перегородки 0.20 м. Полы на отметке 0.00 м, порогов нет. Масштаб 1 м = 26 px.</text>
+<text x="40.0" y="784.0" font-size="12" fill="#41566b">Тамбур входит в зону «Главный коридор», мастерская — в зону «Генераторная».</text>
+<line x1="1090.0" y1="144.0" x2="1090.0" y2="96.0" stroke="#2c3e50" stroke-width="2.5"/>
+<line x1="1090.0" y1="96.0" x2="1083.0" y2="108.0" stroke="#2c3e50" stroke-width="2.5"/>
+<line x1="1090.0" y1="96.0" x2="1097.0" y2="108.0" stroke="#2c3e50" stroke-width="2.5"/>
+<text x="1090.0" y="162.0" font-size="13" fill="#2c3e50" text-anchor="middle">С (−Z)</text>
+<line x1="960.0" y1="760.0" x2="1090.0" y2="760.0" stroke="#2c3e50" stroke-width="3"/>
+<line x1="960.0" y1="755.0" x2="960.0" y2="765.0" stroke="#2c3e50" stroke-width="3"/>
+<line x1="1090.0" y1="755.0" x2="1090.0" y2="765.0" stroke="#2c3e50" stroke-width="3"/>
+<text x="1035.0" y="780.0" font-size="12" fill="#2c3e50" text-anchor="middle">5 м</text>
+</svg>

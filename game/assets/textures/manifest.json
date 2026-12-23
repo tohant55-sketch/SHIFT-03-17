@@ -1,0 +1,54 @@
+{
+ "license": "self-generated procedural (tools/assetgen/texgen.py), CC0-equivalent",
+ "sets": {
+  "painted_metal_green": {
+   "albedo": "painted_metal_green_albedo.png",
+   "normal": "painted_metal_green_normal.png",
+   "roughness": "painted_metal_green_roughness.png",
+   "metallic": 0.15,
+   "uv": 0.5
+  },
+  "painted_metal_gray": {
+   "albedo": "painted_metal_gray_albedo.png",
+   "normal": "painted_metal_gray_normal.png",
+   "roughness": "painted_metal_gray_roughness.png",
+   "metallic": 0.45,
+   "uv": 0.5
+  },
+  "rusted_metal": {
+   "albedo": "rusted_metal_albedo.png",
+   "normal": "rusted_metal_normal.png",
+   "roughness": "rusted_metal_roughness.png",
+   "metallic": 0.55,
+   "uv": 0.7
+  },
+  "linoleum_floor": {
+   "albedo": "linoleum_floor_albedo.png",
+   "normal": "linoleum_floor_normal.png",
+   "roughness": "linoleum_floor_roughness.png",
+   "metallic": 0.0,
+   "uv": 0.35
+  },
+  "wood_planks": {
+   "albedo": "wood_planks_albedo.png",
+   "normal": "wood_planks_normal.png",
+   "roughness": "wood_planks_roughness.png",
+   "metallic": 0.0,
+   "uv": 0.4
+  },
+  "snow": {
+   "albedo": "snow_albedo.png",
+   "normal": "snow_normal.png",
+   "roughness": "snow_roughness.png",
+   "metallic": 0.0,
+   "uv": 0.25
+  },
+  "concrete_exterior": {
+   "albedo": "concrete_exterior_albedo.png",
+   "normal": "concrete_exterior_normal.png",
+   "roughness": "concrete_exterior_roughness.png",
+   "metallic": 0.0,
+   "uv": 0.3
+  }
+ }
+}

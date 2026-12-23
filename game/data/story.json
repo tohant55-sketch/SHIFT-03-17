@@ -1,0 +1,49 @@
+{
+	"schema_version": 1,
+	"beats": [
+		{
+			"id": "beat_part1",
+			"chapter": "intro",
+			"canon": "GDD §2.3 «Начало — 23:00»: проверить генератор и изучить инструкции. Мир W1.3/W1.4: genset_plate (doc_genset) и duty_board (doc_duty_board). Включение освещения и подготовка оборудования каноном главы не закрыты полностью — условием не являются",
+			"facts": ["examined:doc_genset", "examined:doc_duty_board"],
+			"confirm": {
+				"any_of": [
+					{"type": "interact", "target_id": "genset_plate"},
+					{"type": "interact", "target_id": "duty_board"}
+				]
+			}
+		},
+		{
+			"id": "beat_part2",
+			"chapter": "part1",
+			"canon": "GDD §2.3 «Первая часть — 00:30»: игрок начинает получать странные радиосигналы (§4.4 радиоприёмник). Требуется реальная настройка частоты; конкретная частота каноном не задана, сюжетные передачи part1 — W3.3",
+			"facts": [],
+			"confirm": {
+				"any_of": [
+					{"type": "radio_tuned"}
+				]
+			}
+		},
+		{
+			"id": "beat_part3",
+			"chapter": "part2",
+			"canon": "GDD §2.3 «Вторая часть — 02:00»: старые документы и фотографии сотрудников 2016 года. Мир W1.3/W1.4: crew_photo (doc_photo), locker_note (doc_locker_note), logbook (doc_logbook). Перечень важных документов секретной концовки (B-6) этим набором НЕ определяется",
+			"facts": [
+				"examined:doc_photo",
+				"examined:doc_locker_note",
+				"examined:doc_logbook"
+			],
+			"confirm": {
+				"any_of": [
+					{"type": "interact", "target_id": "crew_photo"},
+					{"type": "interact", "target_id": "locker_note"},
+					{"type": "interact", "target_id": "logbook"}
+				]
+			}
+		}
+	],
+	"part3_sequence": {
+		"radio_message_id": "r_part3_maxim",
+		"blackout_flag": "blackout_part3"
+	}
+}
